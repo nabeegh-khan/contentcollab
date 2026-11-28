@@ -2,7 +2,11 @@ import { describe, expect, it } from "@jest/globals";
 import { dependencyOf } from "./dependencyFailure.js";
 
 // D42: which errors mean "a service we depend on is not answering", and which one.
-const PORTS = { database: 5432 };
+const PORTS = {
+  database: 5432,
+  databaseHost: "postgres",
+  storageHost: "nyc3.digitaloceanspaces.com",
+};
 
 // The shape node-postgres gives a server error: a message, a severity and a five-character SQLSTATE
 const pgError = (code: string) =>
@@ -57,8 +61,24 @@ describe("dependencyOf: storage", () => {
     expect(dependencyOf(sdkError("server", 503), PORTS)).toBe("storage");
   });
 
-  it("names a network error to port 443", () => {
-    expect(dependencyOf(netError("ENOTFOUND", 443), PORTS)).toBe("storage");
+  it("names a refused connect to port 443", () => {
+    expect(dependencyOf(netError("ECONNREFUSED", 443), PORTS)).toBe("storage");
+  });
+
+  // A failed DNS lookup carries the hostname and no port (Node's getaddrinfo error)
+  const lookupError = (hostname: string) =>
+    Object.assign(new Error(`getaddrinfo ENOTFOUND ${hostname}`), {
+      code: "ENOTFOUND",
+      syscall: "getaddrinfo",
+      hostname,
+    });
+
+  it("names a failed lookup of the Spaces host", () => {
+    expect(dependencyOf(lookupError("nyc3.digitaloceanspaces.com"), PORTS)).toBe("storage");
+  });
+
+  it("names a failed lookup of the database host", () => {
+    expect(dependencyOf(lookupError("postgres"), PORTS)).toBe("database");
   });
 
   it("leaves a client error from Spaces alone (a 403 is ours to fix, not an outage)", () => {
@@ -83,6 +103,33 @@ describe("dependencyOf: others", () => {
     ["an unknown code", netError("EACCES")],
   ])("leaves %s alone", (_label, error) => {
     expect(dependencyOf(error, PORTS)).toBeNull();
+  });
+
+  // Node 24 tries every address of a host and throws an AggregateError with the attempts in errors[]
+  it("names the database from an AggregateError of refused connects", () => {
+    const both = Object.assign(new AggregateError([netError("ECONNREFUSED", PORTS.database)], ""), {
+      code: "ECONNREFUSED",
+    });
+    expect(dependencyOf(both, PORTS)).toBe("database");
+  });
+
+  it("leaves alone a client that went away mid-request (ECONNRESET without a connect)", () => {
+    const aborted = Object.assign(new Error("aborted"), { code: "ECONNRESET" });
+    expect(dependencyOf(aborted, PORTS)).toBeNull();
+    const closed = Object.assign(new Error("write EPIPE"), { code: "EPIPE", syscall: "write" });
+    expect(dependencyOf(closed, PORTS)).toBeNull();
+  });
+
+  it("names the SDK's own request timeout a service", () => {
+    const timeout = Object.assign(new Error("Connection timed out"), {
+      name: "TimeoutError",
+      code: "ETIMEDOUT",
+    });
+    expect(dependencyOf(timeout, PORTS)).toBe("service");
+  });
+
+  it("leaves a protocol violation (08P01) alone: that is a bug, not an outage", () => {
+    expect(dependencyOf(pgError("08P01"), PORTS)).toBeNull();
   });
 
   it("does not follow a cause chain forever", () => {

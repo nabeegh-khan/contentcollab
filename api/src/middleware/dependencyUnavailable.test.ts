@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import express, { type NextFunction, type Request, type Response } from "express";
 import request from "supertest";
 import { HTTP_INTERNAL_ERROR, HTTP_UNAVAILABLE } from "../lib/httpStatus.js";
@@ -66,7 +66,8 @@ describe("dependencyUnavailable", () => {
   it("keeps the driver's text out of the answer and puts it in the log", async () => {
     const res = await request(appThrowing(databaseDown())).get("/thing");
     expect(JSON.stringify(res.body)).not.toContain("administrator");
-    const entry = out.lines().find((l) => l.msg === "dependency unavailable");
+    // The same message as the error handler's line, so a search for "request failed" finds it too
+    const entry = out.lines().find((l) => l.msg === "request failed");
     expect(entry?.level).toBe("error");
     expect(entry?.dependency).toBe("database");
     expect(JSON.stringify(entry)).toContain("administrator");
@@ -84,6 +85,10 @@ describe("dependencyUnavailable", () => {
       .catch((error: unknown) => error);
     // The error handler cuts the connection: no 503 can be sent after a 200 has begun
     expect((res as { status?: number }).status).not.toBe(HTTP_UNAVAILABLE);
+    // ...and it is the error handler that answered, not this middleware
+    const messages = out.lines().map((l) => l.msg);
+    expect(messages).toContain("request failed");
+    expect(out.lines().some((l) => l.dependency !== undefined)).toBe(false);
   });
 
   it("has a message for every dependency it can name", () => {
@@ -99,5 +104,26 @@ describe("the real app", () => {
     const names = stack.map((layer) => layer.name);
     // The 503 answer comes from the middleware just before the error handler, last in the chain
     expect(names.slice(-2)).toEqual(["dependencyUnavailableHandler", "errorHandler"]);
+  });
+});
+
+describe("the real app, a route whose database query fails", () => {
+  it("answers POST /api/v1/auth/login with 503 UNAVAILABLE while PostgreSQL is shutting down", async () => {
+    const { default: app } = await import("../server.js");
+    const { pool } = await import("../lib/db.js");
+    const spy = jest.spyOn(pool, "query").mockRejectedValue(databaseDown() as never);
+    try {
+      const res = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: "someone@example.com", password: "whatever-it-is" });
+      expect(res.status).toBe(HTTP_UNAVAILABLE);
+      expect(res.body).toEqual({
+        error: MESSAGES.database,
+        code: "UNAVAILABLE",
+        dependency: "database",
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
