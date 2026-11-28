@@ -77,6 +77,17 @@ describe("dependencyOf: storage", () => {
     expect(dependencyOf(lookupError("nyc3.digitaloceanspaces.com"), PORTS)).toBe("storage");
   });
 
+  // The SDK addresses Spaces virtual-hosted style, so the lookup is of <bucket>.<endpoint host>
+  it("names a failed lookup of a bucket under the Spaces host", () => {
+    expect(dependencyOf(lookupError("contentcollab.nyc3.digitaloceanspaces.com"), PORTS)).toBe(
+      "storage",
+    );
+  });
+
+  it("does not take a host that only ends in the same letters for Spaces", () => {
+    expect(dependencyOf(lookupError("evilnyc3.digitaloceanspaces.com"), PORTS)).toBe("service");
+  });
+
   it("names a failed lookup of the database host", () => {
     expect(dependencyOf(lookupError("postgres"), PORTS)).toBe("database");
   });
