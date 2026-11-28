@@ -924,3 +924,33 @@ Checked the live response headers and Grafana's documentation, found that the da
 - Chose to keep the login as the gate rather than allow anonymous viewing, and accepted that `allow_embedding` is a global switch (noted in D37 as a limit).
 - Applied the Grafana change by hand because the deploy workflow does not cover `k8s/observability`.
 - Left for later: a click-through of the frame in the live page, and a `frame-ancestors` policy.
+
+## Live check of the demo path and the demo freeze of 28 November 2026
+
+### Prompt
+
+Find out what production runs and whether it equals main; check the demo path on the live site with scripts (sign in, upload, download, share as commenter, a live comment in a second session, the Operations page with the embedded Grafana panel, restart of the database pod from the action bar, pod age, file and comment survive), time each step, and if everything passes tag the verified commit, move the demo pin to it and cut the 75-second script to the measured path.
+
+### AI Response
+
+Read the images on the cluster and the diff to main, wrote an API and Socket.IO script and a Playwright run against the live site, ran them twice, looked at the screenshots to confirm the Grafana panels held data, timed the Grafana frame separately, then wrote the evidence file, the tag, the pin change and the script update. The first draft of the script table had two claims the evidence did not support (a pod age that the practice restart would change, and a "zero failed requests" line); both were removed before the file was committed.
+
+### What Your Team Did With It
+
+- Kept the check on the live site as the evidence for the freeze, and left the browser clicks for the upload, download and Share form to the first rehearsal on the presenting laptop.
+- Kept the 24 November tag and branch, and added the tag `demo-2026-11-28` at the commit production already runs.
+
+## 28 November 2026: finishing the document viewer (#49) and merging the realtime hook (#167)
+
+### Prompt
+
+Finish the PDF and image rendering of the draft PR #91 on its branch with the Bearer token, fix the format and lint failures, write the tests first, run one independent review, and merge when CI is green; then check what changed in #167 after the approval and merge it if clean.
+
+### AI Response
+
+Read the web client's request and download helpers, wrote the viewer tests and watched them fail, added the viewer component and wired it into the document page, removed the three stub files, fixed formatting and lint, had the change reviewed by a separate reader without the author's notes, added the tests the review asked for (a late answer after a version change or unmount) and checked that removing the guard fails them, merged main into the branch, and merged after CI passed. For #167 it compared the commits after the approval and found only the merge of main and a small hook cleanup.
+
+### What Your Team Did With It
+
+- Kept the in-page preview limited to PDF and images, and left comment pins and the share dialog (#146) out, as D28 already says.
+- Left the download abort and the server-side `version:created` emit as known limits in BUILD_LOG.
