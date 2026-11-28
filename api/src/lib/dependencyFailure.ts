@@ -6,6 +6,10 @@ export type Dependency = "database" | "storage" | "service";
 export interface DependencyPorts {
   /** The port the API connects to PostgreSQL on (DB_PORT). */
   database: number;
+  /** The database host (DB_HOST): a failed DNS lookup names the host, not a port. */
+  databaseHost?: string | undefined;
+  /** The Spaces endpoint's host name. */
+  storageHost?: string | undefined;
 }
 
 // Spaces is reached over HTTPS
@@ -14,6 +18,8 @@ const STORAGE_PORT = 443;
 // SQLSTATE: class 08 is "connection exception"; 57P01-57P03 are admin shutdown, crash shutdown and
 // cannot connect now; 53300 is too many connections (PostgreSQL 18, Appendix A)
 const CONNECTION_CLASS = "08";
+// 08P01 is protocol_violation: a fault in a client, not an outage
+const NOT_AN_OUTAGE = new Set(["08P01"]);
 const OUTAGE_STATES = new Set(["57P01", "57P02", "57P03", "53300"]);
 const SQLSTATE_LENGTH = 5;
 const CLASS_LENGTH = 2;
@@ -42,6 +48,10 @@ type Fields = {
   code?: unknown;
   severity?: unknown;
   port?: unknown;
+  hostname?: unknown;
+  syscall?: unknown;
+  name?: unknown;
+  errors?: unknown;
   $fault?: unknown;
   $metadata?: unknown;
   cause?: unknown;
@@ -58,23 +68,45 @@ function isPgServerError(e: Fields): boolean {
 function pgOutage(e: Fields): boolean {
   if (isPgServerError(e)) {
     const code = e.code as string;
+    if (NOT_AN_OUTAGE.has(code)) return false;
     return code.slice(0, CLASS_LENGTH) === CONNECTION_CLASS || OUTAGE_STATES.has(code);
   }
   return typeof e.message === "string" && PG_CLIENT_MESSAGES.has(e.message);
 }
 
+// Only an error on the way out to a service: a connect, a DNS lookup, or the SDK's own request timeout.
+// An ECONNRESET or EPIPE with no such sign is a client that went away mid-request, not an outage.
+const OUTBOUND_SYSCALLS = new Set(["connect", "getaddrinfo"]);
+
 function networkDependency(e: Fields, ports: DependencyPorts): Dependency | null {
   if (typeof e.code !== "string" || !NETWORK_CODES.has(e.code)) return null;
   if (e.port === ports.database) return "database";
   if (e.port === STORAGE_PORT) return "storage";
-  return "service";
+  if (e.hostname !== undefined && e.hostname === ports.databaseHost) return "database";
+  if (e.hostname !== undefined && e.hostname === ports.storageHost) return "storage";
+  const outbound =
+    (typeof e.syscall === "string" && OUTBOUND_SYSCALLS.has(e.syscall)) ||
+    e.name === "TimeoutError";
+  return outbound ? "service" : null;
+}
+
+// Node 24 tries each address of a host and throws an AggregateError whose attempts are in errors[]
+function firstAttempt(e: Fields, ports: DependencyPorts): Dependency | null {
+  if (!Array.isArray(e.errors)) return null;
+  for (const attempt of e.errors) {
+    if (typeof attempt === "object" && attempt !== null) {
+      const found = networkDependency(attempt as Fields, ports);
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 function ownDependency(e: Fields, ports: DependencyPorts): Dependency | null {
   if (pgOutage(e)) return "database";
   // An AWS SDK service error: "server" is a 5xx from Spaces; "client" (a 403 or 404) is not an outage
   if (e.$fault === "server" && typeof e.$metadata === "object") return "storage";
-  return networkDependency(e, ports);
+  return firstAttempt(e, ports) ?? networkDependency(e, ports);
 }
 
 export function dependencyOf(error: unknown, ports: DependencyPorts): Dependency | null {

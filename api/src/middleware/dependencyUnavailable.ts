@@ -27,7 +27,8 @@ export function dependencyUnavailable(ports: DependencyPorts) {
       next(err);
       return;
     }
-    log("error", "dependency unavailable", {
+    // The error handler's message, with the dependency added, so one search finds every failed request
+    log("error", "request failed", {
       http: {
         request_id: res.getHeader("X-Request-Id"),
         method: req.method,
