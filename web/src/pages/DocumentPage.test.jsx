@@ -64,6 +64,16 @@ describe("DocumentPage", () => {
     expect(versionsCall[1].headers.Authorization).toBe("Bearer t0k");
   });
 
+  it("loads the file of the version in the address for the preview, with the token", async () => {
+    const { fetchMock } = renderPage();
+
+    expect(await screen.findByText(/No preview for this file type/)).toBeTruthy();
+    const call = fetchMock.mock.calls.find(
+      ([u]) => u === `/api/v1/documents/${DOC}/versions/${VER}/content`,
+    );
+    expect(call[1].headers.Authorization).toBe("Bearer t0k");
+  });
+
   it("reads the document's title with the token, and shows it as text, never as HTML", async () => {
     const { fetchMock } = renderPage({ document: { id: DOC, title: "<b>Plan</b> v2" } });
 

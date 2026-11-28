@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getDocument } from "../api/documents.js";
 import CommentsPanel from "../comments/CommentsPanel.jsx";
 import VersionsPanel from "../versions/VersionsPanel.jsx";
+import VersionViewer from "../versions/VersionViewer.jsx";
 
 // The heading is the document's title once it is read; "Document" while it loads or when it cannot be read
 // (a heading is not worth an error banner). The title is text, never markup (SEC-7).
@@ -29,6 +30,9 @@ export default function DocumentPage({ token, user, documentId, versionId, conne
         </p>
         <h2>{title ?? "Document"}</h2>
         <VersionsPanel token={token} documentId={documentId} versionId={versionId} />
+        {versionId ? (
+          <VersionViewer token={token} documentId={documentId} versionId={versionId} />
+        ) : null}
       </section>
       <CommentsPanel
         token={token}
