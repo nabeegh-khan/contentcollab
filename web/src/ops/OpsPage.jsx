@@ -1,5 +1,6 @@
 // The operations page (D31): what kubectl would show, as cards that refresh every 5 s, for an operator.
 import FunctionCard from "./FunctionCard.jsx";
+import DatabaseCard from "./DatabaseCard.jsx";
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/client.js";
 import { getOps } from "./api.js";
@@ -157,6 +158,7 @@ export default function OpsPage({ token }) {
             <SessionsCard token={token} />
             <NodesCard data={data} />
             <StorageCard data={data} />
+            <DatabaseCard data={data} />
             <QueueCard data={data} />
             <FunctionCard data={data} />
             <AlertsCard data={data} />
