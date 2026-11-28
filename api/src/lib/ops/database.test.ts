@@ -64,7 +64,11 @@ describe("readingFrom", () => {
 
 describe("databaseFrom", () => {
   it("adds the connections up and keeps the limit", () => {
-    const card = databaseFrom(reading({ active: 2, idle: 5, idleInTransaction: 1, other: 1 }), null, 0);
+    const card = databaseFrom(
+      reading({ active: 2, idle: 5, idleInTransaction: 1, other: 1 }),
+      null,
+      0,
+    );
     expect(card.connections).toEqual({
       active: 2,
       idle: 5,

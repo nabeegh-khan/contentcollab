@@ -3,6 +3,7 @@ import { cachedFor, type KubeGet } from "../replicas.js";
 import { alertsFrom } from "./alerts.js";
 import { backupFrom } from "./backup.js";
 import { containersFrom } from "./containers.js";
+import type { DatabaseCard } from "./database.js";
 import { diskUsedFrom } from "./disk.js";
 import { eventsFrom, type TimelineEvent } from "./events.js";
 import type { FunctionsCard } from "./functions.js";
@@ -38,6 +39,8 @@ export interface LiveDeps {
   nextDrill?: (() => Promise<string | null>) | undefined;
   /** The serverless function's configuration and last invocations (D39). */
   functionCard?: (() => Promise<FunctionsCard>) | undefined;
+  /** The PostgreSQL card (D41). */
+  database?: (() => Promise<DatabaseCard>) | undefined;
 }
 
 export interface DrillRow {
@@ -144,6 +147,7 @@ export function liveSources(deps: LiveDeps): OpsSources {
     nextDrill: deps.nextDrill,
     queue: deps.queueDepth,
     functions: deps.functionCard,
+    database: deps.database,
     events:
       kubeGet || deps.drillRows
         ? async () => {
