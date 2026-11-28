@@ -939,3 +939,18 @@ Read the images on the cluster and the diff to main, wrote an API and Socket.IO 
 
 - Kept the check on the live site as the evidence for the freeze, and left the browser clicks for the upload, download and Share form to the first rehearsal on the presenting laptop.
 - Kept the 24 November tag and branch, and added the tag `demo-2026-11-28` at the commit production already runs.
+
+## 28 November 2026: finishing the document viewer (#49) and merging the realtime hook (#167)
+
+### Prompt
+
+Finish the PDF and image rendering of the draft PR #91 on its branch with the Bearer token, fix the format and lint failures, write the tests first, run one independent review, and merge when CI is green; then check what changed in #167 after the approval and merge it if clean.
+
+### AI Response
+
+Read the web client's request and download helpers, wrote the viewer tests and watched them fail, added the viewer component and wired it into the document page, removed the three stub files, fixed formatting and lint, had the change reviewed by a separate reader without the author's notes, added the tests the review asked for (a late answer after a version change or unmount) and checked that removing the guard fails them, merged main into the branch, and merged after CI passed. For #167 it compared the commits after the approval and found only the merge of main and a small hook cleanup.
+
+### What Your Team Did With It
+
+- Kept the in-page preview limited to PDF and images, and left comment pins and the share dialog (#146) out, as D28 already says.
+- Left the download abort and the server-side `version:created` emit as known limits in BUILD_LOG.
