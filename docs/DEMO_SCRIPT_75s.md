@@ -20,31 +20,45 @@ $env:DEMO_REVIEWER_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host
 2. In the left window, sign in as the admin once, post one comment on the seeded document ("Reviewed the architecture section"), and sign out again. The seeded document starts with no comments, and the restart step is only convincing if something is there to survive it.
 3. Upload a small text file titled "Design review draft" as the admin, and do not share it. The share step needs one document the reviewer cannot see yet. If the reviewer can see it, remove that share before the slot. The preflight (step 0) does both: it uploads the file if it is missing and removes the reviewer's share if there is one.
 4. Chrome has the admin's saved login for the sign-in page, and Grafana's admin login saved for `https://contentcollab.app/grafana/`, so no password is typed on stage. The Grafana sign-in is done once in Chrome ahead of time.
+   Put a small text file `demo-notes.txt` on the desktop for the upload at 0:05. Each upload stays in the admin's list, so delete the uploaded copies after a rehearsal (the owner may delete a document through the API).
 5. One practice restart of the database pod five minutes before the slot, so the pod and its image are warm; reload the right window afterwards. The pause was 13 seconds on the second run on 23 November, and the first run's first answer came only at 62 seconds (cause not proven); plan for up to a minute.
 6. Do not merge or deploy in the 20 minutes before the slot: a deploy replaces the API pods.
 
 ## The path
 
-Since 25 November (D37) the Grafana dashboard is shown inside the Operations page, under the cards, so the Grafana step needs no new tab; the "Open Grafana for the details" link stays as the fallback. Grafana's sign-in is kept in the browser: it is lost when the Grafana pod restarts (it was restarted for D37 on 25 November), so sign in once more before the slot.
+Version under test: the code of tag `demo-2026-11-28` (commit f2ea581), which has the Grafana dashboard inside the Operations page (D37, #179), the drop of several files with its toast (D40) and the version diff (D39). Rules for this path: nothing leaves the app (Grafana is the frame under the cards, never a new tab), no terminal on screen, and it shows every part the course asks for (containers, PostgreSQL with persistent storage, orchestration, monitoring) plus two advanced features: sharing with roles and live comments through Redis.
 
-Layout of 24 November (D36): the restart buttons and the Grafana link are in one bar directly under the "Operations" heading, with the confirm question and the result right below it, and Recent events is beside Containers. The whole Operations part of the path is done without scrolling at 1280 x 720. The Grafana sign-in is lost when the Grafana pod restarts (it was restarted once on 24 November at 21:52 UTC), so sign in once more in Chrome before the slot. The comments show the author's name ("Admin", "Reviewer"), and the document page is headed with the document's title.
+Live check of 28 November (`docs/evidence/2026-11-28-demo-path.txt`): 14 of 14 steps passed in two runs, 81 seconds apart (start to start), through the live API, Socket.IO and one scripted Chrome run. The browser run covers sign-in, Operations, the embedded Grafana frame, the restart from the action bar, the pod age and the comment after the restart; the upload, download, share and live comment were checked through the API behind them. The clicks of the upload, the download and the Share form have not been run in a browser by that check; the first rehearsal on the presenting laptop does that.
 
-Each line is one click or one short action. Times are seconds from the start; the whole path is 75 seconds.
+Each line is one click or one short action. Times are seconds from the start and add up to 75; "Measured" is what the machine took on 28 November.
 
-| Time | Page | Do | The screen shows | Say |
-|---|---|---|---|---|
-| 0:00 | Sign in | Click the Email field, pick the saved admin login, click "Sign in" | The Documents page, "Signed in as" with the admin name, the seeded document and "Design review draft" in the list | "I sign in as the admin, through the Gateway." |
-| 0:06 | Documents | Click "Operations" in the top bar | The Operations page with every demo control in one bar under the heading (Restart the database pod, Restart an API pod, Open Grafana for the details) and Recent events beside Containers, so nothing needs a scroll: Containers (8 pods on 2 nodes), Autoscaler (API copies running: 2 of 2, may use 2 to 5), Nodes, Storage (database disk about 5 GiB, bound; documents, versions, comments), the CPU and memory charts, Recent events | "We watch the cluster from here, no terminal. Eight pods, two nodes, a disk for the database." |
-| 0:15 | Operations | Click "Restart the database pod" in the bar under the heading | A question, directly under the bar: "Restart the database pod?" with Cancel and Restart | "Now I stop the database on purpose." |
-| 0:18 | Operations | Click "Restart" | The message "Kubernetes is stopping pod postgres-0. A new one will start: watch the events below." The cards may stay frozen until the database is back (the API is not ready while it is down) | "Kubernetes starts a new database pod on the same disk." |
-| 0:23 | Operations | Scroll down the Operations page to the "Grafana dashboard" section (D37), which stays in the app | Grafana's ContentCollab dashboard inside the page: request rate, errors, latency, autoscaler replicas, node memory | "Meanwhile Grafana, a separate pod, shows request rate, errors and latency." |
-| 0:33 | Operations | Scroll back up to the cards (Home key) | Back at the top of Operations; wait a second for it to refresh: the postgres row is Running with an age of seconds and Recent events lists the restart. If the banner "The data on screen is older than 15 seconds" shows, the database is still coming back | "The new pod is running; its age is seconds." (If the banner shows: "the page is waiting for the database", and stay a few seconds longer.) |
-| 0:39 | Operations | Click "Documents", then "Open" on the seeded document | The document page, with the comment posted before the slot still listed | "The document and its comment are still here. The data lived on the volume, not in the pod." |
-| 0:47 | Document | Click "Back to documents", then "Share" on the "Design review draft" row | The share form with that document's id filled in | "Sharing and roles, our security feature. I pick the document and a person." |
-| 0:53 | Documents | In the form type `reviewer@contentcollab.app`, choose the role "commenter", click "Share" | "Shared with reviewer@contentcollab.app as commenter." | "The role is enforced by the API: a viewer cannot comment, a commenter can." |
-| 1:03 | Documents | Click "Open" on the seeded document, click the comment box, type "Approved", click "Add comment" | In the right window, without a reload, the new comment appears in the comments list | "Live comments, our real-time feature. The right window is another user, possibly on the other API pod, and the comment arrives through Redis with no refresh." |
+| Time | Page | Do | The screen shows | Say | Measured |
+|---|---|---|---|---|---|
+| 0:00 | Sign in | Click the Email field, pick the saved admin login, click "Sign in" | The Documents page, "Signed in as Admin", the seeded document and "Design review draft" in the list | "I sign in as the admin, through the Gateway." | Sign-in 1.4 s |
+| 0:05 | Documents | Drag the prepared file `demo-notes.txt` from the desktop onto the drop area ("Drop files here to upload") | A line "Uploaded demo-notes.txt" and the toast "1 file uploaded." | "Upload: the file goes to object storage, its record to PostgreSQL." | Upload 0.2 s (API) |
+| 0:10 | Documents | Click "Operations" in the top bar | The Operations page: health summary, then the bar (Restart the database pod, Restart an API pod, Open Grafana for the details), then Containers (8 pods on 2 nodes), Recent events, Autoscaler, Storage | "We watch the cluster from here, no terminal. Eight pods, two nodes, a disk for the database." | Cards in 1.0 s |
+| 0:16 | Operations | Click "Restart the database pod" in the bar | The question "Restart the database pod?" with Cancel and Restart | "Now I stop the database on purpose." | instant |
+| 0:19 | Operations | Click "Restart" | "Kubernetes is stopping pod postgres-0. A new one will start: watch the events below." The cards may freeze until the database is back | "Kubernetes starts a new database pod on the same disk." | Message 0.5 s after the click |
+| 0:22 | Operations | Scroll down to the "Grafana dashboard" section | The ContentCollab dashboard inside the page: request rate, 5xx share, p95 latency, API replicas, node memory | "Grafana, a separate pod, keeps showing request rate, errors and latency while the database restarts." | First chart 1.3 to 2.7 s after opening Operations |
+| 0:40 | Operations | Scroll back to the cards (Home key) and wait a second | The postgres row is Running with an age of seconds, and Recent events lists the new pod. If the banner "The data on screen is older than 15 seconds" shows, the database is still coming back | "The new pod is running; its age is seconds." | Site back 12 s and 20 s after the click; pod age 14 to 23 s then |
+| 0:46 | Documents | Click "Documents", "Open" on the seeded document, then "Download" on its version | The document page with the comment posted before the slot still listed, and the file saved | "The comment and the file are still here: the data lived on the volume and in object storage, not in the pod." | Page and file 0.6 to 0.7 s; download alone 0.1 to 0.2 s |
+| 0:54 | Documents | Click "Back to documents", "Share" on the "Design review draft" row, type `reviewer@contentcollab.app`, choose "commenter", click "Share" | "Shared with reviewer@contentcollab.app as commenter." | "Sharing and roles, our security feature: the API enforces them, a viewer cannot comment, a commenter can." | Whole share step 0.3 to 0.4 s |
+| 1:06 | Documents | Click "Open" on the seeded document, click the comment box, type "Approved", click "Add comment" | In the right window, without a reload, the new comment appears | "Live comments, our real-time feature. The right window is another user, maybe on the other API pod; the comment arrives through Redis." | Event 57 and 58 ms after the post |
 
-Ends at 1:15 (1:03 plus 12 seconds for the last step). If the restart pause is longer than the Grafana minute, say so plainly ("the app pauses while the database pod comes back, up to a minute") and stay on Grafana a few seconds longer; the next step needs the new pod to be Ready.
+Ends at 1:15. The slack is in the restart pause: the site was back 12 and 20 s after the click, and the step at 0:46 needs it back. The first run on 23 November took 62 s (cause not proven); if the pause is longer than the Grafana minute, say so plainly ("the app pauses while the database pod comes back, up to a minute") and stay on Grafana a few seconds longer.
+
+Grafana's sign-in: in a browser without a Grafana session the frame shows Grafana's sign-in page (seen on 28 November). Chrome on the laptop keeps the admin login, entered once at `https://contentcollab.app/grafana/`; it is lost whenever the Grafana pod restarts, so sign in again before the slot.
+
+## Backup recording list (what does not fit the 75 seconds)
+
+These are recorded once, on the same laptop, and played only if a question asks for them or a live part fails:
+
+1. "Restart an API pod": the other pod keeps serving (D31).
+2. Drop of several files at once and the toast (D40; `docs/evidence/2026-11-25-upload-toast.txt`).
+3. The line diff of two versions from the DigitalOcean Function, with the in-API fallback (D39).
+4. The autoscaler under load and the load test results (`docs/evidence/2026-11-25-load-hpa.txt`).
+5. The backup to Spaces and the restore check (`docs/evidence/2026-11-25-backup-restore.txt`).
+6. Active sessions card (D38) and the job queue card.
 
 ## Why this order
 
