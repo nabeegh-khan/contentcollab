@@ -12,7 +12,7 @@ function request(path, options)
 // render PDF and image in page
 export async function render(id)
 {
-    const url = request(`/documents/${id}`, null);
+    const url = request(`documents/${id}`, null);
     const response = await fetch(url, {method: "GET"});
     const task = await response.json();
   
