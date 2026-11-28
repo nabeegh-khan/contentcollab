@@ -144,3 +144,49 @@ describe("request", () => {
     await expect(request("/auth/me")).rejects.toBe(failure);
   });
 });
+
+// D42: what a page shows when a server-side failure reaches it
+describe("ApiError messages for server failures", () => {
+  it("says the service is not reachable for the Gateway's own 502 page, keeping the status", async () => {
+    mockFetch(
+      new Response("<html>Bad Gateway</html>", {
+        status: 502,
+        headers: { "Content-Type": "text/html" },
+      }),
+    );
+    const error = await caught(request("/documents"));
+    expect(error.status).toBe(502);
+    expect(error.code).toBeNull();
+    expect(error.message).toBe("The service is not reachable right now. Try again in a moment.");
+  });
+
+  it("says the same for a 503 or 504 with no body", async () => {
+    for (const status of [503, 504]) {
+      mockFetch(new Response(null, { status }));
+      const error = await caught(request("/documents"));
+      expect(error.message).toBe("The service is not reachable right now. Try again in a moment.");
+    }
+  });
+
+  it("replaces the bare Internal Server Error with a sentence a user can act on", async () => {
+    mockFetch(jsonResponse(500, { error: "Internal Server Error", code: "INTERNAL" }));
+    const error = await caught(request("/documents"));
+    expect(error.code).toBe("INTERNAL");
+    expect(error.message).toBe(
+      "Something went wrong on our side. Try again, and if it keeps happening, tell us.",
+    );
+  });
+
+  it("keeps the API's own message for UNAVAILABLE and its dependency", async () => {
+    const body = {
+      error: "The database is not answering right now. Nothing was changed; try again in a moment.",
+      code: "UNAVAILABLE",
+      dependency: "database",
+    };
+    mockFetch(jsonResponse(503, body));
+    const error = await caught(request("/documents"));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.message).toBe(body.error);
+    expect(error.dependency).toBe("database");
+  });
+});

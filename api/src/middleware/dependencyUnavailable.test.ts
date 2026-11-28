@@ -1,0 +1,93 @@
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import express, { type NextFunction, type Request, type Response } from "express";
+import request from "supertest";
+import { HTTP_INTERNAL_ERROR, HTTP_UNAVAILABLE } from "../lib/httpStatus.js";
+import { captureStdout } from "../lib/logCapture.js";
+import { dependencyUnavailable, MESSAGES, RETRY_AFTER_SECONDS } from "./dependencyUnavailable.js";
+import { errorHandler } from "./errorHandler.js";
+
+// D42: a dependency outage answers 503 with a plain message; everything else reaches the error handler.
+const PORTS = { database: 5432 };
+const STORAGE_DOWN_STATUS = 503;
+
+let out: ReturnType<typeof captureStdout>;
+beforeEach(() => {
+  out = captureStdout();
+});
+afterEach(() => {
+  out.restore();
+});
+
+// An app whose one route throws `error`, with the middleware in front of the real error handler
+function appThrowing(error: unknown, startAnswer = false) {
+  const app = express();
+  app.get("/thing", (_req: Request, res: Response, next: NextFunction) => {
+    if (startAnswer) {
+      res.status(200).write("half");
+    }
+    next(error);
+  });
+  app.use(dependencyUnavailable(PORTS));
+  app.use(errorHandler);
+  return app;
+}
+
+const databaseDown = () =>
+  Object.assign(new Error("terminating connection due to administrator command"), {
+    severity: "FATAL",
+    code: "57P01",
+  });
+
+const storageDown = () =>
+  Object.assign(new Error("Service Unavailable"), {
+    $fault: "server",
+    $metadata: { httpStatusCode: STORAGE_DOWN_STATUS },
+  });
+
+describe("dependencyUnavailable", () => {
+  it("answers 503 with a plain message, the code, the dependency and Retry-After", async () => {
+    const res = await request(appThrowing(databaseDown())).get("/thing");
+    expect(res.status).toBe(HTTP_UNAVAILABLE);
+    expect(res.headers["retry-after"]).toBe(String(RETRY_AFTER_SECONDS));
+    expect(res.body).toEqual({
+      error: MESSAGES.database,
+      code: "UNAVAILABLE",
+      dependency: "database",
+    });
+  });
+
+  it("names storage for a 5xx from Spaces", async () => {
+    const res = await request(appThrowing(storageDown())).get("/thing");
+    expect(res.status).toBe(HTTP_UNAVAILABLE);
+    expect(res.body.dependency).toBe("storage");
+    expect(res.body.error).toBe(MESSAGES.storage);
+  });
+
+  it("keeps the driver's text out of the answer and puts it in the log", async () => {
+    const res = await request(appThrowing(databaseDown())).get("/thing");
+    expect(JSON.stringify(res.body)).not.toContain("administrator");
+    const entry = out.lines().find((l) => l.msg === "dependency unavailable");
+    expect(entry?.level).toBe("error");
+    expect(entry?.dependency).toBe("database");
+    expect(JSON.stringify(entry)).toContain("administrator");
+  });
+
+  it("passes any other error on to the error handler", async () => {
+    const res = await request(appThrowing(new Error("a bug"))).get("/thing");
+    expect(res.status).toBe(HTTP_INTERNAL_ERROR);
+    expect(res.body.code).toBe("INTERNAL");
+  });
+
+  it("passes the error on when the answer has already started", async () => {
+    const res = await request(appThrowing(databaseDown(), true))
+      .get("/thing")
+      .catch((error: unknown) => error);
+    // The error handler cuts the connection: no 503 can be sent after a 200 has begun
+    expect((res as { status?: number }).status).not.toBe(HTTP_UNAVAILABLE);
+  });
+
+  it("has a message for every dependency it can name", () => {
+    expect(Object.keys(MESSAGES).sort()).toEqual(["database", "service", "storage"]);
+    for (const text of Object.values(MESSAGES)) expect(text).toMatch(/try again/i);
+  });
+});
