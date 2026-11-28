@@ -83,11 +83,17 @@ function networkDependency(e: Fields, ports: DependencyPorts): Dependency | null
   if (e.port === ports.database) return "database";
   if (e.port === STORAGE_PORT) return "storage";
   if (e.hostname !== undefined && e.hostname === ports.databaseHost) return "database";
-  if (e.hostname !== undefined && e.hostname === ports.storageHost) return "storage";
+  if (onHost(e.hostname, ports.storageHost)) return "storage";
   const outbound =
     (typeof e.syscall === "string" && OUTBOUND_SYSCALLS.has(e.syscall)) ||
     e.name === "TimeoutError";
   return outbound ? "service" : null;
+}
+
+// The host itself, or a name under it: the SDK looks up <bucket>.<endpoint host> (virtual-hosted style)
+function onHost(hostname: unknown, host: string | undefined): boolean {
+  if (typeof hostname !== "string" || !host) return false;
+  return hostname === host || hostname.endsWith(`.${host}`);
 }
 
 // Node 24 tries each address of a host and throws an AggregateError whose attempts are in errors[]

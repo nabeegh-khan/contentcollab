@@ -159,7 +159,8 @@ function spacesHost(endpoint: string | undefined): string | undefined {
 app.use(
   dependencyUnavailable({
     database: Number(process.env.DB_PORT ?? DEFAULT_DB_PORT),
-    databaseHost: process.env.DB_HOST,
+    // db.ts connects to localhost when DB_HOST is unset
+    databaseHost: process.env.DB_HOST ?? "localhost",
     storageHost: spacesHost(process.env.SPACES_ENDPOINT),
   }),
 );
