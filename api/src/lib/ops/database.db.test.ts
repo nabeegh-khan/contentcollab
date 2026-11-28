@@ -7,8 +7,8 @@ import { databaseSource, inStatsTransaction } from "./database.js";
 // compose.test.yaml publishes): the source reads real numbers under the read-only built-in role.
 const REACH_MS = 1000;
 const DEFAULT_PG_PORT = 5432;
-// Long enough for the other session's pg_sleep(1.5) to be running when the card is read
-const LET_IT_START_MS = 300;
+const POLL_MS = 25;
+const POLL_LIMIT_MS = 1000;
 const target = {
   host: process.env.DB_HOST ?? "localhost",
   port: Number(process.env.DB_PORT ?? DEFAULT_PG_PORT),
@@ -18,6 +18,19 @@ const target = {
 };
 
 let pool: Pool;
+
+// Waits until the other session's pg_sleep is running, so a slow connect on a CI runner cannot race the read
+async function untilSleeping(): Promise<void> {
+  const deadline = Date.now() + POLL_LIMIT_MS;
+  while (Date.now() < deadline) {
+    const { rows } = await pool.query(
+      "SELECT 1 FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'SELECT pg_sleep%'",
+    );
+    if (rows.length > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  throw new Error("the other session's statement never started");
+}
 
 beforeAll(async () => {
   await requireServices([{ name: "PostgreSQL", host: target.host, port: target.port }], REACH_MS);
@@ -41,6 +54,11 @@ describe("databaseSource against PostgreSQL", () => {
     );
     expect(card.sizeBytes).toBeGreaterThan(0);
     expect(card.commitsPerMinute).toBeNull();
+    // The SQL's split by state adds up to every client connection but the reading one
+    const { rows } = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()",
+    );
+    expect(card.connections.total).toBe(rows[0]?.n);
   });
 
   it("carries no query text", async () => {
@@ -48,7 +66,7 @@ describe("databaseSource against PostgreSQL", () => {
     const other = new Pool({ ...target, max: 1 });
     try {
       const running = other.query("SELECT pg_sleep(1.5), 'marker-d41-no-text' AS marker");
-      await new Promise((resolve) => setTimeout(resolve, LET_IT_START_MS));
+      await untilSleeping();
       const card = await databaseSource(pool, Date.now)();
       expect(JSON.stringify(card)).not.toContain("marker-d41-no-text");
       expect(card.longestQuerySeconds).not.toBeNull();

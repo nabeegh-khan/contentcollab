@@ -29,6 +29,16 @@ describe("DatabaseCard", () => {
     ).toBeTruthy();
   });
 
+  it("names the other connections when there are any, so the parts add up", () => {
+    const connections = { active: 2, idle: 5, idleInTransaction: 1, other: 2, total: 10, max: 100 };
+    render(<DatabaseCard data={snapshot(card({ connections }))} />);
+    expect(
+      region().getByText(
+        "Connections: 10 of 100 (2 active, 5 idle, 1 idle in transaction, 2 other)",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows commits and rollbacks per minute", () => {
     render(<DatabaseCard data={snapshot(card())} />);
     expect(region().getByText("Commits: 42.5 a minute")).toBeTruthy();

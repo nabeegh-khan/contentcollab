@@ -136,8 +136,9 @@ export async function inStatsTransaction(
   client: Pick<StatsClient, "query">,
   statement: string,
 ): Promise<unknown[]> {
-  await client.query(BEGIN);
   try {
+    // Inside the try: a dead connection fails here already, and must not go back to the pool
+    await client.query(BEGIN);
     await client.query(AS_STATS_ROLE);
     await client.query(TIMEOUT);
     const { rows } = await client.query(statement);

@@ -162,6 +162,13 @@ describe("databaseSource", () => {
     expect(released[0]).toBeInstanceOf(Error);
   });
 
+  // A dead connection fails at BEGIN already: it must not go back to the pool either
+  it("drops the client when BEGIN and the rollback fail", async () => {
+    const { pool, released } = fakePool(/^BEGIN|ROLLBACK/);
+    await expect(databaseSource(pool, () => 0)()).rejects.toThrow("boom");
+    expect(released[0]).toBeInstanceOf(Error);
+  });
+
   it("gives a rate on the second read from the first one", async () => {
     let commits = 100;
     let nowMs = 0;

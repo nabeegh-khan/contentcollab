@@ -11,8 +11,9 @@ const secondsText = (seconds) =>
     : "no statement running";
 const sizeText = (bytes) => `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
 
-function connectionsText({ active, idle, idleInTransaction, total, max }) {
-  return `Connections: ${total} of ${max} (${active} active, ${idle} idle, ${idleInTransaction} idle in transaction)`;
+function connectionsText({ active, idle, idleInTransaction, other, total, max }) {
+  const rest = other > 0 ? `, ${other} other` : "";
+  return `Connections: ${total} of ${max} (${active} active, ${idle} idle, ${idleInTransaction} idle in transaction${rest})`;
 }
 
 function volumeText(storage) {
