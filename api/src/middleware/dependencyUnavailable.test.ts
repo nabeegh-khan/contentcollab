@@ -91,3 +91,13 @@ describe("dependencyUnavailable", () => {
     for (const text of Object.values(MESSAGES)) expect(text).toMatch(/try again/i);
   });
 });
+
+describe("the real app", () => {
+  it("puts the outage answer just before the error handler, at the end of the chain", async () => {
+    const { default: app } = await import("../server.js");
+    const stack = (app as unknown as { router: { stack: { name: string }[] } }).router.stack;
+    const names = stack.map((layer) => layer.name);
+    // The 503 answer comes from the middleware just before the error handler, last in the chain
+    expect(names.slice(-2)).toEqual(["dependencyUnavailableHandler", "errorHandler"]);
+  });
+});

@@ -179,7 +179,7 @@ describe("ApiError messages for server failures", () => {
 
   it("keeps the API's own message for UNAVAILABLE and its dependency", async () => {
     const body = {
-      error: "The database is not answering right now. Nothing was changed; try again in a moment.",
+      error: "The database is not answering right now. Try again in a moment.",
       code: "UNAVAILABLE",
       dependency: "database",
     };

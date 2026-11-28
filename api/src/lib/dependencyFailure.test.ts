@@ -45,7 +45,9 @@ describe("dependencyOf: the database", () => {
   });
 
   it("follows one level of cause, as pg wraps the connect timeout", () => {
-    const wrapped = new Error("Connection failed", { cause: netError("ETIMEDOUT", PORTS.database) });
+    const wrapped = new Error("Connection failed", {
+      cause: netError("ETIMEDOUT", PORTS.database),
+    });
     expect(dependencyOf(wrapped, PORTS)).toBe("database");
   });
 });
