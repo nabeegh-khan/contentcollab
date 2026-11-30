@@ -149,18 +149,20 @@ export default function OpsPage({ token }) {
             )}
           </DrillCard>
           <div className="ops-grid">
+            {/* Most to least important for the talk, two cards a row. Containers stays beside Recent events so
+                the restart drill shows without scrolling; the logs sit one row below for the log step. */}
             <ContainersCard data={data} />
             <EventsCard data={data} />
             <HpaCard data={data} />
-            <TrafficCard data={data} />
-            <SeriesCard token={token} />
-            <SessionsCard token={token} />
-            <NodesCard data={data} />
             <StorageCard data={data} />
-            <QueueCard data={data} />
+            <NodesCard data={data} />
+            <LogsCard data={data} />
+            <TrafficCard data={data} />
             <FunctionCard data={data} />
             <AlertsCard data={data} />
-            <LogsCard data={data} />
+            <QueueCard data={data} />
+            <SeriesCard token={token} />
+            <SessionsCard token={token} />
           </div>
           {/* The dashboard itself, under the charts (D37) */}
           <GrafanaEmbed link={data.links?.grafana} />
