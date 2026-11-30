@@ -139,7 +139,9 @@ Where AI meaningfully contributed: reading current documentation and weighing op
 
 One representative limitation (`ai-session.md`, "The autoscaler that could not read CPU"): the proposed metrics-server install and load-test guard were checked against the live cluster (`cpu: <unknown>`) and an independent review found that a Helm flag in it was deprecated, that `bash` in PowerShell is WSL and not Git Bash, and that any `kubectl` failure let the load test carry on. We fixed all three, with the failing test written first.
 
-How correctness was verified: tests written before the change and seen failing (for example the Gateway namespace fault: a CI check failed on the fault alone, then passed with the fix, `ai-session.md` "Gateway namespace fault"); an independent read of each change; live checks on the cluster kept as files in `docs/evidence/` (restart tests, autoscaling run, cross-replica check); versions, flags and prices taken from the official source with the date in `docs/BUILD_LOG.md`. `[TODO: each member, one sentence on their own use of AI tools, so the section speaks for all four]`
+How correctness was verified: tests written before the change and seen failing (for example the Gateway namespace fault: a CI check failed on the fault alone, then passed with the fix, `ai-session.md` "Gateway namespace fault"); an independent read of each change; live checks on the cluster kept as files in `docs/evidence/` (restart tests, autoscaling run, cross-replica check); versions, flags and prices taken from the official source with the date in `docs/BUILD_LOG.md`. 
+
+Milton did not use any AI tools for code, though he did occasionally use Google's ```AI Mode``` to debug quick issues when testing and reviewing a few of the pull requests. 
 
 ## Individual Contributions
 
