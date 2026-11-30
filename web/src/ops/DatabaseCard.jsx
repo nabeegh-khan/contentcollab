@@ -1,0 +1,53 @@
+// The PostgreSQL card (D41): connections against the limit, transactions a minute, size, the longest running
+// statement and the volume line. Every value is text (SEC-7); no query text ever reaches this card.
+const BYTES_PER_MB = 1024 * 1024;
+const ONE_DECIMAL = 10;
+
+const rateText = (perMinute) =>
+  typeof perMinute === "number" ? `${perMinute} a minute` : "measuring";
+const secondsText = (seconds) =>
+  typeof seconds === "number"
+    ? `${Math.round(seconds * ONE_DECIMAL) / ONE_DECIMAL} s`
+    : "no statement running";
+const sizeText = (bytes) => `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
+
+function connectionsText({ active, idle, idleInTransaction, other, total, max }) {
+  const rest = other > 0 ? `, ${other} other` : "";
+  return `Connections: ${total} of ${max} (${active} active, ${idle} idle, ${idleInTransaction} idle in transaction${rest})`;
+}
+
+function volumeText(storage) {
+  const capacity = storage?.claim?.capacity ?? "size unknown";
+  const used = storage?.diskUsedPercent;
+  const share = typeof used === "number" ? `${Math.round(used)}% used` : "used share not measured";
+  return `Volume: ${capacity} claim, ${share}`;
+}
+
+function Body({ card, storage }) {
+  return (
+    <>
+      <p>{connectionsText(card.connections)}</p>
+      <p>{`Commits: ${rateText(card.commitsPerMinute)}`}</p>
+      <p>{`Rollbacks: ${rateText(card.rollbacksPerMinute)}`}</p>
+      <p>{`Database size: ${sizeText(card.sizeBytes)}`}</p>
+      <p>{`Longest running statement: ${secondsText(card.longestQuerySeconds)}`}</p>
+      <p>{volumeText(storage)}</p>
+      <p>Rates count this page's own reads, a few a minute per open page.</p>
+    </>
+  );
+}
+
+export default function DatabaseCard({ data }) {
+  const card = data.database;
+  const problem = card ? null : ((data.errors ?? {}).database ?? "no data");
+  return (
+    <section className="ops-card" aria-labelledby="ops-postgresql">
+      <h2 id="ops-postgresql">PostgreSQL</h2>
+      {problem ? (
+        <p role="status">Not available: {problem}</p>
+      ) : (
+        <Body card={card} storage={data.storage} />
+      )}
+    </section>
+  );
+}

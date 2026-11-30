@@ -1,5 +1,6 @@
 // The operations page (D31): what kubectl would show, as cards that refresh every 5 s, for an operator.
 import FunctionCard from "./FunctionCard.jsx";
+import DatabaseCard from "./DatabaseCard.jsx";
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/client.js";
 import { getOps } from "./api.js";
@@ -150,11 +151,12 @@ export default function OpsPage({ token }) {
           </DrillCard>
           <div className="ops-grid">
             {/* Most to least important for the talk, two cards a row. Containers stays beside Recent events so
-                the restart drill shows without scrolling; the logs sit one row below for the log step. */}
+                the restart drill shows without scrolling; the PostgreSQL card sits beside Storage, the data row. */}
             <ContainersCard data={data} />
             <EventsCard data={data} />
-            <HpaCard data={data} />
+            <DatabaseCard data={data} />
             <StorageCard data={data} />
+            <HpaCard data={data} />
             <NodesCard data={data} />
             <LogsCard data={data} />
             <TrafficCard data={data} />

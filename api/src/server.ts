@@ -27,6 +27,7 @@ import sharesRoutes from "./routes/shares.js";
 import linksRoutes from "./routes/links.js";
 import { opsRoutes } from "./routes/ops.js";
 import { liveSources } from "./lib/ops/live.js";
+import { databaseSource } from "./lib/ops/database.js";
 import { prometheusQuery } from "./lib/ops/traffic.js";
 import documentRoutes from "./routes/documents.js";
 import versionsRoutes from "./routes/versions.js";
@@ -77,6 +78,8 @@ app.use(
       nextDrill: () => nextDrillAt(redis),
       queueDepth: () =>
         redis.isReady ? queueDepth(redis) : Promise.reject(new Error("redis not ready")),
+      // The PostgreSQL card (D41): statistics only, read-only, as the built-in pg_read_all_stats role
+      database: databaseSource(pool, Date.now),
       functionCard: async () => ({
         configured: functionConfigFromEnv(process.env) !== null,
         invocations: await invocations.recent(),

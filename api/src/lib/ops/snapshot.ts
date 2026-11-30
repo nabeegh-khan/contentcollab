@@ -2,6 +2,7 @@
 import type { AlertsCard } from "./alerts.js";
 import type { BackupCard } from "./backup.js";
 import type { Container } from "./containers.js";
+import type { DatabaseCard } from "./database.js";
 import type { FunctionsCard } from "./functions.js";
 import type { TimelineEvent } from "./events.js";
 import type { HpaCard } from "./hpa.js";
@@ -46,6 +47,8 @@ export interface OpsSources {
   alerts?: Source<AlertsCard> | undefined;
   /** The serverless function's last invocations (D39); left out where there is no Redis. */
   functions?: Source<FunctionsCard> | undefined;
+  /** The PostgreSQL card (D41); left out where there is no database. */
+  database?: Source<DatabaseCard> | undefined;
 }
 
 // A source that is left out is neither a value nor an error: its field is null and the page says so
@@ -109,6 +112,7 @@ export async function buildSnapshot(
     diskUsed,
     alerts,
     functions,
+    database,
   ] = await Promise.all([
     attempt("containers", sources.containers, limit),
     attempt("hpa", sources.hpa, limit),
@@ -130,6 +134,7 @@ export async function buildSnapshot(
     optional("diskUsed", sources.diskUsed, limit),
     optional("alerts", sources.alerts, limit),
     optional("functions", sources.functions, limit),
+    optional("database", sources.database, limit),
   ]);
   const named = {
     containers,
@@ -148,6 +153,7 @@ export async function buildSnapshot(
     diskUsed,
     alerts,
     functions,
+    database,
   };
   const errors = Object.fromEntries(
     Object.entries(named).flatMap(([name, outcome]) => (outcome.ok ? [] : [[name, outcome.error]])),
@@ -165,6 +171,7 @@ export async function buildSnapshot(
     workloads: valueOr(workloads),
     alerts: valueOr(alerts),
     functions: valueOr(functions),
+    database: valueOr(database),
     storage: {
       claim: valueOr(claim),
       volume: valueOr(volume),
