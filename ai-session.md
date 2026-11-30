@@ -954,3 +954,20 @@ Read the web client's request and download helpers, wrote the viewer tests and w
 
 - Kept the in-page preview limited to PDF and images, and left comment pins and the share dialog (#146) out, as D28 already says.
 - Left the download abort and the server-side `version:created` emit as known limits in BUILD_LOG.
+
+## 28 November 2026: a PostgreSQL card for the Operations page (#191) and graceful answers when a dependency is down (#185)
+
+### Prompt
+
+Build the PostgreSQL connections and transactions card for the Operations page, checking what is already scraped first; then make the app answer clearly when PostgreSQL, Redis, Spaces or the worker is down, each with a test, and write a failure-mode table. Design row first, tests first, one independent review.
+
+### AI Response
+
+Found that Prometheus scrapes no database series, proposed reading the statistics views directly in a read-only transaction under PostgreSQL's built-in statistics role, wrote the tests and the card, and after the review fixed a doc wording and a timing-based test. For the failure modes, read the code paths, found that a database or storage outage looked to the user like a bug ("Internal Server Error"), and proposed a 503 answer with a plain message, recognised from the error's shape, in a new middleware rather than in the shared error handler.
+
+### What Your Team Did With It
+
+- Kept the card to "now" numbers and left history to a future exporter, as D41 says.
+- Dropped the claim "Nothing was changed" from the database message, because a commit can land just before the connection breaks.
+- Kept live outage drills for after the demo, and marked each row of `docs/FAILURE_MODES.md` as drilled or read from code.
+

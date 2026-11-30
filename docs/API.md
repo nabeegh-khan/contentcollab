@@ -17,7 +17,7 @@ Base path `/api/v1`. JSON in and out, `Content-Type: application/json`, except f
 | upload a version, revert, edit metadata, tags | yes | yes | | |
 | share, change roles, delete document | yes | | | |
 
-**Error shape.** Every non-2xx response the API itself writes is `{ "error": "<short message>", "code": "<UPPER_SNAKE>", "details": [...] }`. `details` is present only on `400` validation errors: `[{ "field": "title", "message": "required" }]`. Codes used: `VALIDATION` (400 and 422; a malformed JSON body is a 400 `VALIDATION` without `details`), `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `TOO_LARGE`, `RATE_LIMITED`, `INTERNAL` (every 5xx from the error handler; `/health` answers its own 503 body, below). Any other 4xx carries its status name in upper snake case (418 gives `IM_A_TEAPOT`), or `ERROR` for a status with no name.
+**Error shape.** Every non-2xx response the API itself writes is `{ "error": "<short message>", "code": "<UPPER_SNAKE>", "details": [...] }`. `details` is present only on `400` validation errors: `[{ "field": "title", "message": "required" }]`. Codes used: `VALIDATION` (400 and 422; a malformed JSON body is a 400 `VALIDATION` without `details`), `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `TOO_LARGE`, `RATE_LIMITED`, `INTERNAL` (a 5xx from the error handler: a fault in our code), `UNAVAILABLE` (`503` with `Retry-After: 5` when a service the API depends on is not answering; the body adds `dependency`: `database`, `storage` or `service`, ARCHITECTURE D42; `/health` answers its own 503 body, below). Any other 4xx carries its status name in upper snake case (418 gives `IM_A_TEAPOT`), or `ERROR` for a status with no name.
 
 **Validation.** Bodies are validated in middleware (zod) before a handler sees them; unknown fields are rejected with `400`. Request bodies are capped at 1 MB; uploads at 50 MB (`413 TOO_LARGE`).
 
@@ -25,7 +25,7 @@ Base path `/api/v1`. JSON in and out, `Content-Type: application/json`, except f
 
 **Rate limit.** Writes are limited per user (default 60 a minute); over the limit `429 RATE_LIMITED` with `Retry-After`.
 
-**Status codes.** `200` read or update, `201` created (body is the created object), `204` deleted (no body), `400`, `401`, `403`, `404`, `409` (duplicate email, upload and import), `413`, `429`, `500`, `503` (health only).
+**Status codes.** `200` read or update, `201` created (body is the created object), `204` deleted (no body), `400`, `401`, `403`, `404`, `409` (duplicate email, upload and import), `413`, `429`, `500`, `503` (health, and `UNAVAILABLE` on any route while a dependency is down).
 
 ## Objects
 
