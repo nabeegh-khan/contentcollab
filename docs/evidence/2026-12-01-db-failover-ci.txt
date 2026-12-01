@@ -64,3 +64,31 @@ pg     78s   2           1       Instance Status Extraction Error: HTTP communic
 # import of the StatefulSet's database plus a ready replica took 58 s. All 11 PR checks green on 4668667.
 # Not measured here: a lost node (40 to 55 s detection plus the 15 s lease, per the CloudNativePG docs), and DOKS
 # block storage (kind uses local-path volumes). The DOKS run follows the plan in 2026-12-01-db-failover-plan.md.
+
+## Run 3: Actions run 46749895387, PR head 0ae2fa6 (branch updated with main), smartShutdownTimeout: 0
+21:35:28.257 kind failover test for D43 (#201), commit 0792db23dad15566ac003a90acdc1713e1db5a3c
+NAME                        STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME
+db-failover-control-plane   Ready    control-plane   2m54s   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker          Ready    <none>          2m39s   v1.37.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker2         Ready    <none>          2m39s   v1.37.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+21:35:53.646 PASS comment A written on the old StatefulSet
+21:37:03.690 PASS cluster pg: 2 ready instances, import included, 69 s after the apply
+NAME   READY   STATUS    RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   1/1     Running   0          42s   10.244.1.6   db-failover-worker    <none>           <none>
+pg-2   1/1     Running   0          11s   10.244.2.9   db-failover-worker2   <none>           <none>
+21:37:03.862 PASS the two instances run on two different nodes
+21:37:14.965 PASS comment A read back through pg-rw, old StatefulSet stopped (import kept the data)
+21:37:14.986 PASS comment B written through pg-rw
+21:37:15.297 primary before: pg-1 (replica pg-2 has comment B)
+21:37:18.101 primary after: pg-2
+NAME   READY   STATUS     RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   0/1     Init:0/1   0          1s    10.244.1.8   db-failover-worker    <none>           <none>
+pg-2   1/1     Running    0          26s   10.244.2.9   db-failover-worker2   <none>           <none>
+NAME   AGE   INSTANCES   READY   STATUS                                       PRIMARY
+pg     85s   2           1       Waiting for the instances to become active   pg-2
+21:37:18.276 PASS automatic promotion: pg-1 -> pg-2
+21:37:18.280 RESULT reads back (A and B present) 2621 ms after the delete; first write accepted 3557 ms after the delete
+21:37:18.283 NOTE both times are upper bounds: polled every 0.5 s plus a kubectl call; the write is tried only after the read passed
+21:37:18.317 PASS comments A, B and C all present after the failover
+
+# Reading: repeat of run 2: reads 2.6 s, first write 3.6 s after the delete; import plus ready replica 69 s.
