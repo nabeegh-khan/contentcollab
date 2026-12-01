@@ -1,0 +1,66 @@
+# Database failover test on kind in GitHub Actions, 1 Dec 2026 (#201, ARCHITECTURE D43)
+# Workflow .github/workflows/db-failover.yml, script scripts/db-failover-kind.sh, PR #205. kind v0.33.0, Kubernetes 1.37.0,
+# 1 control plane + 2 workers; CloudNativePG 1.30.2; the minikube overlay with the Cluster's anti-affinity required.
+# No real cluster touched (presentation freeze #187). Times are upper bounds (0.5 s poll plus a kubectl call).
+
+## Run 1: Actions run 46746571873, PR head 31c21f6 (merge ref 05c7e8c), default smartShutdownTimeout (180 s)
+21:17:42.676 kind failover test for D43 (#201), commit 05c7e8c0ec65423359ccfa51a81bef42a4f969c5
+NAME                        STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME
+db-failover-control-plane   Ready    control-plane   2m50s   v1.37.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker          Ready    <none>          2m35s   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker2         Ready    <none>          2m35s   v1.37.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+21:18:03.339 PASS comment A written on the old StatefulSet
+21:19:02.432 PASS cluster pg: 2 ready instances, import included, 58 s after the apply
+NAME   READY   STATUS    RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   1/1     Running   0          38s   10.244.1.6   db-failover-worker2   <none>           <none>
+pg-2   1/1     Running   0          12s   10.244.2.9   db-failover-worker    <none>           <none>
+21:19:02.605 PASS the two instances run on two different nodes
+21:19:18.422 PASS comment A read back through pg-rw, old StatefulSet stopped (import kept the data)
+21:19:18.447 PASS comment B written through pg-rw
+21:19:18.818 primary before: pg-1 (replica pg-2 has comment B)
+21:22:21.940 primary after: pg-2
+NAME   READY   STATUS     RESTARTS   AGE     IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   0/1     Init:0/1   0          1s      <none>       db-failover-worker2   <none>           <none>
+pg-2   1/1     Running    0          3m32s   10.244.2.9   db-failover-worker    <none>           <none>
+NAME   AGE     INSTANCES   READY   STATUS                                       PRIMARY
+pg     4m19s   2           1       Waiting for the instances to become active   pg-2
+21:22:22.141 PASS automatic promotion: pg-1 -> pg-2
+21:22:22.146 RESULT reads back (A and B present) 182964 ms after the delete; first write accepted 182997 ms after the delete
+21:22:22.159 NOTE both times are upper bounds: polled every 0.5 s plus a kubectl call; the write is tried only after the read passed
+21:22:22.269 PASS comments A, B and C all present after the failover
+
+# Reading: promotion was automatic and no comment was lost, but reads through the new primary came back
+# 183 s after the delete: the deleted primary's smart shutdown waited 180 s for the API's pooled connections
+# (CloudNativePG 1.30, Postgres Instance Manager). D43 then set smartShutdownTimeout: 0 (main e714ed2, PR 4668667).
+
+## Run 2: Actions run 46748342044, PR head 4668667, smartShutdownTimeout: 0
+21:26:55.566 kind failover test for D43 (#201), commit 5e9088c5ec99a3f6a958b5e428c56b193ad431b0
+NAME                        STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION             CONTAINER-RUNTIME
+db-failover-control-plane   Ready    control-plane   2m46s   v1.37.0   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker          Ready    <none>          2m31s   v1.37.0   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+db-failover-worker2         Ready    <none>          2m31s   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.0-1020-azure (amd64)   containerd://2.3.4
+21:27:16.188 PASS comment A written on the old StatefulSet
+21:28:15.165 PASS cluster pg: 2 ready instances, import included, 58 s after the apply
+NAME   READY   STATUS    RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   1/1     Running   0          38s   10.244.1.6   db-failover-worker    <none>           <none>
+pg-2   1/1     Running   0          12s   10.244.2.9   db-failover-worker2   <none>           <none>
+21:28:15.346 PASS the two instances run on two different nodes
+21:28:31.317 PASS comment A read back through pg-rw, old StatefulSet stopped (import kept the data)
+21:28:31.343 PASS comment B written through pg-rw
+21:28:31.703 primary before: pg-1 (replica pg-2 has comment B)
+21:28:34.549 primary after: pg-2
+NAME   READY   STATUS     RESTARTS   AGE   IP           NODE                  NOMINATED NODE   READINESS GATES
+pg-1   0/1     Init:0/1   0          0s    <none>       db-failover-worker    <none>           <none>
+pg-2   1/1     Running    0          31s   10.244.2.9   db-failover-worker2   <none>           <none>
+NAME   AGE   INSTANCES   READY   STATUS                                                       PRIMARY
+pg     78s   2           1       Instance Status Extraction Error: HTTP communication issue   pg-2
+21:28:34.730 PASS automatic promotion: pg-1 -> pg-2
+21:28:34.735 RESULT reads back (A and B present) 2679 ms after the delete; first write accepted 2779 ms after the delete
+21:28:34.740 NOTE both times are upper bounds: polled every 0.5 s plus a kubectl call; the write is tried only after the read passed
+21:28:34.781 PASS comments A, B and C all present after the failover
+
+# Reading: automatic promotion pg-1 -> pg-2; reads through the new primary 2.7 s and the first write 2.8 s after
+# the delete (upper bounds); comments A (before the import), B (before the failover) and C (after) all present;
+# import of the StatefulSet's database plus a ready replica took 58 s. All 11 PR checks green on 4668667.
+# Not measured here: a lost node (40 to 55 s detection plus the 15 s lease, per the CloudNativePG docs), and DOKS
+# block storage (kind uses local-path volumes). The DOKS run follows the plan in 2026-12-01-db-failover-plan.md.
