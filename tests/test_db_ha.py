@@ -51,12 +51,14 @@ class DatabaseCluster(unittest.TestCase):
                 self.assertEqual(c["metadata"].get("namespace"), "contentcollab")
                 self.assertEqual(c["spec"]["instances"], 2)
 
-    def test_instances_required_on_different_nodes(self):
-        for o in self.overlays:
+    def test_instances_on_different_nodes(self):
+        # Required on DOKS (two nodes); preferred on single-node minikube, where a required
+        # rule would leave the replica Pending and the Cluster never Ready
+        for o, kind in (("doks", "required"), ("minikube", "preferred")):
             with self.subTest(overlay=o):
                 aff = self.cluster(o)["spec"].get("affinity", {})
-                self.assertIsNot(aff.get("enablePodAntiAffinity"), False)
-                self.assertEqual(aff.get("podAntiAffinityType"), "required")
+                self.assertIs(aff.get("enablePodAntiAffinity"), True)
+                self.assertEqual(aff.get("podAntiAffinityType"), kind)
                 self.assertEqual(aff.get("topologyKey"), "kubernetes.io/hostname")
 
     def test_api_connects_to_the_primary_service(self):
@@ -93,6 +95,8 @@ class DatabaseCluster(unittest.TestCase):
                 self.assertEqual(ext["connectionParameters"]["host"], "postgres")
                 self.assertEqual(ext["connectionParameters"]["dbname"], config["DB_NAME"])
                 self.assertEqual(ext["password"], {"name": "app-secrets", "key": "DB_PASSWORD"})
+                # The app logs in as the owner: same account as the import reads with
+                self.assertEqual(initdb["owner"], ext["connectionParameters"]["user"])
 
     def test_statefulset_kept_and_not_matched_by_new_pods(self):
         # The old Service selects app=postgres: the new pods must not carry it
@@ -114,6 +118,9 @@ class Operator(unittest.TestCase):
         dep = one(docs, "Deployment", "cnpg-controller-manager")
         [c] = dep["spec"]["template"]["spec"]["containers"]
         self.assertEqual(c["image"], OPERATOR_IMAGE)
+        # Pinned to the release tag, not the moving release branch
+        text = (ROOT / "k8s/cnpg/kustomization.yaml").read_text()
+        self.assertIn("/cloudnative-pg/v1.30.2/releases/cnpg-1.30.2.yaml", text)
         crds = {d["metadata"]["name"] for d in docs if d["kind"] == "CustomResourceDefinition"}
         self.assertIn("clusters.postgresql.cnpg.io", crds)
 
