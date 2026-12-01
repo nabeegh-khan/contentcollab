@@ -1,0 +1,8 @@
+# Block storage that outlives a deleted claim, as the StatefulSet's volume does (D15, D43)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  storage:
+    storageClass: do-block-storage-retain

@@ -1,0 +1,54 @@
+# The database as a CloudNativePG cluster: two copies of PostgreSQL, one per node,
+# and the operator promotes the replica when the primary fails (ARCHITECTURE D43, #201).
+# Needs the operator (k8s/cnpg) installed first. The app reaches the primary through the
+# Service pg-rw (DB_HOST in configmap.yaml), which the operator moves on a failover.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: 2
+  # Same major and minor as the StatefulSet's postgres:18 (18.7 on 1 Dec 2026)
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  # Same size as the StatefulSet: measured headroom in docs/evidence/2026-12-01-db-ha-headroom.txt
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # Never two copies on one node: with two nodes, a lost node leaves the other copy
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+  # The storage class comes from the overlay
+  storage:
+    size: 5Gi
+  # Runs once, when the cluster is created: pg_dump of the running StatefulSet's database,
+  # restored into the new primary; the replica is then cloned from it
+  bootstrap:
+    initdb:
+      database: contentcollab
+      # The account the app already logs in with (the StatefulSet's probes name it); the
+      # basic-auth Secret pg-app holds the same name and password as app-secrets (SEC-1)
+      owner: user
+      secret:
+        name: pg-app
+      import:
+        type: microservice
+        databases:
+          - contentcollab
+        source:
+          externalCluster: old-postgres
+  externalClusters:
+    - name: old-postgres
+      connectionParameters:
+        # The StatefulSet's Service, kept until the failover test passes (D43)
+        host: postgres
+        user: user
+        dbname: contentcollab
+      password:
+        name: app-secrets
+        key: DB_PASSWORD
