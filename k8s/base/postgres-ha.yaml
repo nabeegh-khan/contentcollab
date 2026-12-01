@@ -23,8 +23,9 @@ spec:
     enablePodAntiAffinity: true
     podAntiAffinityType: required
     topologyKey: kubernetes.io/hostname
-  # A deleted primary goes straight to a fast shutdown: the default 180 s smart shutdown waits
-  # for the API's pooled connections, and the first kind failover took 183 s (D43)
+  # Every PostgreSQL pod termination (a deleted primary, a drain, a rolling restart) goes straight
+  # to a fast shutdown: the default 180 s smart shutdown waits for the API's pooled connections,
+  # and the first kind failover took 183 s (D43)
   smartShutdownTimeout: 0
   # The storage class comes from the overlay
   storage:
