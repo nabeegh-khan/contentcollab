@@ -21,6 +21,8 @@ patches:
   - path: api-patch.yaml
   - path: worker-patch.yaml
   - path: web-patch.yaml
+  # One node: prefer, not require, two nodes for the database copies (D43)
+  - path: postgres-ha-patch.yaml
 
 # preStop drain for the API (ARCHITECTURE D14, #69)
 components:

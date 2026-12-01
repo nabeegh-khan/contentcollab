@@ -2,11 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # The CloudNativePG operator (ARCHITECTURE D43, #201), the release manifest as published,
-# pinned by version. Cluster-wide (namespace cnpg-system, CRDs), so it is installed once by
+# pinned to the v1.30.2 tag. Cluster-wide (namespace cnpg-system, CRDs), so it is installed once by
 # hand like the ClusterIssuer, not by the deploy:
 #   kubectl apply --server-side -k k8s/cnpg
 # --server-side because the CRDs are too large for a client-side apply's annotation.
 # sha256 of cnpg-1.30.2.yaml on 1 Dec 2026:
 # ea4cc355b394e10661d30c6b409cefb19029dd973bccb76b1ed8c789985bc68c
 resources:
-  - https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/release-1.30/releases/cnpg-1.30.2.yaml
+  - https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.30.2/releases/cnpg-1.30.2.yaml
