@@ -781,6 +781,23 @@ describe("OpsPage core health (D35)", () => {
     ).toBeTruthy();
   });
 
+  it("shows the Workloads card (D44) after the health summary and before Containers, from the snapshot's own values", async () => {
+    await show();
+    const summary = screen.getByRole("region", { name: "Health summary" });
+    const workloads = screen.getByRole("region", { name: "Workloads" });
+    const containers = screen.getByRole("region", { name: "Containers" });
+    expect(
+      summary.compareDocumentPosition(workloads) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      workloads.compareDocumentPosition(containers) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const postgres = within(workloads).getByRole("row", { name: /^postgres/ });
+    expect(within(postgres).getByText("StatefulSet")).toBeTruthy();
+    expect(within(postgres).getByText(/Keeps its own disk \(5Gi\)/)).toBeTruthy();
+    expect(within(workloads).getByText(/Last run: succeeded 11 h 39 min ago/)).toBeTruthy();
+  });
+
   it("has one line for each of containers, replicas, traffic and database disk, each with a word", async () => {
     await show();
     const summary = screen.getByRole("region", { name: "Health summary" });
