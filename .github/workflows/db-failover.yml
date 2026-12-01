@@ -1,0 +1,74 @@
+# The failover test of the two-copy database (ARCHITECTURE D43, #201) on a throwaway kind
+# cluster: one control plane and two workers, so the two PostgreSQL instances sit on two nodes
+# as on DOKS. Touches no real cluster and holds no real credential.
+name: db-failover
+
+on:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - "scripts/db-failover-kind.sh"
+      - ".github/workflows/db-failover.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-failover-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  failover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # kind v0.33.0 (26 Aug 2026) and its Kubernetes 1.37.0 node image, the version DOKS runs (D13)
+      KIND_VERSION: v0.33.0
+      KIND_NODE: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+      OUT: /tmp/db-failover.txt
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-kubectl@v4
+      - name: Install kind
+        run: |
+          curl -sSLo kind "https://kind.sigs.k8s.io/dl/$KIND_VERSION/kind-linux-amd64"
+          chmod +x kind && sudo mv kind /usr/local/bin/kind
+      - name: Create a cluster with two worker nodes
+        run: |
+          cat > /tmp/kind.yaml <<'EOF'
+          kind: Cluster
+          apiVersion: kind.x-k8s.io/v1alpha4
+          nodes:
+            - role: control-plane
+            - role: worker
+            - role: worker
+          EOF
+          kind create cluster --name db-failover --image "$KIND_NODE" --config /tmp/kind.yaml --wait 180s
+      - name: Build the API image into kind
+        run: |
+          docker build -t contentcollab-api:dev api
+          kind load docker-image contentcollab-api:dev --name db-failover
+      - name: Install the CloudNativePG operator (k8s/cnpg)
+        run: |
+          kubectl apply --server-side -k k8s/cnpg
+          kubectl -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=300s
+      - name: Cut-over and failover test
+        run: bash scripts/db-failover-kind.sh
+      - name: Timings to the job summary
+        if: always()
+        run: |
+          { echo '```'; cat "$OUT" 2>/dev/null || echo "no output"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide || true
+          kubectl -n contentcollab describe cluster pg || true
+          kubectl -n cnpg-system logs deployment/cnpg-controller-manager --tail=200 || true
+          kubectl -n contentcollab logs deployment/api --tail=100 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: db-failover
+          path: /tmp/db-failover.txt
+          if-no-files-found: ignore
