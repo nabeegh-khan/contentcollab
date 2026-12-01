@@ -103,8 +103,10 @@ jobs:
           done
           # The issuer is applied by scripts/cluster-up.sh, not by the overlay
           bash scripts/ci-kubeconform.sh k8s/doks/cluster-issuer.yaml
-          # The CloudNativePG operator is applied by hand too (ARCHITECTURE D43)
-          kubectl kustomize k8s/cnpg > /tmp/cnpg.yaml
+          # The CloudNativePG operator is applied by hand too (ARCHITECTURE D43). Its
+          # CustomResourceDefinitions are left out: kubeconform has no schema for that
+          # kind ("could not find schema", run 46744600848), and they are the vendor's own
+          kubectl kustomize k8s/cnpg | yq 'select(.kind != "CustomResourceDefinition")' > /tmp/cnpg.yaml
           bash scripts/ci-kubeconform.sh /tmp/cnpg.yaml
       - name: Infra overlay and migrate Job
         # Rendered and validated once #37 adds them; skipped until then
