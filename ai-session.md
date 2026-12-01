@@ -971,3 +971,19 @@ Found that Prometheus scrapes no database series, proposed reading the statistic
 - Dropped the claim "Nothing was changed" from the database message, because a commit can land just before the connection breaks.
 - Kept live outage drills for after the demo, and marked each row of `docs/FAILURE_MODES.md` as drilled or read from code.
 
+
+## 1 December 2026: a second PostgreSQL copy that takes over on failure (#201)
+
+### Prompt
+
+Measure the cluster's free memory without changing anything, compare an operator, a packaged high-availability chart and a hand-built replica, and record the decision first. Build the chosen option with one copy on each node and the API on the Service that follows the primary. Then, a later change of plan: run the failover test today in a GitHub Actions job on a throwaway cluster, and stop at an open pull request with CI green, not merged.
+
+### AI Response
+
+Measured the headroom with read-only commands and checked each option against its current documentation. Proposed CloudNativePG, because a maintained operator gives automatic promotion for about 100 MB more than a hand-built replica. Wrote the tests first, then the manifests, and then a kind job that rehearses the whole cut-over and deletes the primary. An independent review found that the test document lacked its owner's share row, and that the test could pass while the app still used the old database; both were fixed. The first passing run showed a 183 s pause, traced to the default 180 s smart shutdown, and the change set it to 0, which brought the measured time to 2.7 s.
+
+### What Your Team Did With It
+
+- Kept the old StatefulSet running until the same test passes on DOKS, and planned the cut-over for after the talk.
+- Accepted fast shutdown, which rolls back open transactions, as the price of a 3 s failover instead of 3 minutes.
+- Left the Operations page change (Restart button and storage cards on the new pods) to a follow-up issue.
