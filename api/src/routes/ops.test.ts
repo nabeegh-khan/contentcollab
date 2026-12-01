@@ -494,6 +494,7 @@ describe("GET /api/v1/ops core health (D35)", () => {
     }),
     backup: async () => ({
       schedule: "0 3 * * *",
+      timeZone: "America/Toronto",
       lastScheduledAt: "2026-11-24T08:00:00Z",
       lastSucceededAt: "2026-11-24T08:00:13Z",
       lastRun: { name: "db-backup-1", result: "Succeeded", finishedAt: "2026-11-24T08:00:13Z" },
@@ -512,6 +513,8 @@ describe("GET /api/v1/ops core health (D35)", () => {
     expect(res.body.workloads).toEqual([{ component: "api", desired: PAIR, ready: PAIR }]);
     expect(res.body.storage.volume).toMatchObject({ reclaimPolicy: "Retain" });
     expect(res.body.storage.backup).toMatchObject({
+      schedule: "0 3 * * *",
+      timeZone: "America/Toronto",
       lastRun: { result: "Succeeded" },
       lastSucceededAt: "2026-11-24T08:00:13Z",
     });
