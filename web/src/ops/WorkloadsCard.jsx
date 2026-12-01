@@ -18,7 +18,7 @@ export default function WorkloadsCard({ data }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.part}>
-              <td>{row.part}</td>
+              <th scope="row">{row.part}</th>
               <td>{row.kind}</td>
               <td>{row.ready}</td>
               <td>{row.meaning}</td>

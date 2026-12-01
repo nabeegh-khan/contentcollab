@@ -38,7 +38,7 @@ describe("WorkloadsCard", () => {
     expect(headers).toEqual(["Part", "Kind", "Ready", "What it means"]);
     const rows = region().getAllByRole("row");
     expect(rows).toHaveLength(8);
-    const parts = rows.slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent);
+    const parts = rows.slice(1).map((r) => within(r).getByRole("rowheader").textContent);
     expect(parts).toEqual(["postgres", "api", "web", "worker", "redis", "gateway", "db-backup"]);
   });
 

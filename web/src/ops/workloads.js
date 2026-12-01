@@ -5,6 +5,8 @@ import { backupText } from "./health.js";
 const NOT_AVAILABLE = "not available";
 const NIGHT_UNTIL_HOUR = 6;
 const NOON = 12;
+const MAX_MINUTE = 59;
+const MAX_HOUR = 23;
 const DAILY = /^(\d{1,2}) (\d{1,2}) \* \* \*$/;
 
 const known = (value) => value !== null && value !== undefined;
@@ -16,8 +18,10 @@ const cityOf = (timeZone) => timeZone.split("/").pop().replaceAll("_", " ");
 export function scheduleInWords(schedule, timeZone) {
   if (!schedule) return null;
   const daily = DAILY.exec(schedule.trim());
-  if (!daily) return `schedule ${schedule}`;
+  const asWritten = `schedule ${schedule}${timeZone ? ` (${timeZone})` : ""}`;
+  if (!daily) return asWritten;
   const [minute, hour] = [Number(daily[1]), Number(daily[2])];
+  if (minute > MAX_MINUTE || hour > MAX_HOUR) return asWritten;
   const clock = `${hour % NOON === 0 ? NOON : hour % NOON}:${String(minute).padStart(2, "0")}${hour < NOON ? "am" : "pm"}`;
   const when = `every ${hour < NIGHT_UNTIL_HOUR ? "night" : "day"} at ${clock}`;
   return timeZone ? `${when} ${cityOf(timeZone)}` : `${when} (cluster clock)`;

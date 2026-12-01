@@ -47,12 +47,25 @@ describe("scheduleInWords", () => {
     expect(scheduleInWords("0 12 * * *", "America/New_York")).toBe("every day at 12:00pm New York");
   });
 
+  it("never states a time that does not exist, and pins the night, morning and evening hours", () => {
+    expect(scheduleInWords("60 25 * * *", "Etc/UTC")).toBe("schedule 60 25 * * * (Etc/UTC)");
+    expect(scheduleInWords("5 24 * * *", "Etc/UTC")).toBe("schedule 5 24 * * * (Etc/UTC)");
+    expect(scheduleInWords("0 5 * * *", "Etc/UTC")).toBe("every night at 5:00am UTC");
+    expect(scheduleInWords("0 6 * * *", "Etc/UTC")).toBe("every day at 6:00am UTC");
+    expect(scheduleInWords("0 22 * * *", "Etc/UTC")).toBe("every day at 10:00pm UTC");
+  });
+
   it("says the cluster clock when the CronJob has no time zone", () => {
     expect(scheduleInWords("0 3 * * *", null)).toBe("every night at 3:00am (cluster clock)");
   });
 
   it("gives the schedule as written when it is not a plain daily one, and null when there is none", () => {
-    expect(scheduleInWords("*/15 * * * *", "America/Toronto")).toBe("schedule */15 * * * *");
+    expect(scheduleInWords("*/15 * * * *", "America/Toronto")).toBe(
+      "schedule */15 * * * * (America/Toronto)",
+    );
+    expect(scheduleInWords("0 3 * * 1", "America/Toronto")).toBe(
+      "schedule 0 3 * * 1 (America/Toronto)",
+    );
     expect(scheduleInWords(null, "America/Toronto")).toBeNull();
     expect(scheduleInWords("", null)).toBeNull();
   });
@@ -99,11 +112,16 @@ describe("workloadRows", () => {
 
   it("has plain fixed wording for web, worker, redis and gateway", () => {
     const rows = byPart(workloadRows(data(), NOW));
-    for (const part of ["web", "worker", "redis", "gateway"]) {
-      expect(rows[part].meaning.length).toBeGreaterThan(10);
-      expect(rows[part].meaning).not.toMatch(/not available/);
-    }
-    expect(rows.redis.meaning).toMatch(/no disk/i);
+    expect(rows.web.meaning).toBe("Serves the pages people see; holds no data");
+    expect(rows.worker.meaning).toBe(
+      "Does the slow jobs in the background, such as comparing versions",
+    );
+    expect(rows.redis.meaning).toBe(
+      "Short-term memory for the queue and live updates; no disk, so it starts empty",
+    );
+    expect(rows.gateway.meaning).toBe(
+      "The front door: takes traffic from outside and sends it to web or api",
+    );
   });
 
   it("shows not available where a value cannot be read, and never throws", () => {
