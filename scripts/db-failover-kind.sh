@@ -44,14 +44,16 @@ forward() {
 
 # The minikube overlay as rendered. "before" drops the Cluster and points DB_HOST at the old
 # StatefulSet (the state of production today); "cluster" is the Cluster alone; "after" is the
-# overlay exactly as committed
+# overlay as committed. The Cluster's anti-affinity is "required" in both, as on DOKS (the
+# minikube overlay only prefers it, having one node); "after" must not change the live Cluster,
+# or the operator could roll the instances just before the primary is deleted
+REQUIRED='(select(.kind == "Cluster") | .spec.affinity.podAntiAffinityType) = "required"'
 render() {
   case $1 in
     before) kubectl kustomize k8s/minikube |
       yq 'select(.kind != "Cluster") | (select(.kind == "ConfigMap" and .metadata.name == "app-config") | .data.DB_HOST) = "postgres"' ;;
-    # required, as on DOKS (the minikube overlay only prefers it, having one node)
-    cluster) kubectl kustomize k8s/minikube | yq 'select(.kind == "Cluster") | .spec.affinity.podAntiAffinityType = "required"' ;;
-    after) kubectl kustomize k8s/minikube ;;
+    cluster) kubectl kustomize k8s/minikube | yq "select(.kind == \"Cluster\") | $REQUIRED" ;;
+    after) kubectl kustomize k8s/minikube | yq "$REQUIRED" ;;
   esac
 }
 
@@ -153,12 +155,15 @@ log "PASS comment B written through pg-rw"
 
 # --- 4. Delete the primary ----------------------------------------------------------------
 old=$(primary)
-replica=$(kubectl -n "$NS" get pods -l cnpg.io/podRole=instance -o jsonpath='{.items[*].metadata.name}' | tr ' ' '\n' | grep -vx "$old")
+replica=$(kubectl -n "$NS" get pods -l cnpg.io/podRole=instance -o jsonpath='{.items[*].metadata.name}' | tr ' ' '\n' | grep -vx "$old" || true)
+[ -n "$replica" ] || fail "no replica besides the primary $old"
 # B was written on the primary: wait until the replica has it, so the test measures failover, not lag
+synced=
 for _ in $(seq 1 60); do
-  [ "$(psql_pg "$replica" "SELECT count(*) FROM comments WHERE body = 'comment-B-before-failover'")" = 1 ] && break
+  if [ "$(psql_pg "$replica" "SELECT count(*) FROM comments WHERE body = 'comment-B-before-failover'" || true)" = 1 ]; then synced=1; break; fi
   sleep 1
 done
+[ -n "$synced" ] || fail "replica $replica did not receive comment B within 60 s"
 log "primary before: $old (replica $replica has comment B)"
 t0=$(now_ms)
 kubectl -n "$NS" delete pod "$old" --wait=false
