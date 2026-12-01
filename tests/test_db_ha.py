@@ -1,0 +1,122 @@
+"""The second PostgreSQL copy that takes over on failure (ARCHITECTURE D43, #201).
+
+Run from the repository root:  python3 -m unittest tests.test_db_ha -v
+Needs kubectl (for `kubectl kustomize`), network access for the operator's
+release manifest, and PyYAML. CI runs it in the `k8s` job.
+"""
+
+import subprocess
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+CLUSTER = "pg"
+OPERATOR_IMAGE = "ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2"
+
+
+def render(path):
+    out = subprocess.run(
+        ["kubectl", "kustomize", path],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    ).stdout
+    return [d for d in yaml.safe_load_all(out) if d]
+
+
+def one(docs, kind, name):
+    found = [d for d in docs if d["kind"] == kind and d["metadata"]["name"] == name]
+    if len(found) != 1:
+        raise AssertionError(f"expected one {kind}/{name}, found {len(found)}")
+    return found[0]
+
+
+class DatabaseCluster(unittest.TestCase):
+    """Both overlays: two instances, one per node, reached through the -rw Service."""
+
+    overlays = ("doks", "minikube")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.docs = {o: render(f"k8s/{o}") for o in cls.overlays}
+
+    def cluster(self, overlay):
+        return one(self.docs[overlay], "Cluster", CLUSTER)
+
+    def test_two_instances(self):
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                c = self.cluster(o)
+                self.assertEqual(c["apiVersion"], "postgresql.cnpg.io/v1")
+                self.assertEqual(c["metadata"].get("namespace"), "contentcollab")
+                self.assertEqual(c["spec"]["instances"], 2)
+
+    def test_instances_required_on_different_nodes(self):
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                aff = self.cluster(o)["spec"].get("affinity", {})
+                self.assertIsNot(aff.get("enablePodAntiAffinity"), False)
+                self.assertEqual(aff.get("podAntiAffinityType"), "required")
+                self.assertEqual(aff.get("topologyKey"), "kubernetes.io/hostname")
+
+    def test_api_connects_to_the_primary_service(self):
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                config = one(self.docs[o], "ConfigMap", "app-config")
+                self.assertEqual(config["data"]["DB_HOST"], f"{CLUSTER}-rw")
+
+    def test_same_postgres_version_and_size_as_the_statefulset(self):
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                spec = self.cluster(o)["spec"]
+                sts = one(self.docs[o], "StatefulSet", "postgres")
+                [old] = sts["spec"]["template"]["spec"]["containers"]
+                image, tag = spec["imageName"].rsplit(":", 1)
+                self.assertEqual(image, "ghcr.io/cloudnative-pg/postgresql")
+                self.assertEqual(tag.split(".")[0], old["image"].rsplit(":", 1)[1].split(".")[0])
+                self.assertEqual(spec["resources"], old["resources"])
+                self.assertEqual(spec["storage"]["size"], "5Gi")
+
+    def test_imports_the_running_database_once(self):
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                spec = self.cluster(o)["spec"]
+                config = one(self.docs[o], "ConfigMap", "app-config")["data"]
+                initdb = spec["bootstrap"]["initdb"]
+                self.assertEqual(initdb["database"], config["DB_NAME"])
+                self.assertEqual(initdb["secret"]["name"], "pg-app")
+                imp = initdb["import"]
+                self.assertEqual(imp["type"], "microservice")
+                self.assertEqual(imp["databases"], [config["DB_NAME"]])
+                [ext] = [e for e in spec["externalClusters"] if e["name"] == imp["source"]["externalCluster"]]
+                # The old StatefulSet's Service, not the new cluster's own
+                self.assertEqual(ext["connectionParameters"]["host"], "postgres")
+                self.assertEqual(ext["connectionParameters"]["dbname"], config["DB_NAME"])
+                self.assertEqual(ext["password"], {"name": "app-secrets", "key": "DB_PASSWORD"})
+
+    def test_statefulset_kept_and_not_matched_by_new_pods(self):
+        # The old Service selects app=postgres: the new pods must not carry it
+        # while the StatefulSet is the import source (D43 Limits)
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                one(self.docs[o], "StatefulSet", "postgres")
+                labels = self.cluster(o)["spec"].get("inheritedMetadata", {}).get("labels", {})
+                self.assertNotEqual(labels.get("app"), "postgres")
+
+    def test_doks_volume_is_retained(self):
+        storage = self.cluster("doks")["spec"]["storage"]
+        self.assertEqual(storage["storageClass"], "do-block-storage-retain")
+
+
+class Operator(unittest.TestCase):
+    def test_operator_pinned(self):
+        docs = render("k8s/cnpg")
+        dep = one(docs, "Deployment", "cnpg-controller-manager")
+        [c] = dep["spec"]["template"]["spec"]["containers"]
+        self.assertEqual(c["image"], OPERATOR_IMAGE)
+        crds = {d["metadata"]["name"] for d in docs if d["kind"] == "CustomResourceDefinition"}
+        self.assertIn("clusters.postgresql.cnpg.io", crds)
+
+
+if __name__ == "__main__":
+    unittest.main()
