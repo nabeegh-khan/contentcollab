@@ -20,6 +20,7 @@ import GrafanaEmbed from "./GrafanaEmbed.jsx";
 import HealthSummary from "./HealthSummary.jsx";
 import SeriesCard from "./SeriesCard.jsx";
 import SessionsCard from "./SessionsCard.jsx";
+import WorkloadsCard from "./WorkloadsCard.jsx";
 import { agoText } from "./format.js";
 
 const REFRESH_MS = 5000;
@@ -150,6 +151,8 @@ export default function OpsPage({ token }) {
             )}
           </DrillCard>
           <div className="ops-grid">
+            {/* What kubectl get shows, in words (D44): first card, full width, before Containers */}
+            <WorkloadsCard data={data} />
             {/* Most to least important for the talk, two cards a row. Containers stays beside Recent events so
                 the restart drill shows without scrolling; the PostgreSQL card sits beside Storage, the data row. */}
             <ContainersCard data={data} />

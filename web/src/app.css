@@ -371,6 +371,15 @@ button.link {
   border-collapse: collapse;
 }
 
+/* The Workloads card (D44): a long sentence wraps inside its cell, and a narrow screen scrolls the table, not the page */
+.ops-workloads {
+  overflow-x: auto;
+}
+
+.ops-workloads td {
+  vertical-align: top;
+}
+
 .ops-card th,
 .ops-card td {
   padding: 4px 8px;

@@ -62,4 +62,9 @@ describe("app.css", () => {
     expect(success["font-weight"]).toBe("600");
     expect(success["font-size"] ?? "1rem").not.toMatch(/0\.[0-8]/);
   });
+
+  it("lets the Workloads table scroll on a narrow screen and aligns its cells to the top of a wrapped sentence (D44)", () => {
+    expect(declarationsOf(".ops-workloads")["overflow-x"]).toBe("auto");
+    expect(declarationsOf(".ops-workloads td")["vertical-align"]).toBe("top");
+  });
 });
