@@ -61,6 +61,13 @@ class DatabaseCluster(unittest.TestCase):
                 self.assertEqual(aff.get("podAntiAffinityType"), kind)
                 self.assertEqual(aff.get("topologyKey"), "kubernetes.io/hostname")
 
+    def test_deleted_primary_shuts_down_fast(self):
+        # The default 180 s smart shutdown waited for the API's pooled connections: the first
+        # kind failover took 183 s (run 46746571873, D43)
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                self.assertEqual(self.cluster(o)["spec"].get("smartShutdownTimeout"), 0)
+
     def test_api_connects_to_the_primary_service(self):
         for o in self.overlays:
             with self.subTest(overlay=o):
