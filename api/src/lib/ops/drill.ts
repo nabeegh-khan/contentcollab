@@ -1,7 +1,7 @@
 // The restart drill (D31): evict one pod so the audience watches Kubernetes replace it. The code, not the
 // client, picks the pod; one drill a minute across API pods (Redis lock); the audit row is written first.
 import { HttpError } from "../httpError.js";
-import { containersFrom } from "./containers.js";
+import { containersFrom, databaseOf } from "./containers.js";
 
 export type DrillTarget = "api" | "postgres";
 
@@ -9,7 +9,8 @@ const NAMESPACE = "contentcollab";
 const LOCK_KEY = "ops:drill:lock";
 const LOCK_SECONDS = 60;
 const MS_PER_SECOND = 1000;
-const POSTGRES_POD = "postgres-0";
+// The StatefulSet's pod: the database until the CloudNativePG cluster exists (D43, #207)
+const LEGACY_POSTGRES_POD = "postgres-0";
 const MIN_READY_API_PODS = 2;
 const HTTP_CONFLICT = 409;
 const HTTP_FORBIDDEN = 403;
@@ -83,6 +84,20 @@ async function chooseApiPod(deps: DrillDeps): Promise<string> {
   return chosen.pod;
 }
 
+// The pod to stop for the database: the current CloudNativePG primary, or the StatefulSet's pod while there is no cluster
+async function choosePostgresPod(deps: DrillDeps): Promise<string> {
+  const { instances, primary } = databaseOf(await deps.listPods());
+  if (instances === 0) return LEGACY_POSTGRES_POD;
+  if (!primary) {
+    throw new HttpError(
+      HTTP_CONFLICT,
+      "CONFLICT",
+      "The database has no ready primary right now, so there is nothing to restart: try again shortly",
+    );
+  }
+  return primary;
+}
+
 const statusOf = (error: unknown): number | null => {
   const status = (error as { status?: unknown } | null)?.status;
   return typeof status === "number" ? status : null;
@@ -103,7 +118,7 @@ export async function runDrill(deps: DrillDeps, target: DrillTarget, actorUserId
 
   let pod: string;
   try {
-    pod = target === "postgres" ? POSTGRES_POD : await chooseApiPod(deps);
+    pod = target === "postgres" ? await choosePostgresPod(deps) : await chooseApiPod(deps);
   } catch (error) {
     if (error instanceof HttpError) return unlockAnd(error);
     return unlockAnd(new HttpError(HTTP_BAD_GATEWAY, "UPSTREAM", "Could not read the pods"));

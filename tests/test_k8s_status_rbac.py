@@ -114,7 +114,7 @@ class StatusReadAccess(unittest.TestCase):
                 {
                     "apiGroups": [""],
                     "resources": ["persistentvolumeclaims"],
-                    "resourceNames": ["data-postgres-0"],
+                    "resourceNames": ["data-postgres-0", "pg-1", "pg-2", "pg-3", "pg-4"],
                     "verbs": ["get"],
                 },
                 # D35: desired copies per part; a list cannot be narrowed to a name without a field selector

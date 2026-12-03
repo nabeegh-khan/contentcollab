@@ -4,7 +4,8 @@
 import type { Query } from "./traffic.js";
 
 const PERCENT = 100;
-const SELECT = 'namespace="contentcollab",persistentvolumeclaim="data-postgres-0"';
+// The StatefulSet's claim and the claims of the CloudNativePG instances (named like the pods: pg-1, pg-2, ...)
+const SELECT = 'namespace="contentcollab",persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"';
 
 export const DISK_QUERY = `${PERCENT} * max(kubelet_volume_stats_used_bytes{${SELECT}} / kubelet_volume_stats_capacity_bytes{${SELECT}})`;
 

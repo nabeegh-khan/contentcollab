@@ -48,6 +48,7 @@ describe("DrillCard", () => {
     const dialog = open("Restart the database pod");
     expect(within(dialog).getByText(/pauses for about 30 seconds/)).toBeTruthy();
     expect(within(dialog).getByText(/Data stays on its volume/)).toBeTruthy();
+    expect(within(dialog).getByText(/second copy takes over/)).toBeTruthy();
   });
 
   it("Cancel and Escape close the dialog without a request", () => {

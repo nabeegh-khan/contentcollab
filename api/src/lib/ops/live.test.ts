@@ -111,8 +111,10 @@ describe("liveSources", () => {
     await s.hpa?.();
     await s.claim?.();
     await s.events?.();
+    // The claim is the primary's (#207); with no CloudNativePG pods in the list it is the StatefulSet's
     expect(asked.map((a) => a.path)).toEqual([
       "/apis/autoscaling/v2/namespaces/contentcollab/horizontalpodautoscalers/api",
+      `${NS}/pods`,
       `${NS}/persistentvolumeclaims/data-postgres-0`,
       "/apis/events.k8s.io/v1/namespaces/contentcollab/events?limit=500",
     ]);
@@ -252,6 +254,32 @@ describe("liveSources", () => {
     });
   });
 
+  it("reads the claim of the CloudNativePG primary once the cluster exists (#207)", async () => {
+    const instance = (name: string, role: string) => ({
+      metadata: { name, labels: { "cnpg.io/cluster": "pg", "cnpg.io/instanceRole": role } },
+      spec: { nodeName: "n1" },
+      status: {
+        phase: "Running",
+        startTime: "2026-12-03T19:00:00Z",
+        containerStatuses: [{ ready: true, restartCount: 0, state: { running: {} } }],
+      },
+    });
+    const base = deps().deps;
+    const asked: string[] = [];
+    const { deps: d } = deps({
+      kubeGet: async (path, options) => {
+        asked.push(path);
+        return path === `${NS}/pods`
+          ? { items: [instance("pg-1", "replica"), instance("pg-2", "primary")] }
+          : base.kubeGet?.(path, options);
+      },
+    });
+    const out = await liveSources(d).claim?.();
+    expect(out).toMatchObject({ name: "pg-2" });
+    expect(asked).toContain(`${NS}/persistentvolumeclaims/pg-2`);
+    expect(asked).not.toContain(`${NS}/persistentvolumeclaims/data-postgres-0`);
+  });
+
   it("reads the desired and ready copies from the Deployments and StatefulSets of the namespace", async () => {
     const { deps: d, asked } = deps();
     const out = await liveSources(d).workloads?.();
@@ -266,6 +294,7 @@ describe("liveSources", () => {
     const { deps: d, asked } = deps();
     const out = await liveSources(d).volume?.();
     expect(asked.map((a) => a.path)).toEqual([
+      `${NS}/pods`,
       `${NS}/persistentvolumeclaims/data-postgres-0`,
       "/api/v1/persistentvolumes/pvc-1",
     ]);
