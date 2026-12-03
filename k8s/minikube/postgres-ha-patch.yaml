@@ -1,0 +1,9 @@
+# minikube has one node: a required anti-affinity would leave the replica Pending and the
+# Cluster never Ready, so the laptop prefers two nodes instead of requiring them (D43)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  affinity:
+    podAntiAffinityType: preferred
