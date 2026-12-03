@@ -620,3 +620,10 @@ Each of these pull requests was past its three-day review window with no review,
 ### Worker comment (#200)
 
 - The comment in `worker/src/queue.ts` said the API adds jobs to the queue. It has not since D39: the comparison runs in the API request or in the function, and the worker idles on the queue. Comment corrected in PR #208; the report text already said so.
+
+### Production cut-over to the second database copy (#201, #205, #207)
+
+- **3 December, 17:51 to about 17:57.** Writes paused (API and worker scaled to 0), the CloudNativePG cluster `pg` created with an import from the old database, ready in about 90 seconds with its two instances on two different nodes (`pg-1` primary, `pg-2` replica). Row counts matched before the switch: 6 documents, 33 comments, 2 users, 11 tables on both sides. PR #205 merged; the deploy set `DB_HOST` to `pg-rw` and scaled the API and worker back; `/health` answers `postgres: ok`. Write pause about six minutes.
+- The nightly backup reads `DB_HOST` from the same ConfigMap, so it now dumps `pg-rw`.
+- PR #209 merged after the cut-over. The operator's PodDisruptionBudget `pg-primary` allows no voluntary disruption of the primary, so the Restart button on the database answers with "Kubernetes refused: the disruption budget allows no stop right now" instead of stopping it. We keep the budget: it protects the primary during node drains. Failover itself is shown by the pod-deletion test in `docs/evidence/2026-12-03-db-failover-doks.txt`.
+- The old StatefulSet `postgres-0` and its volume stay until grading is done, as the way back.
