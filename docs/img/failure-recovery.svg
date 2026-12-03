@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="840" viewBox="0 0 1600 840" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Database pod restart on the live site, timed (28 Nov 2026, run 2), and what survives a restart and what does not</title>
+<!--
+  Report figure 3 (#200). Hand-written; sources per element in docs/img/FIGURES.md.
+  Timeline: docs/evidence/2026-11-28-demo-path.txt, run 2 (19:05Z), steps B5 to B8 and section 6.
+  Scale: 0 s at x=100, 58 units per second.
+-->
+<defs>
+  <symbol id="cyl" viewBox="0 0 40 44" overflow="visible"><path d="M2,8 a18,6 0 0 1 36,0 v28 a18,6 0 0 1 -36,0 z" fill="#3d5bb8"/><path d="M2,8 a18,6 0 0 0 36,0 M2,18 a18,6 0 0 0 36,0 M2,28 a18,6 0 0 0 36,0" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+  <style>
+    .h1 { font-size: 30px; font-weight: 700; fill: #14213d; }
+    .sub { font-size: 19px; fill: #555; }
+    .n { font-size: 22px; font-weight: 700; fill: #1a1a1a; }
+    .d { font-size: 19px; fill: #2b2b2b; }
+    .b { font-size: 19px; font-weight: 700; fill: #1a1a1a; }
+    .t { font-size: 19px; fill: #555; text-anchor: middle; }
+    .ev { font-size: 19px; fill: #1a1a1a; }
+  </style>
+</defs>
+<rect width="1600" height="840" fill="#fff"/>
+
+<text x="40" y="50" class="h1">Restarting the database pod: what happens, and what is kept</text>
+<text x="40" y="80" class="sub">Measured on the live site (docs/evidence/); what survives follows from k8s/, the code and the volume patch</text>
+
+<!-- ===== Left: timeline ===== -->
+<g id="timeline" data-box="timeline">
+  <rect class="frame" x="40" y="110" width="860" height="700" rx="14" fill="#fff" stroke="#14213d" stroke-width="2"/>
+  <text x="62" y="148" class="n">Database pod restart, timed from the click</text>
+  <text x="62" y="176" class="d">28 Nov 2026, run 2 of 2, Restart button on the Operations page</text>
+
+  <!-- axis and the failing interval (1 s to 11 s) -->
+  <path d="M100,380 H860" stroke="#14213d" stroke-width="3"/>
+  <rect x="158" y="366" width="580" height="28" rx="4" fill="#fde2e2" stroke="#c53030" stroke-width="1.5"/>
+  <text x="448" y="387" class="t" fill="#9b2c2c">health checks through the Gateway fail</text>
+  <g stroke="#14213d" stroke-width="2"><path d="M100,394 v8 M216,394 v8 M332,394 v8 M448,394 v8 M564,394 v8 M680,394 v8 M796,394 v8"/></g>
+  <text x="100" y="424" class="t">0 s</text><text x="216" y="424" class="t">2 s</text><text x="332" y="424" class="t">4 s</text>
+  <text x="448" y="424" class="t">6 s</text><text x="564" y="424" class="t">8 s</text><text x="680" y="424" class="t">10 s</text><text x="796" y="424" class="t">12 s</text>
+
+  <!-- events above the axis -->
+  <path d="M100,366 V226" stroke="#14213d" stroke-width="2"/><circle cx="100" cy="380" r="7" fill="#14213d"/>
+  <text x="112" y="244" class="b">0 s: Restart clicked</text>
+  <text x="112" y="270" class="ev">0.5 s: the page says Kubernetes</text>
+  <text x="112" y="296" class="ev">is stopping pod postgres-0</text>
+  <path d="M796,366 V226" stroke="#2f855a" stroke-width="2"/><circle cx="796" cy="380" r="7" fill="#2f855a"/>
+  <text x="784" y="244" class="b" text-anchor="end" fill="#2f855a">12 s: /health is 200 again</text>
+  <text x="784" y="270" class="ev" text-anchor="end">new postgres-0 ready</text>
+  <text x="784" y="296" class="ev" text-anchor="end">(age 14 s when read)</text>
+
+  <!-- events below the axis -->
+  <path d="M158,394 V446" stroke="#c53030" stroke-width="2"/>
+  <text x="170" y="462" class="ev">1 s: first failed /health</text>
+  <path d="M738,394 V446" stroke="#c53030" stroke-width="2"/>
+  <text x="726" y="462" class="ev" text-anchor="end">11 s: last failed poll</text>
+
+  <rect x="62" y="500" width="816" height="132" rx="10" fill="#f0fff4" stroke="#2f855a" stroke-width="1.5"/>
+  <text x="80" y="530" class="b">Checked after the restart</text>
+  <text x="80" y="560" class="d">Operations page: claim data-postgres-0 Bound, 5 GiB (run 1 screen)</text>
+  <text x="80" y="588" class="d">The marker comment written before the click is on the document page</text>
+  <text x="80" y="616" class="d">The file uploaded before downloads again, byte for byte (92 bytes)</text>
+
+  <rect x="62" y="650" width="816" height="140" rx="10" fill="#f7f7f7" stroke="#bbb" stroke-width="1.5"/>
+  <text x="80" y="680" class="b">Other runs</text>
+  <text x="80" y="710" class="d">Run 1 the same day, pod 3.9 days old: /health 200 again at 20 s</text>
+  <text x="80" y="738" class="d">20 Nov: a marker row survived pod delete, scale to 0 and back, node drain</text>
+  <text x="80" y="770" class="d" fill="#555">2026-11-28-demo-path.txt, 2026-11-20-restart-test-drain.txt</text>
+</g>
+
+<!-- ===== Right: what survives ===== -->
+<g id="survives" data-box="survives">
+  <rect class="frame" x="930" y="110" width="630" height="330" rx="14" fill="#f0fff4" stroke="#2f855a" stroke-width="2"/>
+  <g class="icon" id="survive-icon"><use href="#cyl" x="950" y="126" width="36" height="40"/><circle cx="990" cy="160" r="12" fill="#2f855a"/><path d="M984,160 l4,4 l8,-8" fill="none" stroke="#fff" stroke-width="2.6"/></g>
+  <text x="1014" y="152" class="n" fill="#276749">Survives a pod restart</text>
+  <text x="952" y="198" class="b">PostgreSQL rows</text>
+  <text x="952" y="226" class="d">on a 5 GiB DO block volume, which the StatefulSet</text>
+  <text x="952" y="254" class="d">mounts again on the new pod (4 of 4 events, 20 Nov)</text>
+  <text x="952" y="296" class="b">Files in Spaces</text>
+  <text x="952" y="324" class="d">stored outside the cluster, in TOR1; the nightly</text>
+  <text x="952" y="352" class="d">pg_dump of the database is kept there too</text>
+  <text x="952" y="400" class="d" fill="#555">Comments are rows, so a comment is kept even</text>
+  <text x="952" y="426" class="d" fill="#555">when its live event is lost</text>
+</g>
+
+<g id="lost" data-box="lost">
+  <rect class="frame" x="930" y="460" width="630" height="350" rx="14" fill="#fff5f5" stroke="#c53030" stroke-width="2"/>
+  <g class="icon" id="lost-icon"><circle cx="968" cy="500" r="17" fill="none" stroke="#c53030" stroke-width="4"/><path d="M956,512 l24,-24" stroke="#c53030" stroke-width="4"/></g>
+  <text x="1000" y="508" class="n" fill="#9b2c2c">Lost when Redis restarts</text>
+  <text x="952" y="552" class="b">Live events in flight</text>
+  <text x="952" y="580" class="d">the Socket.IO adapter publishes and subscribes;</text>
+  <text x="952" y="608" class="d">it keeps no copy of an event</text>
+  <text x="952" y="650" class="b">Jobs waiting in the BullMQ queue</text>
+  <text x="952" y="678" class="d">Redis has no volume (k8s/base/redis.yaml). The queue</text>
+  <text x="952" y="706" class="d">is empty today: the api enqueues nothing yet (D39)</text>
+  <text x="952" y="754" class="d" fill="#555">From the manifests and code; a Redis restart</text>
+  <text x="952" y="782" class="d" fill="#555">has not been drilled on the live cluster</text>
+</g>
+</svg>
