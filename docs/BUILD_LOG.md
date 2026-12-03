@@ -599,3 +599,24 @@ Each of these pull requests was past its three-day review window with no review,
 - **Incident in review.** The first version of the test inserted the document rows without the owner's `shares` row, so the first comment returned 404 (CI run 46744879699). The independent review also found that the test could pass while the app still used the old database. Fixed by stopping the old StatefulSet after the switch and checking the API's `DB_HOST`.
 - **Source.** CloudNativePG 1.30 documentation (installation, services, failover, import, scheduling, instance manager, supported releases), PostgreSQL 18 `pg_promote`, and bitnami/charts#35164, all checked 1 December 2026.
 - **Limits.** CloudNativePG 1.30 lists Kubernetes 1.37 as tested, not supported. The Operations page still targets `postgres-0` until a follow-up. A lost node, as opposed to a deleted pod, is slower (40 to 55 s detection plus the lease) and was not measured. The DOKS cut-over and the same test on DOKS come after the talk (`docs/evidence/2026-12-01-db-failover-plan.md`).
+
+## 3 December 2026
+
+### Database failover tested on the DigitalOcean cluster (#201, D43)
+
+- **What was run.** CloudNativePG 1.30.2 was installed on the live cluster (the operator stays), and the `pg` Cluster from PR #205 (head `b205dc0`) was created next to the running StatefulSet, importing from `postgres-0`. The app was not switched, so the site was untouched. One change from the manifest, for the test only: the plain `do-block-storage` class instead of the retain class, so deleting the test cluster left no orphaned volumes. The test cluster was deleted afterwards.
+- **Result.** The row counts after the import matched `postgres-0` (documents 6, comments 33, users 2). After deleting the primary pod, the `pg-rw` Service pointed at the other instance after 6.7 s; the first read (a marker row written before) came 3.6 s after the delete and the first write 5.1 s after. The deleted pod came back as a replica on its own node. The marker row and the row written on the new primary were both present. The times are upper bounds (each poll is a `kubectl` call). Automatic promotion therefore works on DOKS, as it did in CI (reads 2.7 s, first write 2.8 s). Evidence: `docs/evidence/2026-12-03-db-failover-doks.txt`.
+- **Incident in the test.** The first run of the script measured only the Service switch (7.2 s) because PowerShell consumed the `--` before `kubectl exec`, so the SQL calls failed. Fixed by quoting it; the second run gave the full result above.
+- **Not tested.** A lost node (slower: detection plus the lease), the app's own reconnection (it is switched to `pg-rw` only at the cut-over), and writes during the import. The cut-over itself is still to do and follows the merge of #205 (`docs/evidence/2026-12-01-db-failover-plan.md`).
+
+### Operations page follows the primary (#207)
+
+- PR #209 makes the Restart button evict the pod labelled `cnpg.io/instanceRole=primary` (CloudNativePG 1.30 labels page, checked 3 December 2026), makes the Storage card read the primary's claim, lists both instances with their role on the Containers card, and widens the disk query and the claim permission to `pg-1` to `pg-4`. While no cluster exists it still targets `postgres-0`, so it can merge before the cut-over. It does not delete the StatefulSet: `kubectl apply -k` does not prune, and the old volume is the way back until after grading.
+
+### Serverless function in production (#180, #188)
+
+- **Checked on 3 December.** The function answers (HTTP 200) when called from a production API pod with the configured address and token. The deploy workflow's `functions` job is skipped on `main`, because the GitHub secret `FUNCTION_AUTH_TOKEN` and the variable `FUNCTIONS_NAMESPACE` are not set, so a deploy does not update the function. No production compare call had been recorded yet in the Redis list behind the Serverless card. One signed-in comparison of two versions, then a look at the card, closes this check.
+
+### Worker comment (#200)
+
+- The comment in `worker/src/queue.ts` said the API adds jobs to the queue. It has not since D39: the comparison runs in the API request or in the function, and the worker idles on the queue. Comment corrected in PR #208; the report text already said so.

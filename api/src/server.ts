@@ -1,6 +1,7 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { errorBody, errorHandler } from "./middleware/errorHandler.js";
+import { dependencyUnavailable } from "./middleware/dependencyUnavailable.js";
 import { requestLogger } from "./middleware/logger.js";
 import { requestMetrics } from "./middleware/metrics.js";
 import { redis } from "./lib/redis.js";
@@ -147,6 +148,25 @@ app.use("/api/v1/links", linksRoutes);
 app.use("/api/v1/documents", documentRoutes);
 app.use("/api/v1/documents/:documentId/versions", versionsRoutes);
 app.use((req, res) => res.status(HTTP_NOT_FOUND).json(errorBody(HTTP_NOT_FOUND)));
+// A dependency outage answers 503 with a plain message (D42); everything else reaches the error handler
+const DEFAULT_DB_PORT = 5432;
+// The host of the Spaces endpoint URL, or undefined where none is set or it does not parse
+function spacesHost(endpoint: string | undefined): string | undefined {
+  if (!endpoint) return undefined;
+  try {
+    return new URL(endpoint).hostname;
+  } catch {
+    return undefined;
+  }
+}
+app.use(
+  dependencyUnavailable({
+    database: Number(process.env.DB_PORT ?? DEFAULT_DB_PORT),
+    // db.ts connects to localhost when DB_HOST is unset
+    databaseHost: process.env.DB_HOST ?? "localhost",
+    storageHost: spacesHost(process.env.SPACES_ENDPOINT),
+  }),
+);
 app.use(errorHandler);
 
 // Start listening only when this file is the entry point. Tests import `app` and attach Supertest to it instead, so no port is taken.
