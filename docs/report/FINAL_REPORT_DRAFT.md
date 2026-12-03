@@ -81,9 +81,9 @@ Advanced features, how they meet the course requirements:
 
 Stretch: backup and recovery (PR #147, merged and running, see the stack table; the proposal named Milton as owner, the work was done by Nabeegh after the first attempt, #143, was closed); email on share and mention (issue #44, not started).
 
-## User Guide
+## User Guide <br>
 1. **Register and sign in** at https://contentcollab.app/. <br>
-<img width="1920" height="1080" alt="2026-11-21-ui2-signin-1920x1080" src="https://github.com/user-attachments/assets/9e34c809-87a8-40a7-bf4a-be9f8480e61a" />
+<img width="1920" height="1080" alt="2026-11-21-ui2-signin-1920x1080" src="https://github.com/user-attachments/assets/9e34c809-87a8-40a7-bf4a-be9f8480e61a" /> <br>
 
 2. **Open a document.** After sign-in the Documents page lists the documents you can read, with your role and the time of the last change, and an Open link to the latest version; Load more shows the next 20. The same page uploads a new document (a file and an optional title; PDF, PNG, JPEG, Word, Excel, PowerPoint, text and Markdown, up to 50 MiB). The list was checked on the deployed site for both demo accounts on 22 November (`docs/evidence/2026-11-22-documents-list.txt`). Not built: search, tags and delete on this page, and a version number in the list (D28; PR #165). <br>
 
