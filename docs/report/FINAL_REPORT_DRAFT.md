@@ -150,14 +150,16 @@ In review, not counted as done: the second PostgreSQL copy (#205, D43), the 503 
 
 The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Git Bash on Windows). Every command below is one that CI or our scripts already run.
 
-1. **Prerequisites.** Docker with Compose, Node.js 24, git, and Python 3 with PyYAML for the manifest checks (on Windows the command may be `python`). For the cluster steps also `kubectl`, Helm, `doctl` and, for a local cluster, minikube. Node 24, PostgreSQL 18 and Redis 8 are the versions the Dockerfiles, `compose.yaml` and CI use; the cluster tools are not pinned by the repository.
+1. **Prerequisites.** Docker with Compose, Node.js 24, git, Python 3 with PyYAML for the manifest checks (on Windows the command may be `python`), and `yq` (mikefarah, version 4) for `k8s/observability/*.test.mjs`, which runs `yq` and `kubectl`. For the cluster steps also `kubectl`, Helm, `doctl` and, for a local cluster, minikube. Node 24, PostgreSQL 18 and Redis 8 are the versions the Dockerfiles, `compose.yaml` and CI use; the cluster tools are not pinned by the repository.
 2. **Clone and configure.**
 
    ```bash
-   git clone https://github.com/nabeegh-khan/contentcollab.git
+   git clone -c core.autocrlf=false https://github.com/nabeegh-khan/contentcollab.git
    cd contentcollab
    cp .env.example .env
    ```
+
+   `core.autocrlf=false` matters on Windows: Git for Windows defaults to CRLF, and then `format:check` reports every file and four tests in `web/src/presentationSize.test.js` fail. Run every command from Git Bash, not PowerShell; the script tests stub `curl` and `kubectl` on the `PATH` of a POSIX shell.
 
    `.env.example` lists every variable the services read: the API port and public host, the database and Redis connection, the worker's port and concurrency, the Spaces endpoint, region, bucket and keys, and the token signing key. Fill in the values it marks; `.env` is never committed.
 - **Database and storage:** `docker compose up --build` starts the API, web, worker, PostgreSQL and Redis; migrations run before the API starts. Files go to Spaces in the cluster; locally `[TODO: Jyotiraditya, how local file storage works with PR #89]`.
@@ -219,6 +221,7 @@ Each check ran against https://contentcollab.app, and its raw output is kept in 
 | The demo path works end to end | Two scripted runs: sign-in, upload, download, share, a live comment, the Operations page, the embedded Grafana, a database restart from the action bar | 14 of 14 steps in both runs. The comment reached the second user 57 and 58 ms after the post; the site answered again 12 and 20 s after the restart; the embedded dashboard showed data on five panels | [`2026-11-28-demo-path.txt`](docs/evidence/2026-11-28-demo-path.txt) |
 | The Operations page data is complete | Signed in as the admin and read the API behind the page; the same call without a token | 16 of 16 checks pass (401 without a token): six workloads ready, the volume on Retain, the last nightly backup succeeded | [`2026-11-25-ops-read.txt`](docs/evidence/2026-11-25-ops-read.txt) |
 | The API scales with load | `scripts/loadtest.mjs` at 50 then 150 requests a second while the autoscaler was watched | 2 to 3 to 5 pods and back to 2. The 150 req/s step from a laptop failed this time; repeating it found no code fault. On 21 November the same step lost 16 requests (0.06%) (Trade-offs table) | [`2026-11-25-load-hpa.txt`](docs/evidence/2026-11-25-load-hpa.txt), [`2026-11-25-load-regression.txt`](docs/evidence/2026-11-25-load-regression.txt) |
+| A second database copy takes over on its own | CloudNativePG on the live cluster, next to the running database (the app not switched): the primary pod deleted, then the new primary read and written | Reads 3.6 s and the first write 5.1 s after the delete, nothing lost; a lost node and the app's own reconnection were not tested. The switch of the app to the second copy follows the merge of #205 | [`2026-12-03-db-failover-doks.txt`](docs/evidence/2026-12-03-db-failover-doks.txt) |
 | A backup can be restored | A fresh dump from the nightly job, restored into a scratch database with `scripts/restore-check.sh` | Row counts equal in all 11 tables; the scratch database dropped; the live one only read | [`2026-11-25-backup-restore.txt`](docs/evidence/2026-11-25-backup-restore.txt) |
 | The site survives a pod loss | Deleted one API pod and one web pod while `/health` was probed every second | API pod back in 17.7 s, web pod in 3.8 s, 29 of 29 probes answered 200, stored data identical | [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt) |
 | A failed release is undone | A deliberately broken web config merged (PR #168) | The web pods never turned ready; the pipeline undid the web, api and worker rollouts; `/health` answered 200 throughout | [`2026-11-23-rollback.txt`](docs/evidence/2026-11-23-rollback.txt) |
@@ -268,5 +271,5 @@ Keep the layout section of the current `README.md`; it matches the repository.
 1. Word budget: the submitted README must be at most 5000 words. This draft is over on purpose; the Friday cut removes whole rows and bullets (the cut list is in the issue for the report, #200). Count the body from Team Information to Video Demo before submitting.
 2. Paths: every link and image is written for `README.md` at the repository root, so from `docs/report/` they do not resolve. The three figures (`docs/img/cluster-architecture.png`, `request-path.png`, `failure-recovery.png`) come from a separate task; the old `docs/img/architecture.png` reference was replaced.
 3. Stale facts in teammates' lines, for their owners to fix (comment, not edited here): Jyotiraditya's line still says PR #167 conflicts with `main` (it merged on 28 November); Milton's line still says #93 has changes requested and #91 is a draft (#93 was closed, #91 merged on 28 November). The Motivation's first-person `[TODO]` stays with Eyrika (#197).
-4. `ai-session.md` holds far more than the 2 to 4 representative interactions the handout asks for, nearly all from one member; choose entries that show judgment and verification (the AI section names two), and add one from each other member who used AI.
+4. `ai-session.md` was cut on 3 Dec to four entries (Gateway namespace fault, spreading the API replicas, the autoscaler that could not read CPU, the second PostgreSQL copy), the two the AI section names among them; all four are one member's. The handout asks for 2 to 4, so another member's entry would have to replace one.
 5. In review, written as such: #205 (second PostgreSQL copy, D43), #196 (503 on dependency outages, D42), #194 (tags and metadata export). If any merges before Fri 4 Dec, move it from "in review" to done and add its evidence.
