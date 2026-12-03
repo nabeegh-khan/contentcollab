@@ -205,6 +205,35 @@ describe("OpsPage cards", () => {
     expect(within(rows[4]).getByText("9 h 40 min")).toBeTruthy();
   });
 
+  it("names the primary and the replica of the database next to their pods (#207)", async () => {
+    const db = (pod, role) => ({
+      component: "postgres",
+      pod,
+      status: "Running",
+      ready: true,
+      node: "n1",
+      restarts: 0,
+      startedAt: "2026-12-03T19:00:00Z",
+      ageSeconds: 3600,
+      servingThisRequest: false,
+      role,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          respond(200, snapshot({ containers: [db("pg-1", "replica"), db("pg-2", "primary")] })),
+        ),
+    );
+    render(<OpsPage token="t" />);
+    await flush();
+
+    const row = (pod) => screen.getByText(pod).closest("tr");
+    expect(within(row("pg-2")).getByText(/primary/i)).toBeTruthy();
+    expect(within(row("pg-1")).getByText(/replica/i)).toBeTruthy();
+  });
+
   it("shows the autoscaler in plain words", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, snapshot())));
     render(<OpsPage token="t" />);

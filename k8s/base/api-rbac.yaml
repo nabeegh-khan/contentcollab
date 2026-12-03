@@ -56,7 +56,9 @@ rules:
     verbs: ["get"]
   - apiGroups: [""]
     resources: ["persistentvolumeclaims"]
-    resourceNames: ["data-postgres-0"]
+    # The StatefulSet's claim and the CloudNativePG instances' (named like their pods, D43, #207). A replaced
+    # instance gets the next number (pg-5, ...): add it here if the cluster is ever rebuilt past pg-4.
+    resourceNames: ["data-postgres-0", "pg-1", "pg-2", "pg-3", "pg-4"]
     verbs: ["get"]
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets"]

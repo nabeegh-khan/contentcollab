@@ -241,7 +241,8 @@ describe("diskUsedFrom", () => {
     expect(asked).toEqual([DISK_QUERY]);
     expect(DISK_QUERY).toContain("kubelet_volume_stats_used_bytes");
     expect(DISK_QUERY).toContain("kubelet_volume_stats_capacity_bytes");
-    expect(DISK_QUERY).toContain('persistentvolumeclaim="data-postgres-0"');
+    // #207: the old claim and the claims of the CloudNativePG instances (pg-1, pg-2, ...)
+    expect(DISK_QUERY).toContain('persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"');
   });
 
   it("is null, not zero, when Prometheus holds no such series (not measured)", async () => {

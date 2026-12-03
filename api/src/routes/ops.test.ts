@@ -33,6 +33,7 @@ const sources = (over: Partial<OpsSources> = {}): OpsSources => ({
       ageSeconds: 1000,
       lastRestartAt: null,
       servingThisRequest: true,
+      role: null,
     },
   ],
   hpa: async () => ({
