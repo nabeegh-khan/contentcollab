@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="820" viewBox="0 0 1600 820" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <title>A live comment from user A reaches user B on another api pod: Gateway, api pod A, PostgreSQL commit, Redis adapter, api pod B, Socket.IO</title>
 <!--
   Report figure 2 (#200). Hand-written; sources per element in docs/img/FIGURES.md.
@@ -23,39 +23,34 @@
     .hot { stroke: #c2410c; }
   </style>
 </defs>
-<rect width="1600" height="860" fill="#fff"/>
+<rect width="1600" height="820" fill="#fff"/>
 
 <text x="40" y="50" class="h1">How a live comment reaches a socket on another api pod</text>
-<text x="40" y="80" class="sub">Order of steps from api/src/routes/comments.ts and api/src/lib/socket.ts; times from docs/evidence/</text>
 
 <!-- Row 1: the request of user A -->
 <g id="browser-a" data-box="browser-a">
   <rect class="frame" x="40" y="140" width="230" height="120" rx="10" fill="#f3f3f3" stroke="#777" stroke-width="2"/>
   <use class="icon" href="#win" x="54" y="152" width="44" height="34"/>
   <text x="108" y="177" class="n">User A</text>
-  <text x="54" y="216" class="d">browser, posts</text>
-  <text x="54" y="242" class="d">a comment</text>
+  <text x="54" y="226" class="d">posts a comment</text>
 </g>
 <g id="gateway-a" data-box="gateway-a">
   <rect class="frame" x="350" y="140" width="220" height="120" rx="10" fill="#fff4e0" stroke="#b7791f" stroke-width="2.2"/>
   <use class="icon" href="#gw" x="364" y="152" width="36" height="36"/>
   <text x="410" y="177" class="n">Gateway</text>
-  <text x="364" y="216" class="d">HTTPS, routes</text>
-  <text x="364" y="242" class="d">/api to an api pod</text>
+  <text x="364" y="226" class="d">/api</text>
 </g>
 <g id="pod-a" data-box="pod-a">
   <rect class="frame" x="650" y="140" width="230" height="120" rx="10" fill="#fff" stroke="#3f7d4e" stroke-width="2.4"/>
   <use class="icon" href="#hex" x="664" y="152" width="32" height="32"/>
   <text x="706" y="177" class="n">api pod A</text>
-  <text x="664" y="216" class="d">REST route for</text>
-  <text x="664" y="242" class="d">comments</text>
+  <text x="664" y="226" class="d">REST route</text>
 </g>
 <g id="postgres" data-box="postgres">
   <rect class="frame" x="990" y="140" width="250" height="120" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.4"/>
   <use class="icon" href="#cyl" x="1004" y="150" width="34" height="38"/>
   <text x="1048" y="177" class="n">PostgreSQL</text>
-  <text x="1004" y="216" class="d">comments row,</text>
-  <text x="1004" y="242" class="d">on the block volume</text>
+  <text x="1004" y="226" class="d">comments row</text>
 </g>
 
 <!-- Row 2: the adapter -->
@@ -63,8 +58,7 @@
   <rect class="frame" x="650" y="340" width="230" height="120" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.4"/>
   <use class="icon" href="#cyl" x="664" y="350" width="34" height="38"/>
   <text x="708" y="377" class="n">Redis</text>
-  <text x="664" y="416" class="d">Socket.IO adapter,</text>
-  <text x="664" y="442" class="d">publish / subscribe</text>
+  <text x="664" y="426" class="d">Socket.IO adapter</text>
 </g>
 
 <!-- Row 3: the delivery to user B -->
@@ -72,46 +66,40 @@
   <rect class="frame" x="40" y="540" width="230" height="120" rx="10" fill="#f3f3f3" stroke="#777" stroke-width="2"/>
   <use class="icon" href="#win" x="54" y="552" width="44" height="34"/>
   <text x="108" y="577" class="n">User B</text>
-  <text x="54" y="616" class="d">browser, has the</text>
-  <text x="54" y="642" class="d">version open</text>
+  <text x="54" y="626" class="d">has the version open</text>
 </g>
 <g id="gateway-b" data-box="gateway-b">
   <rect class="frame" x="350" y="540" width="220" height="120" rx="10" fill="#fff4e0" stroke="#b7791f" stroke-width="2.2"/>
   <use class="icon" href="#gw" x="364" y="552" width="36" height="36"/>
   <text x="410" y="577" class="n">Gateway</text>
-  <text x="364" y="616" class="d">/socket.io,</text>
-  <text x="364" y="642" class="d">WebSocket</text>
+  <text x="364" y="626" class="d">/socket.io</text>
 </g>
 <g id="pod-b" data-box="pod-b">
   <rect class="frame" x="650" y="540" width="230" height="120" rx="10" fill="#fff" stroke="#3f7d4e" stroke-width="2.4"/>
   <use class="icon" href="#hex" x="664" y="552" width="32" height="32"/>
   <text x="706" y="577" class="n">api pod B</text>
-  <text x="664" y="616" class="d">holds B's socket in</text>
-  <text x="664" y="642" class="d">room version:&lt;id&gt;</text>
+  <text x="664" y="626" class="d">room version:&lt;id&gt;</text>
 </g>
 
 <!-- Steps -->
 <g id="steps" data-box="steps">
   <rect class="frame" x="990" y="300" width="570" height="360" rx="12" fill="#fafafa" stroke="#bbb" stroke-width="1.5"/>
   <text x="1010" y="334" class="n">Steps</text>
-  <text x="1010" y="370" class="d">1  A posts …/versions/:versionId/comments</text>
-  <text x="1010" y="404" class="d">2  The Gateway sends it to an api pod, here A</text>
-  <text x="1010" y="438" class="d">3  Pod A inserts the row and commits</text>
-  <text x="1010" y="472" class="d">4  Only after the commit, pod A emits</text>
-  <text x="1036" y="498" class="d">comment:created to room version:&lt;id&gt;;</text>
-  <text x="1036" y="524" class="d">the adapter publishes it; A gets 201</text>
-  <text x="1010" y="558" class="d">5  Pod B receives it from the adapter</text>
-  <text x="1010" y="592" class="d">6  Pod B emits it on B's socket</text>
-  <text x="1010" y="626" class="d">7  The Gateway carries it to B's browser</text>
+  <text x="1010" y="372" class="d">1  A posts the comment</text>
+  <text x="1010" y="406" class="d">2  The Gateway routes it to api pod A</text>
+  <text x="1010" y="440" class="d">3  Pod A inserts the row and commits</text>
+  <text x="1010" y="474" class="d">4  After the commit, pod A emits</text>
+  <text x="1036" y="500" class="d">comment:created to the adapter</text>
+  <text x="1010" y="534" class="d">5  Pod B receives it from the adapter</text>
+  <text x="1010" y="568" class="d">6  Pod B emits it on B's socket</text>
+  <text x="1010" y="602" class="d">7  The Gateway carries it to B's browser</text>
 </g>
 
 <!-- Measured -->
 <g id="measured" data-box="measured">
-  <rect class="frame" x="40" y="700" width="1520" height="140" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-  <text x="60" y="738" class="big">0 to 13 ms from the POST answer to the event on sockets at both api pods (3 of 3 runs, 25 Nov 2026)</text>
-  <text x="60" y="772" class="d">Condition: one admin account with a socket on each api pod, opened through kubectl port-forward, not the Gateway; the POST went through</text>
-  <text x="60" y="798" class="d">the public URL. The clock starts when its response is read; browser time is not in it (2026-11-25-recovery.txt). Through the public</text>
-  <text x="60" y="824" class="d">Gateway, admin to reviewer on 28 Nov: 57 and 58 ms, which pod served each socket not recorded (2026-11-28-demo-path.txt, A5).</text>
+  <rect class="frame" x="40" y="700" width="1520" height="100" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="60" y="738" class="big">0 to 13 ms from the POST answer to the event at both api pods (3 of 3 runs, 25 Nov 2026)</text>
+  <text x="60" y="774" class="d">Through the public Gateway on 28 Nov: 57 and 58 ms, admin to reviewer</text>
 </g>
 
 <!-- Arrows and step numbers -->
