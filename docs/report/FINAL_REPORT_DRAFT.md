@@ -203,7 +203,7 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
 
    `cluster-up.sh` creates the cluster (NYC3 by default), installs the Gateway API resources, NGINX Gateway Fabric and cert-manager, applies `k8s/doks` with the image built for the newest commit on `main`. `smoke.sh` reads response bodies, not only status codes, and exits non-zero on the first failure. After that, every merge to `main` deploys through `.github/workflows/deploy.yml`.
 7. **Live checks we kept as evidence.** `KUBE_CONTEXT=<context> scripts/restart-test.sh` (checks that data survives a pod delete, a restart, a scale to 0 and, with `DRAIN=1`, a node drain), `KUBE_CONTEXT=<context> bash scripts/restore-check.sh` (restores the latest dump into a scratch database and compares row counts), `BASE=https://contentcollab.app STEPS=50,150 node scripts/loadtest.mjs` (load steps while the autoscaler is watched), `EMAIL=... PASSWORD=... DOCUMENT_ID=... VERSION_ID=... node scripts/cross-replica.mjs` (checks that a comment crosses API pods) and `scripts/demo-preflight.sh` (checks the live site and seeds the demo accounts). Each prints what it checked; we saved the output in `docs/evidence/`.
-8. **Credentials:** `[TODO: Nabeegh, after sending them: "Credentials sent to TA", with the date. Handout: password-protected archive to the TA by email, password in a separate email, both by the deadline.]`
+8. **Credentials:** Credentials sent to TA on 3 December 2026: a password-protected archive (`.env` and `k8s/base/secrets.yaml`, with a README) to Gabriel Ona by email, and the password in a separate email.
 
 ## Deployment Information
 
