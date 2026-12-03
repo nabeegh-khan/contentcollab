@@ -1,6 +1,6 @@
 # Report figures: where each element comes from
 
-Three figures for the final README and report (#200), drawn by hand as SVG from `main` on 2 December 2026. Text is text (system font stack), so the SVGs stay editable and searchable. The PNGs are rendered at 2x in headless Chrome after a layout check of every figure, which refuses to render if a text is under 18 units, two texts overlap, a text leaves its box, or an arrow or icon runs through a text. Colours follow `architecture.svg`: orange traffic entry, green application, blue state, purple monitoring, grey outside the cluster.
+Four figures for the final README and report (#200), drawn by hand as SVG from `main` on 2 December 2026. Text is text (system font stack), so the SVGs stay editable and searchable. The PNGs are rendered at 2x in headless Chrome after a layout check of every figure, which refuses to render if a text is under 18 units, two texts overlap, a text leaves its box, or an arrow or icon runs through a text. Colours follow `architecture.svg`: orange traffic entry, green application, blue state, purple monitoring, grey outside the cluster.
 
 `architecture.svg` and `architecture-slide.svg` are unchanged; the proposal links them.
 
@@ -60,3 +60,28 @@ User A and user B are roles in the drawing. Only the 25 Nov runs prove two diffe
 | Redis has no volume; adapter events and queued jobs are not kept; the queue is empty today (no producer, D39) | `k8s/base/redis.yaml:1-2`; `api/src/lib/socket.ts:36` |
 
 The timing is n = 2 (12 s and 20 s). A Redis restart was not drilled; the right-hand panel says so.
+
+## Changes of 2 December 2026 (evening)
+
+- Figure 1: the two worker nodes drawn as a strip inside the cluster, with the api spread rule (`k8s/base/api.yaml:53-56`: `topologySpreadConstraints`, `maxSkew: 1`, `topologyKey: kubernetes.io/hostname`, `whenUnsatisfiable: ScheduleAnyway`). ScheduleAnyway makes the spread a preference, so the figure shows api pods on both nodes and no fixed count per node. Grafana now reads "dashboards, embedded in the Operations page".
+- Figure 2: the Steps box removed (the numbered arrows carry the steps); canvas narrowed to 1300.
+- Figure 3 (failure and recovery): the "Other runs" box removed (run 1 at 20 s and the 20 Nov marker-row test stay in this file and the evidence); the after-restart checks cut to three lines; the provenance line replaced by the tag "not drilled".
+
+## 4. `autoscaling.svg` / `.png`: api scales from 2 to 5 replicas under load
+
+| Element | Source |
+|---|---|
+| Run shown: 25 Nov 2026, steps 50 then 150 req/s, 150 s each, load from a little after 14:56:28 to 15:01:51 UTC | `docs/evidence/2026-11-25-load-hpa.txt` lines 1-4 (`STEPS=50,150 STEP_SECONDS=150`) |
+| 2 to 3 at 14:57:13, 3 to 5 at 14:59:43, 5 to 2 at 15:05:14 (HPA events) | `docs/evidence/2026-11-25-load-hpa.txt` "Replicas" section; `docs/loadtest/2026-11-25T15-01-51-324Z-scaling.csv` (events 14:57:13, 14:59:43) |
+| Back to 2 replicas 3 min 23 s after the load stopped | same file, "after load" line |
+| Step boundary drawn at the midpoint of the load window; no exact boundary time is recorded, so none is printed | `scripts/loadtest.mjs` (steps run back to back, `STEP_SECONDS` each) |
+| Loop: HPA target 70% CPU, min 2, max 5, on Deployment api | `k8s/base/api.yaml:106-123` |
+| metrics-server supplies the CPU the HPA reads | `docs/ARCHITECTURE.md:92`; `scripts/metrics-server.sh` |
+| Pods spread over both nodes (preferred) | `k8s/base/api.yaml:53-56` |
+| Rollouts maxUnavailable 0; PDB minAvailable 1 | `k8s/base/api.yaml:30`, `:130` |
+| Failed requests, 21 Nov run: 0 at 50 req/s, 16 (0.06%) at 150 req/s | `docs/loadtest/2026-11-21T19-12-52-177Z.csv` |
+| 25 Nov run lost 72% (71.75%) at 150 req/s from a laptop, cause not proven | `docs/loadtest/2026-11-25T15-01-51-324Z.csv`; `docs/evidence/2026-11-25-load-regression.txt` |
+
+The 21 Nov run is not drawn because its watch file (`docs/evidence/2026-11-21-hpa-watch.txt`) ends at 19:15:00 with 5 replicas and never records the return to 2; it scaled 2 to 3 at 19:09:45 and 3 to 5 at 19:10:30.
+
+Verifier fixes, same evening (numbers below are this file's sections, not the report's figure numbers): Figure 1 header says "node pool 1 to 2" (`docs/ARCHITECTURE.md:112`) and the strip says 2 nodes were read on 22 and 25 Nov (`docs/evidence/2026-11-22-cluster-check.txt`); Figure 2 labels the two timings by path (direct to each pod, 25 Nov, `2026-11-25-recovery.txt`; through the Gateway, 28 Nov, pods not recorded, `2026-11-28-demo-path.txt` A5); the failure figure states why live events are lost: Redis Pub/Sub delivers at most once and stores nothing ([Redis Pub/Sub, delivery semantics](https://redis.io/docs/latest/develop/pubsub/#delivery-semantics), checked 2 December 2026) with `@socket.io/redis-adapter` in `api/src/lib/socket.ts:4`; the autoscaling figure: the HPA icon is no longer a warning sign, and the Deployment box notes the 5 min scale-down wait (`docs/ARCHITECTURE.md:92`, "only to the highest recommendation of the last 5 minutes").

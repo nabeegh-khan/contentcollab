@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="820" viewBox="0 0 1600 820" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="820" viewBox="0 0 1300 820" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <title>A live comment from user A reaches user B on another api pod: Gateway, api pod A, PostgreSQL commit, Redis adapter, api pod B, Socket.IO</title>
 <!--
   Report figure 2 (#200). Hand-written; sources per element in docs/img/FIGURES.md.
@@ -23,7 +23,7 @@
     .hot { stroke: #c2410c; }
   </style>
 </defs>
-<rect width="1600" height="820" fill="#fff"/>
+<rect width="1300" height="820" fill="#fff"/>
 
 <text x="40" y="50" class="h1">How a live comment reaches a socket on another api pod</text>
 
@@ -81,25 +81,12 @@
   <text x="664" y="626" class="d">room version:&lt;id&gt;</text>
 </g>
 
-<!-- Steps -->
-<g id="steps" data-box="steps">
-  <rect class="frame" x="990" y="300" width="570" height="360" rx="12" fill="#fafafa" stroke="#bbb" stroke-width="1.5"/>
-  <text x="1010" y="334" class="n">Steps</text>
-  <text x="1010" y="372" class="d">1  A posts the comment</text>
-  <text x="1010" y="406" class="d">2  The Gateway routes it to api pod A</text>
-  <text x="1010" y="440" class="d">3  Pod A inserts the row and commits</text>
-  <text x="1010" y="474" class="d">4  After the commit, pod A emits</text>
-  <text x="1036" y="500" class="d">comment:created to the adapter</text>
-  <text x="1010" y="534" class="d">5  Pod B receives it from the adapter</text>
-  <text x="1010" y="568" class="d">6  Pod B emits it on B's socket</text>
-  <text x="1010" y="602" class="d">7  The Gateway carries it to B's browser</text>
-</g>
 
 <!-- Measured -->
 <g id="measured" data-box="measured">
-  <rect class="frame" x="40" y="700" width="1520" height="100" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-  <text x="60" y="738" class="big">0 to 13 ms from the POST answer to the event at both api pods (3 of 3 runs, 25 Nov 2026)</text>
-  <text x="60" y="774" class="d">Through the public Gateway on 28 Nov: 57 and 58 ms, admin to reviewer</text>
+  <rect class="frame" x="40" y="700" width="1220" height="100" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="60" y="738" class="big">Direct to each pod: 0 to 13 ms from the POST answer to the event (3 of 3 runs, 25 Nov)</text>
+  <text x="60" y="774" class="d">Through the public Gateway: 57 and 58 ms after the POST, admin to reviewer (28 Nov, pods not recorded)</text>
 </g>
 
 <!-- Arrows and step numbers -->

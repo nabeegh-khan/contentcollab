@@ -31,7 +31,7 @@ Out of scope on purpose: live co-editing and track changes. They need a CRDT or 
 
 ## Technical Stack
 
-![Cluster architecture of ContentCollab on DigitalOcean Kubernetes: the Gateway, web, api and worker pods, Redis, PostgreSQL on a block volume, Spaces, the serverless function, monitoring and the CI/CD deploy](docs/img/cluster-architecture.png)
+![Cluster architecture of ContentCollab on DigitalOcean Kubernetes: the Gateway, web, api and worker pods, Redis, PostgreSQL on a block volume, Spaces, the serverless function, monitoring, the CI/CD deploy and the two worker nodes the api pods spread over](https://github.com/nabeegh-khan/contentcollab/raw/main/docs/img/cluster-architecture.png)
 
 *Figure 1. The deployed system: what runs in the cluster, what runs outside it, and which arrows carry traffic, data, deploys and metrics.*
 
@@ -86,7 +86,7 @@ Everything in this section is merged and deployed unless it says "in review".
 - **Sharing.** With a named user and a role, or by a link with an expiry (PR #114); a share form on each document the user owns (PR #146).
 - **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version (PRs #135, #136, #144, #167; D28). Pins are stored but not drawn.
 
-![Path of a live comment: the browser posts through the Gateway to one API pod, the row is stored in PostgreSQL, the event crosses Redis to another API pod and reaches the second browser](docs/img/request-path.png)
+![Path of a live comment: the browser posts through the Gateway to one API pod, the row is stored in PostgreSQL, the event crosses Redis to another API pod and reaches the second browser](https://github.com/nabeegh-khan/contentcollab/raw/main/docs/img/request-path.png)
 
 *Figure 2. A comment posted through one API pod is stored in PostgreSQL and reaches a viewer connected to another pod through the Redis adapter.*
 
@@ -113,9 +113,13 @@ The admin's `#/ops` page shows inside the product what `kubectl` and Grafana wou
 | Auto-scaling and high availability | Autoscaler 2 to 5 pods at 70% CPU, pods spread over two nodes, rolling updates with no unavailable pod, a 10 s pre-stop drain so a pod leaves the load balancer before it stops | A rolling restart at 50 req/s inside the cluster lost 0 of 4,501 requests; through the public URL a restart lost 28 of about 6,000, and 16 requests (0.06%) failed at 150 req/s while pods were added (D14). A deleted API pod was back in 17.7 s with 29 of 29 health probes answering 200 | D14; [`2026-11-21-hpa-watch.txt`](docs/evidence/2026-11-21-hpa-watch.txt), [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt) |
 | Serverless (added) | The version comparison's line diff as a DigitalOcean Function, called with a 2 s limit | Any failure falls back to the same diff in the API, so the user never sees it; the Operations page shows which side answered each call | D39; [`2026-11-25-serverless-function.txt`](docs/evidence/2026-11-25-serverless-function.txt) |
 
-![Failure and recovery: a deleted pod is replaced by its controller, the volume reattaches, traffic shifts to ready pods, and a failed rollout is undone](docs/img/failure-recovery.png)
+![Horizontal autoscaling on 25 November: api replicas go from 2 to 3 at 14:57:13 and to 5 at 14:59:43 under 50 then 150 requests a second, and back to 2 at 15:05:14; metrics-server feeds the autoscaler (70% CPU, 2 to 5), which sets the Deployment's replicas, spread over two nodes](https://github.com/nabeegh-khan/contentcollab/raw/main/docs/img/autoscaling.png)
 
-*Figure 3. What happens when a pod, a node or a release fails, and what brings the system back.*
+*Figure 3. The autoscaler adds api pods as CPU passes 70% and removes them after the load stops; on 25 November the 150 req/s step from a laptop still lost 72% of requests.*
+
+![Restarting the database pod: health checks through the Gateway fail from 1 s to 11 s and pass again at 12 s; the volume, a comment written before the restart and an uploaded file are all kept; live events and queued jobs would be lost if Redis restarted](https://github.com/nabeegh-khan/contentcollab/raw/main/docs/img/failure-recovery.png)
+
+*Figure 4. A database pod restart, timed from the click, and what survives it.*
 
 ### Edge cases and operational concerns we handled
 
