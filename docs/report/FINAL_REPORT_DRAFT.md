@@ -150,14 +150,16 @@ In review, not counted as done: the second PostgreSQL copy (#205, D43), the 503 
 
 The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Git Bash on Windows). Every command below is one that CI or our scripts already run.
 
-1. **Prerequisites.** Docker with Compose, Node.js 24, git, and Python 3 with PyYAML for the manifest checks (on Windows the command may be `python`). For the cluster steps also `kubectl`, Helm, `doctl` and, for a local cluster, minikube. Node 24, PostgreSQL 18 and Redis 8 are the versions the Dockerfiles, `compose.yaml` and CI use; the cluster tools are not pinned by the repository.
+1. **Prerequisites.** Docker with Compose, Node.js 24, git, Python 3 with PyYAML for the manifest checks (on Windows the command may be `python`), and `yq` (mikefarah, version 4) for `k8s/observability/*.test.mjs`, which runs `yq` and `kubectl`. For the cluster steps also `kubectl`, Helm, `doctl` and, for a local cluster, minikube. Node 24, PostgreSQL 18 and Redis 8 are the versions the Dockerfiles, `compose.yaml` and CI use; the cluster tools are not pinned by the repository.
 2. **Clone and configure.**
 
    ```bash
-   git clone https://github.com/nabeegh-khan/contentcollab.git
+   git clone -c core.autocrlf=false https://github.com/nabeegh-khan/contentcollab.git
    cd contentcollab
    cp .env.example .env
    ```
+
+   `core.autocrlf=false` matters on Windows: Git for Windows defaults to CRLF, and then `format:check` reports every file and four tests in `web/src/presentationSize.test.js` fail. Run every command from Git Bash, not PowerShell; the script tests stub `curl` and `kubectl` on the `PATH` of a POSIX shell.
 
    `.env.example` lists every variable the services read: the API port and public host, the database and Redis connection, the worker's port and concurrency, the Spaces endpoint, region, bucket and keys, and the token signing key. Fill in the values it marks; `.env` is never committed.
 - **Database and storage:** `docker compose up --build` starts the API, web, worker, PostgreSQL and Redis; migrations run before the API starts. Files go to Spaces in the cluster; locally `[TODO: Jyotiraditya, how local file storage works with PR #89]`.
