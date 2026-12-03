@@ -265,15 +265,19 @@ describe("liveSources", () => {
       },
     });
     const base = deps().deps;
-    const { deps: d, asked } = deps({
-      kubeGet: async (path, options) =>
-        path === `${NS}/pods`
+    const asked: string[] = [];
+    const { deps: d } = deps({
+      kubeGet: async (path, options) => {
+        asked.push(path);
+        return path === `${NS}/pods`
           ? { items: [instance("pg-1", "replica"), instance("pg-2", "primary")] }
-          : base.kubeGet?.(path, options),
+          : base.kubeGet?.(path, options);
+      },
     });
     const out = await liveSources(d).claim?.();
     expect(out).toMatchObject({ name: "pg-2" });
-    void asked;
+    expect(asked).toContain(`${NS}/persistentvolumeclaims/pg-2`);
+    expect(asked).not.toContain(`${NS}/persistentvolumeclaims/data-postgres-0`);
   });
 
   it("reads the desired and ready copies from the Deployments and StatefulSets of the namespace", async () => {

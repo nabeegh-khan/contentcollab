@@ -6,6 +6,8 @@ const APPS = ["api", "web", "worker", "postgres", "redis"] as const;
 // 2026). They are not relabelled `app: postgres`, because the Service `postgres` selects that label.
 const CNPG_CLUSTER_LABEL = "cnpg.io/cluster";
 const CNPG_ROLE_LABEL = "cnpg.io/instanceRole";
+// The operator's initdb, import and join pods carry the cluster label too, and stay listed after they finish
+const CNPG_JOB_LABEL = "cnpg.io/jobRole";
 const DATABASE_CLUSTER = "pg";
 const ROLES = ["primary", "replica", "unhealthy"] as const;
 export const COMPONENT_ORDER = [...APPS, "gateway"] as const;
@@ -43,17 +45,18 @@ interface Pod {
   status?: { phase?: string; startTime?: string; containerStatuses?: ContainerStatus[] };
 }
 
+const isInstance = (labels: Record<string, string> = {}): boolean =>
+  labels[CNPG_CLUSTER_LABEL] === DATABASE_CLUSTER && !labels[CNPG_JOB_LABEL];
+
 /** The part a pod (or a workload's pod template) belongs to, from its labels, or null for anything else. */
 export function componentOf(labels: Record<string, string> = {}): Component | null {
   if (labels[GATEWAY_LABEL]) return "gateway";
-  if (labels[CNPG_CLUSTER_LABEL] === DATABASE_CLUSTER) return "postgres";
+  if (isInstance(labels)) return "postgres";
   return APPS.find((app) => labels.app === app) ?? null;
 }
 
 const roleOf = (labels: Record<string, string> = {}): Role | null =>
-  labels[CNPG_CLUSTER_LABEL] === DATABASE_CLUSTER
-    ? (ROLES.find((role) => labels[CNPG_ROLE_LABEL] === role) ?? null)
-    : null;
+  isInstance(labels) ? (ROLES.find((role) => labels[CNPG_ROLE_LABEL] === role) ?? null) : null;
 
 /** The latest of some ISO times, ignoring the missing ones, or null. */
 function newest(times: (string | undefined)[]): string | null {
@@ -113,9 +116,7 @@ export function databaseOf(list: unknown): { instances: number; primary: string 
   const rows = containersFrom(list, "", 0);
   const items = (list as { items: Pod[] }).items;
   const names = new Set(
-    items
-      .filter((pod) => pod.metadata.labels?.[CNPG_CLUSTER_LABEL] === DATABASE_CLUSTER)
-      .map((pod) => pod.metadata.name),
+    items.filter((pod) => isInstance(pod.metadata.labels)).map((pod) => pod.metadata.name),
   );
   const primary = rows.find(
     (row) => names.has(row.pod) && row.role === "primary" && row.ready && row.status === "Running",

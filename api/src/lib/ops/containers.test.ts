@@ -70,6 +70,25 @@ describe("containersFrom with the two copies", () => {
   });
 });
 
+describe("the operator's job pods", () => {
+  // initdb, import and join pods carry cnpg.io/cluster too, and stay listed after they finish
+  const job = {
+    metadata: {
+      name: "pg-1-import-x",
+      labels: { "cnpg.io/cluster": "pg", "cnpg.io/jobRole": "import" },
+    },
+    status: { phase: "Succeeded" },
+  };
+
+  it("are not database rows", () => {
+    expect(componentOf(job.metadata.labels)).toBeNull();
+  });
+
+  it("do not count as instances, so the drill still finds postgres-0 while the cluster bootstraps", () => {
+    expect(databaseOf({ items: [job, legacy] })).toEqual({ instances: 0, primary: null });
+  });
+});
+
 describe("databaseOf", () => {
   it("finds the ready primary among the instances", () => {
     expect(
