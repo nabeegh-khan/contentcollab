@@ -7,6 +7,7 @@ import { ping, type PingData } from "./jobs/ping.js";
 import { versionDiff, type VersionDiffData } from "./jobs/versionDiff.js";
 import { summarizeWith, type SummarizeData } from "./jobs/summarize.js";
 import { providerFromEnv } from "./lib/summary.js";
+import { sendEmailWith, emailConfigFromEnv, type EmailJobData } from "./jobs/sendEmail.js";
 
 // Defaults when the environment sets nothing, and the HTTP codes the probe answers with
 const DEFAULT_CONCURRENCY = 2;
@@ -24,6 +25,8 @@ const handlers: Record<string, (job: Job) => Promise<unknown>> = {
   "version-diff": (job) => versionDiff(job as Job<VersionDiffData>),
   // SUMMARY_PROVIDER picks the stub (default) or Claude (#26, D22)
   summarize: (job) => summarize(job as Job<SummarizeData>),
+  "send-email": (job) =>
+  sendEmailWith(fetch, emailConfigFromEnv(process.env))(job as Job<EmailJobData>),
 };
 
 const worker = new Worker(
