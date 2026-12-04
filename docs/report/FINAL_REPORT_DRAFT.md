@@ -15,7 +15,9 @@ Draft of the `README.md` the course asks for by Sat 5 Dec (handout, "Final Proje
 
 ## Motivation
 
-`[TODO: Eyrika, from proposal section 1 (PR #66)]` Reviewing a document with remote colleagues usually means attachments in email threads, where comments and versions drift apart. ContentCollab keeps one document, its versions and the discussion about a specific version in one place. The cloud problem is what makes it a course project: comments must reach everyone looking at that version, including people connected to different servers; data must survive a restart; and the service must stay up when a server dies or load grows (`docs/ARCHITECTURE.md` D4, D10, D14).
+ Reviewing a document with remote colleagues usually means attachments in email threads, where comments and versions drift apart. ContentCollab keeps one document, its versions and the discussion about a specific version in one place. The cloud problem is what makes it a course project: comments must reach everyone looking at that version, including people connected to different servers; data must survive a restart; and the service must stay up when a server dies or load grows (`docs/ARCHITECTURE.md` D4, D10, D14). 
+
+ Rather than implementing complex concurrency control for live co-editing, ContentCollab focuses on collaborative review. Existing alternatives present notable limitations: office suites (e.g., Google Workspace) alter original PDF layouts upon conversion, whereas branch-based platforms (e.g., GitHub) support line-by-line rather than spatial review. While vendor-hosted tools like Adobe Acrobat's shared review and Hypothesis enable concurrent, page-level PDF annotation, they lack organizational self-hosting. ContentCollab delivers this real-time review workflow as a team-controlled, observable deployment on managed cloud infrastructure, integrating file versioning, role-scoped access control, and spatially anchored page comments.
 
 ## Objectives
 
