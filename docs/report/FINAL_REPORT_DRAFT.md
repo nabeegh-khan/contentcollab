@@ -262,6 +262,17 @@ Drawn from the record; `[TODO: Milton, final wording, with each member's lines]`
 - Known gaps: comment pins are stored but not drawn; no search or delete on the documents page; e-mail on share and mention not built (#44); database disk used and node disk "not measured" until the kubelet's volume statistics are scraped (#202); alert e-mail delivery untested.
 - Future work: the second PostgreSQL copy (#205) and the Operations page following its primary (#207); plain 503 answers during a dependency outage (#196); tags and metadata export (#194).
 
+   From this project, we learned several valuable lessons. One is that a "quiet" failure where the error is invisible is often worse than a "loud" one. On the Operations page, the request log sat empty for days because there was a ```406``` error with a failed read, yet it went unnoticed because it was not shown. Since that error, we made sure that every source shows both the error code and reason. Also, for errors and API checks, checks that fail first are often worth more than those that pass. Since a merge on ```docs/BUILD_LOG.md``` that resulted in a nested test, we made sure that every fault gets a failed check before implementing a fix.  
+
+   We also learned that we must we must click on the file path and not just call it. A browser run on our demo revealed that the API checks passed nine layout and wording faults, including one where the Grafana axis was printed as 10,000%.
+
+   It is also important to measure before claiming. After spreading the pods, the drain and disruption budget took several attempts before a rollout dropped no requests. 16 failed requests remained at 150 requests per second, meaning "reduced" rather than "none".
+
+  The agent should also be fit to the cluster. Datadog did not fit in the first 2 GB nodes, while Prometheus and Grafana did after the nodes grew. Our availability is also limited by a single database pod. Restarting would pause the site for ~12 to 20 seconds. We have also implemented a second PostgreSQL copy that takes over on a failure (PR #205).
+
+  We still have identified several gaps - the comment pins are stored but not drawn, there is not the ability to search or delete on the documents page, the e-mail upon shares and mentions feature is not yet built, and the alert-email is untested.
+
+
 ## Video Demo
 
 `[TODO: team: the 2 to 5 minute video URL, in our own voices, recorded on the deployed site on Sat 5 Dec. Plan: the demo path of 28 November (sign-in, upload, share, a live comment in two windows, compare), then the Operations page with a restart and the embedded Grafana, then the pipeline undoing a failed release.]`
