@@ -1,0 +1,75 @@
+# 2026-11-28 live check of the demo path on https://contentcollab.app (kubectl context do-nyc3-contentcollab)
+Runs at 2026-11-28 14:04 and 14:05 EST (19:04 and 19:05 UTC). Cluster reads at 14:01. No local servers: the steps call the live API and Socket.IO, and one scripted headless Chrome run (Playwright) drives the live site. The demo accounts are read from a local note at run time; no password or token is written here or printed by the script.
+
+## 1. What production runs now
+- api, web and worker run image tag f2ea581e816a1970e743207b5832424eee230bc1 (kubectl get deploy, 14:01 EST). The last deploy workflow run was 45651775812, success at 2026-11-25 16:15Z, for that commit.
+- origin/main is 73827acd9e9c743df006ac8a23a632d40199d0a2. The only difference to f2ea581 is two files under docs/evidence (git diff --stat f2ea581 73827ac: 2 files, 18 insertions), so production runs the code of main. No image is built for a docs-only commit.
+- Health: https://contentcollab.app/health answers 200 {"status":"ok","postgres":"ok","redis":"ok"}. The path /api/health answers 404 (the route is /health, outside /api/v1).
+- The 24 November pin in .claude/demo-pin.ps1 was 0853ba0, which predates the Grafana embed (ef5d56f, #179, 25 Nov); production had already moved on.
+
+## 2. Method
+Part A (API and Socket.IO): sign in as admin and reviewer, upload a small text file, download it and compare, share it with the reviewer as commenter, a live comment from the admin received by the reviewer's Socket.IO session, and a marker comment on the seeded "Demo document" before the restart.
+Part B (one Playwright run, system Chrome, 1280 x 720): sign in through the form, click Operations, the embedded Grafana frame, click "Restart the database pod" and "Restart" in the action bar, wait for the site, read the pod row and Recent events on screen, open the seeded document and read the marker comment.
+The Grafana frame needs a Grafana session (anonymous access is off, D37). A fresh browser shows Grafana's sign-in page in the frame (step B3); step B4 signs the browser context in to Grafana with the admin login read from the cluster at run time, reloads Operations and reads the panels. In Chrome on the demo laptop that sign-in is saved once ahead of the slot.
+Both runs delete what they create: the marker comment and the uploaded document (204). The "Design review draft" document was not touched.
+
+## 3. Run 1, 2026-11-28 19:04:08Z (database pod age before: 337485 s, about 3.9 days)
+
+# Live check of the demo path, started 2026-11-28T19:04:08.183Z, https://contentcollab.app
+# Accounts: admin@contentcollab.app, reviewer@contentcollab.app. No credentials or tokens printed.
+PASS  A1 sign in as admin and reviewer (API)  [1478 ms]  admin 200, reviewer 200
+PASS  A2 upload a file as admin  [248 ms]  201
+PASS  A3 download the file back and compare it  [231 ms]  200, 92 bytes, identical true
+PASS  A4 share as commenter; the reviewer sees it and may comment  [358 ms]  hidden before true; share 201; role commenter; commenter comment 201
+PASS  A5 live comment reaches the reviewer's session without a reload (Socket.IO over Redis)  [1877 ms]  join {"ok":true}; POST 201; event after 57 ms
+PASS  A6 marker comment on the seeded document before the restart  [153 ms]  201
+# postgres before: ? Running age 337485s
+PASS  B1 sign in through the browser form  [1470 ms]  Documents page with the seeded document
+PASS  B2 click Operations: cards load  [987 ms]  Containers card shows postgres-0
+PASS  B3 Operations shows the embedded Grafana frame  [4425 ms]  src https://contentcollab.app/grafana/d/contentcollab/contentcollab?kiosk&theme=light&refresh=15s; frame 1106x642; frame text: "Welcome to Grafana Email or username Password Log in Forgot your password? Documentation Support CommunityOpen SourceGrafana v13.3.1 (da3aa3ff57)"
+PASS  B4 Grafana frame signed in and its panels have data  [10531 ms]  login 200; dashboard panels 5; rendered 5; with data 5: Request rate per route (req/s) | 5xx share per route (alert line 2%) | p95 latency per route | API replicas: current, desired and maximum (HPA) | Node memory in use (share of allocatable)
+PASS  B5 restart the database pod from the action bar  [503 ms]  message: "Kubernetes is stopping pod postgres-0. A new one will start: watch the events below."
+PASS  B6 the site answers again within 60 s  [23067 ms]  first unhealthy at 1s, healthy again at 20s after the click (last bad poll 19s)
+PASS  B7 pod age resets and the drill is in Recent events (panel)  [3424 ms]  before 337485s; after Running ready true age 23s; screen line: "claim data-postgres-0 Bound, 5Gi, used space not measured"
+PASS  B8 the document, its file and the comment survived (browser)  [617 ms]  marker comment visible on the document page; uploaded file downloads again, 92 bytes, identical true
+# cleanup: marker comment deleted; uploaded document delete 204; leftover markers 0
+# Summary: 14 of 14 passed; ended 2026-11-28T19:04:59.768Z
+
+## 4. Run 2, 2026-11-28 19:05:29Z (81 s after run 1 started; run 1 had restarted the database pod about a minute earlier)
+# Live check of the demo path, started 2026-11-28T19:05:29.509Z, https://contentcollab.app
+# Accounts: admin@contentcollab.app, reviewer@contentcollab.app. No credentials or tokens printed.
+PASS  A1 sign in as admin and reviewer (API)  [1701 ms]  admin 200, reviewer 200
+PASS  A2 upload a file as admin  [190 ms]  201
+PASS  A3 download the file back and compare it  [118 ms]  200, 92 bytes, identical true
+PASS  A4 share as commenter; the reviewer sees it and may comment  [320 ms]  hidden before true; share 201; role commenter; commenter comment 201
+PASS  A5 live comment reaches the reviewer's session without a reload (Socket.IO over Redis)  [1909 ms]  join {"ok":true}; POST 201; event after 58 ms
+PASS  A6 marker comment on the seeded document before the restart  [131 ms]  201
+# postgres before: postgres-0 Running age 62s
+PASS  B1 sign in through the browser form  [1357 ms]  Documents page with the seeded document
+PASS  B2 click Operations: cards load  [977 ms]  Containers card shows postgres-0
+PASS  B3 Operations shows the embedded Grafana frame  [4447 ms]  src https://contentcollab.app/grafana/d/contentcollab/contentcollab?kiosk&theme=light&refresh=15s; frame 1106x642; frame text: "Welcome to Grafana Email or username Password Log in Forgot your password? Documentation Support CommunityOpen SourceGrafana v13.3.1 (da3aa3ff57)"
+PASS  B4 Grafana frame signed in and its panels have data  [10168 ms]  login 200; dashboard panels 5; rendered 5; with data 5: Request rate per route (req/s) | 5xx share per route (alert line 2%) | p95 latency per route | API replicas: current, desired and maximum (HPA) | Node memory in use (share of allocatable)
+PASS  B5 restart the database pod from the action bar  [494 ms]  message: "Kubernetes is stopping pod postgres-0. A new one will start: watch the events below."
+PASS  B6 the site answers again within 60 s  [14591 ms]  first unhealthy at 1s, healthy again at 12s after the click (last bad poll 11s)
+PASS  B7 pod age resets and the drill is in Recent events (panel)  [626 ms]  before 62s; API after Running ready true age 14s; screen row: "◐ Starting postgres postgres-0 0 9 s"; events mention postgres-0 true: "Recent events 2:06:02 PM A health check failed (api-69c4c759dd-6648f) 2:06:02 PM Kubernetes started a new pod (postgres-0) 2:06:01 PM A health check failed (api"
+PASS  B8 the document, its file and the comment survived (browser)  [703 ms]  marker comment visible on the document page; uploaded file downloads again, 92 bytes, identical true
+# cleanup: marker comment deleted; uploaded document delete 204; leftover markers 0
+# Summary: 14 of 14 passed; ended 2026-11-28T19:06:09.630Z
+
+## 5. Grafana frame timing, signed in, 3 samples (2026-11-28 19:07Z)
+# grafana login 200
+sample 1: Operations cards 889 ms after the click; frame in view 938 ms; first panel title 2666 ms; first drawn chart 2681 ms
+sample 2: Operations cards 163 ms after the click; frame in view 477 ms; first panel title 1489 ms; first drawn chart 1505 ms
+sample 3: Operations cards 143 ms after the click; frame in view 196 ms; first panel title 1196 ms; first drawn chart 1267 ms
+
+## 6. Reading
+1. All 14 checks passed in both runs: sign-in, upload, download, share as commenter, live comment through Redis (event 57 and 58 ms after the post), Operations, the embedded Grafana frame, the restart from the action bar, the pod age reset, and the document, comment and file after the restart.
+2. Restart timing, measured from the click on "Restart": the first failed /health at 1 s, healthy again at 20 s (run 1) and 12 s (run 2). The page's own message ("Kubernetes is stopping pod postgres-0...") appeared 0.5 s after the click. Run 1 is the real before and after: the pod was 337485 s old and the new one 23 s old. In run 2 the "before" age was 62 s, because run 1 had restarted the pod about a minute earlier; the screen row read "Starting ... 9 s" when it was read, while the API already said ready.
+3. Grafana: with a session, the frame draws its first chart 1.3 to 2.7 s after the click on Operations (3 samples, section 5); all five panels of the dashboard had data (request rate, 5xx share, p95 latency, API replicas, node memory), see docs/evidence/2026-11-28-ops-grafana-embed.png. The frame sits under the cards: the demo scrolls down to it and never leaves the app.
+4. In a browser without a Grafana session the frame shows Grafana's sign-in page (B3). The demo laptop needs the saved Grafana login in Chrome; it is lost whenever the Grafana pod restarts.
+5. The panel's screenshot after the restart is docs/evidence/2026-11-28-ops-after-restart.png.
+
+## 7. Not checked here
+- The browser clicks for upload (drop zone), download, "Share" and the comment box: the API behind them was checked (A2 to A5) and the drop and toast on 25 November (docs/evidence/2026-11-25-upload-toast.txt); the first rehearsal on the presenting laptop does the clicks.
+- A restart pause as long as the 62 s seen on 23 November; here the site was back after 12 and 20 s (n = 2).
+- The other API pod: the live comment arrived through Redis, but which of the two API pods served each connection was not recorded.

@@ -158,7 +158,7 @@ const complete = (at: string) => ({
   conditions: [{ type: "Complete", status: "True", lastTransitionTime: at }],
 });
 const cronJob = {
-  spec: { schedule: "0 3 * * *" },
+  spec: { schedule: "0 3 * * *", timeZone: "America/Toronto" },
   status: { lastScheduleTime: "2026-11-24T08:00:00Z", lastSuccessfulTime: "2026-11-24T08:00:13Z" },
 };
 
@@ -173,6 +173,7 @@ describe("backupFrom", () => {
     };
     expect(backupFrom(cronJob, jobs)).toEqual({
       schedule: "0 3 * * *",
+      timeZone: "America/Toronto",
       lastScheduledAt: "2026-11-24T08:00:00Z",
       lastSucceededAt: "2026-11-24T08:00:13Z",
       lastRun: {
@@ -209,10 +210,18 @@ describe("backupFrom", () => {
     const out = backupFrom({ spec: { schedule: "0 3 * * *" }, status: {} }, { items: [] });
     expect(out).toEqual({
       schedule: "0 3 * * *",
+      timeZone: null,
       lastScheduledAt: null,
       lastSucceededAt: null,
       lastRun: null,
     });
+  });
+
+  it("gives the CronJob's own time zone, so the page can say when the schedule runs (D44)", () => {
+    expect(backupFrom(cronJob, { items: [] }).timeZone).toBe("America/Toronto");
+    expect(
+      backupFrom({ spec: { schedule: "0 3 * * *" }, status: {} }, { items: [] }).timeZone,
+    ).toBeNull();
   });
 
   it("is an error when a reply is not what it should be", () => {
@@ -232,7 +241,8 @@ describe("diskUsedFrom", () => {
     expect(asked).toEqual([DISK_QUERY]);
     expect(DISK_QUERY).toContain("kubelet_volume_stats_used_bytes");
     expect(DISK_QUERY).toContain("kubelet_volume_stats_capacity_bytes");
-    expect(DISK_QUERY).toContain('persistentvolumeclaim="data-postgres-0"');
+    // #207: the old claim and the claims of the CloudNativePG instances (pg-1, pg-2, ...)
+    expect(DISK_QUERY).toContain('persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"');
   });
 
   it("is null, not zero, when Prometheus holds no such series (not measured)", async () => {

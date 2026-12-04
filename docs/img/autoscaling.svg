@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="790" viewBox="0 0 1600 790" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Horizontal autoscaling: api scales from 2 to 5 replicas under load and back to 2</title>
+<!--
+  Report figure 4 (#200). Hand-written; sources per element in docs/img/FIGURES.md.
+  Timeline: docs/evidence/2026-11-25-load-hpa.txt (HPA events, UTC). Loop: k8s/base/api.yaml.
+  Failed requests: docs/loadtest/2026-11-21T19-12-52-177Z.csv; 25 Nov: docs/loadtest/2026-11-25T15-01-51-324Z.csv.
+  x = 110 + 1.3 * (seconds after 14:56:00 UTC); y = 560 - 60 * replicas.
+-->
+<defs>
+  <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#4a4a4a"/></marker>
+  <symbol id="hex" viewBox="-16 -16 32 32" overflow="visible"><polygon points="0,-16 13.9,-8 13.9,8 0,16 -13.9,8 -13.9,-8" fill="#3f7d4e"/><path d="M-6,-3 L0,-6.5 L6,-3 L6,4 L0,7.5 L-6,4 z M-6,-3 L0,0.5 L6,-3 M0,0.5 L0,7.5" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+  <style>
+    .h1 { font-size: 30px; font-weight: 700; fill: #14213d; }
+    .n { font-size: 22px; font-weight: 700; fill: #1a1a1a; }
+    .d { font-size: 19px; fill: #2b2b2b; }
+    .t { font-size: 18px; fill: #2b2b2b; }
+    .b { font-size: 19px; font-weight: 700; fill: #1a1a1a; }
+    .ld { font-size: 19px; font-weight: 700; fill: #7c2d12; text-anchor: middle; }
+    .a { fill: none; stroke: #4a4a4a; stroke-width: 2.4; }
+  </style>
+</defs>
+<rect width="1600" height="790" fill="#fff"/>
+
+<text x="40" y="50" class="h1">Horizontal autoscaling: api scales from 2 to 5 replicas under load</text>
+
+<!-- ===== Left: replicas against the load steps ===== -->
+<g id="timeline" data-box="timeline">
+  <rect class="frame" x="40" y="96" width="900" height="574" rx="14" fill="#fff" stroke="#14213d" stroke-width="2"/>
+  <text x="62" y="134" class="n">Load test, 25 Nov 2026 (UTC)</text>
+
+  <!-- load steps: from 14:56:28 to 15:01:51, 150 s each -->
+  <rect x="146" y="160" width="210" height="36" rx="4" fill="#fed7aa"/>
+  <text x="251" y="185" class="ld">50 req/s</text>
+  <rect x="356" y="160" width="210" height="36" rx="4" fill="#fb923c"/>
+  <text x="461" y="185" class="ld">150 req/s</text>
+
+  <!-- grid and axes -->
+  <g stroke="#ccc" stroke-width="1.4" stroke-dasharray="5 5"><path d="M110,260 H890 M110,380 H890 M110,440 H890"/></g>
+  <path d="M110,230 V560 H890" fill="none" stroke="#14213d" stroke-width="2.4"/>
+  <text x="100" y="266" class="t" text-anchor="end">5</text>
+  <text x="100" y="386" class="t" text-anchor="end">3</text>
+  <text x="100" y="446" class="t" text-anchor="end">2</text>
+  <text x="122" y="236" class="t" fill="#555">api replicas</text>
+  <g stroke="#14213d" stroke-width="2"><path d="M110,560 v8 M266,560 v8 M422,560 v8 M578,560 v8 M734,560 v8 M890,560 v8"/></g>
+  <text x="110" y="592" class="t" text-anchor="middle">14:56</text><text x="266" y="592" class="t" text-anchor="middle">14:58</text>
+  <text x="422" y="592" class="t" text-anchor="middle">15:00</text><text x="578" y="592" class="t" text-anchor="middle">15:02</text>
+  <text x="734" y="592" class="t" text-anchor="middle">15:04</text><text x="890" y="592" class="t" text-anchor="middle">15:06</text>
+
+  <!-- load stops -->
+  <path d="M566,196 V560" stroke="#7c2d12" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="576" y="330" class="t" fill="#7c2d12">load stops 15:01:51</text>
+
+  <!-- replicas: 2, 3 at 14:57:13, 5 at 14:59:43, 2 at 15:05:14 -->
+  <path d="M110,440 H205 V380 H400 V260 H830 V440 H890" fill="none" stroke="#3f7d4e" stroke-width="5" stroke-linejoin="round"/>
+  <text x="213" y="368" class="b" fill="#276749">3 at 14:57:13</text>
+  <text x="408" y="248" class="b" fill="#276749">5 at 14:59:43</text>
+  <text x="822" y="486" class="b" fill="#276749" text-anchor="end">back to 2 at 15:05:14</text>
+
+  <text x="62" y="640" class="d">Back to 2 replicas 3 min 23 s after the load stopped (the scale-down wait)</text>
+</g>
+
+<!-- ===== Right: the loop ===== -->
+<g id="loop" data-box="loop">
+  <rect class="frame" x="970" y="96" width="590" height="574" rx="14" fill="#f7faf8" stroke="#3f7d4e" stroke-width="2"/>
+  <text x="992" y="134" class="n">The scaling loop</text>
+</g>
+<g id="ms" data-box="ms">
+  <rect class="frame" x="992" y="156" width="546" height="72" rx="10" fill="#f1ebf9" stroke="#7a4fb0" stroke-width="2"/>
+  <g class="icon" id="ms-icon"><circle cx="1024" cy="192" r="16" fill="none" stroke="#7a4fb0" stroke-width="3"/><path d="M1024,192 l9,-8" stroke="#7a4fb0" stroke-width="3" stroke-linecap="round"/></g>
+  <text x="1054" y="186" class="b">metrics-server</text>
+  <text x="1054" y="214" class="t">CPU of each api pod</text>
+</g>
+<g id="hpa" data-box="hpa">
+  <rect class="frame" x="992" y="260" width="546" height="72" rx="10" fill="#fff4e0" stroke="#b7791f" stroke-width="2"/>
+  <g class="icon" id="hpa-icon"><rect x="1008" y="280" width="32" height="32" rx="7" fill="#b7791f"/><path d="M1016,302 l8,-12 l8,12 M1024,290 v16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>
+  <text x="1054" y="290" class="b">HorizontalPodAutoscaler</text>
+  <text x="1054" y="318" class="t">target 70% CPU, min 2, max 5</text>
+</g>
+<g id="deploy" data-box="deploy">
+  <rect class="frame" x="992" y="364" width="546" height="72" rx="10" fill="#fff" stroke="#3f7d4e" stroke-width="2"/>
+  <use class="icon" href="#hex" x="1008" y="384" width="32" height="32"/>
+  <text x="1054" y="394" class="b">Deployment api</text>
+  <text x="1054" y="422" class="t">sets the replica count; scale-down waits 5 min</text>
+</g>
+<g id="nodes" data-box="nodes">
+  <rect class="frame" x="992" y="468" width="546" height="122" rx="10" fill="#fff" stroke="#14213d" stroke-width="2"/>
+  <rect x="1008" y="482" width="250" height="50" rx="6" fill="#eef1f6" stroke="#14213d" stroke-width="1.4"/>
+  <use class="icon" href="#hex" x="1018" y="491" width="30" height="30"/>
+  <text x="1058" y="514" class="t">node 1</text>
+  <rect x="1272" y="482" width="250" height="50" rx="6" fill="#eef1f6" stroke="#14213d" stroke-width="1.4"/>
+  <use class="icon" href="#hex" x="1282" y="491" width="30" height="30"/>
+  <text x="1322" y="514" class="t">node 2</text>
+  <text x="1008" y="570" class="t">pods spread over both nodes (preferred)</text>
+</g>
+<text x="992" y="634" class="t" fill="#555">Rollouts: maxUnavailable 0 · PDB minAvailable 1</text>
+
+<!-- ===== Result ===== -->
+<g id="result" data-box="result">
+  <rect class="frame" x="40" y="690" width="1520" height="80" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="60" y="738" class="d"><tspan font-weight="700">Failed requests, 21 Nov run:</tspan> 0 at 50 req/s, 16 (0.06%) at 150 req/s. The 25 Nov run above lost 72% at 150 req/s from a laptop (cause not proven).</text>
+</g>
+
+<!-- arrows -->
+<path id="a1" d="M1265,228 V258" class="a" marker-end="url(#arr)"/>
+<path id="a2" d="M1265,332 V362" class="a" marker-end="url(#arr)"/>
+<path id="a3" d="M1265,436 V466" class="a" marker-end="url(#arr)"/>
+</svg>

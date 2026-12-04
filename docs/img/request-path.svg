@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="820" viewBox="0 0 1300 820" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>A live comment from user A reaches user B on another api pod: Gateway, api pod A, PostgreSQL commit, Redis adapter, api pod B, Socket.IO</title>
+<!--
+  Report figure 2 (#200). Hand-written; sources per element in docs/img/FIGURES.md.
+  Steps follow api/src/routes/comments.ts (COMMIT, then emitToVersion "comment:created", then 201)
+  and api/src/lib/socket.ts (@socket.io/redis-adapter, rooms version:<id>).
+  Times: docs/evidence/2026-11-25-recovery.txt (realtime section) and 2026-11-28-demo-path.txt (A5).
+-->
+<defs>
+  <marker id="arr" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#4a4a4a"/></marker>
+  <symbol id="hex" viewBox="-16 -16 32 32" overflow="visible"><polygon points="0,-16 13.9,-8 13.9,8 0,16 -13.9,8 -13.9,-8" fill="#3f7d4e"/><path d="M-6,-3 L0,-6.5 L6,-3 L6,4 L0,7.5 L-6,4 z M-6,-3 L0,0.5 L6,-3 M0,0.5 L0,7.5" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+  <symbol id="cyl" viewBox="0 0 40 44" overflow="visible"><path d="M2,8 a18,6 0 0 1 36,0 v28 a18,6 0 0 1 -36,0 z" fill="#3d5bb8"/><path d="M2,8 a18,6 0 0 0 36,0 M2,18 a18,6 0 0 0 36,0 M2,28 a18,6 0 0 0 36,0" fill="none" stroke="#fff" stroke-width="1.6"/></symbol>
+  <symbol id="win" viewBox="0 0 44 34" overflow="visible"><rect x="1" y="1" width="42" height="32" rx="4" fill="#fff" stroke="#5b6b80" stroke-width="2"/><path d="M1,9 h42" stroke="#5b6b80" stroke-width="2"/><circle cx="6" cy="5" r="1.6" fill="#5b6b80"/><circle cx="11" cy="5" r="1.6" fill="#5b6b80"/></symbol>
+  <symbol id="gw" viewBox="0 0 36 36" overflow="visible"><rect width="36" height="36" rx="8" fill="#b7791f"/><path d="M8,12 l7,6 l-7,6 M18,12 l7,6 l-7,6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <style>
+    .h1 { font-size: 30px; font-weight: 700; fill: #14213d; }
+    .sub { font-size: 19px; fill: #555; }
+    .n { font-size: 22px; font-weight: 700; fill: #1a1a1a; }
+    .d { font-size: 19px; fill: #2b2b2b; }
+    .s { font-size: 18px; font-weight: 700; fill: #fff; text-anchor: middle; }
+    .big { font-size: 26px; font-weight: 700; fill: #14213d; }
+    .a { fill: none; stroke: #4a4a4a; stroke-width: 2.4; }
+    .hot { stroke: #c2410c; }
+  </style>
+</defs>
+<rect width="1300" height="820" fill="#fff"/>
+
+<text x="40" y="50" class="h1">How a live comment reaches a socket on another api pod</text>
+
+<!-- Row 1: the request of user A -->
+<g id="browser-a" data-box="browser-a">
+  <rect class="frame" x="40" y="140" width="230" height="120" rx="10" fill="#f3f3f3" stroke="#777" stroke-width="2"/>
+  <use class="icon" href="#win" x="54" y="152" width="44" height="34"/>
+  <text x="108" y="177" class="n">User A</text>
+  <text x="54" y="226" class="d">posts a comment</text>
+</g>
+<g id="gateway-a" data-box="gateway-a">
+  <rect class="frame" x="350" y="140" width="220" height="120" rx="10" fill="#fff4e0" stroke="#b7791f" stroke-width="2.2"/>
+  <use class="icon" href="#gw" x="364" y="152" width="36" height="36"/>
+  <text x="410" y="177" class="n">Gateway</text>
+  <text x="364" y="226" class="d">/api</text>
+</g>
+<g id="pod-a" data-box="pod-a">
+  <rect class="frame" x="650" y="140" width="230" height="120" rx="10" fill="#fff" stroke="#3f7d4e" stroke-width="2.4"/>
+  <use class="icon" href="#hex" x="664" y="152" width="32" height="32"/>
+  <text x="706" y="177" class="n">api pod A</text>
+  <text x="664" y="226" class="d">REST route</text>
+</g>
+<g id="postgres" data-box="postgres">
+  <rect class="frame" x="990" y="140" width="250" height="120" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.4"/>
+  <use class="icon" href="#cyl" x="1004" y="150" width="34" height="38"/>
+  <text x="1048" y="177" class="n">PostgreSQL</text>
+  <text x="1004" y="226" class="d">comments row</text>
+</g>
+
+<!-- Row 2: the adapter -->
+<g id="redis" data-box="redis">
+  <rect class="frame" x="650" y="340" width="230" height="120" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.4"/>
+  <use class="icon" href="#cyl" x="664" y="350" width="34" height="38"/>
+  <text x="708" y="377" class="n">Redis</text>
+  <text x="664" y="426" class="d">Socket.IO adapter</text>
+</g>
+
+<!-- Row 3: the delivery to user B -->
+<g id="browser-b" data-box="browser-b">
+  <rect class="frame" x="40" y="540" width="230" height="120" rx="10" fill="#f3f3f3" stroke="#777" stroke-width="2"/>
+  <use class="icon" href="#win" x="54" y="552" width="44" height="34"/>
+  <text x="108" y="577" class="n">User B</text>
+  <text x="54" y="626" class="d">has the version open</text>
+</g>
+<g id="gateway-b" data-box="gateway-b">
+  <rect class="frame" x="350" y="540" width="220" height="120" rx="10" fill="#fff4e0" stroke="#b7791f" stroke-width="2.2"/>
+  <use class="icon" href="#gw" x="364" y="552" width="36" height="36"/>
+  <text x="410" y="577" class="n">Gateway</text>
+  <text x="364" y="626" class="d">/socket.io</text>
+</g>
+<g id="pod-b" data-box="pod-b">
+  <rect class="frame" x="650" y="540" width="230" height="120" rx="10" fill="#fff" stroke="#3f7d4e" stroke-width="2.4"/>
+  <use class="icon" href="#hex" x="664" y="552" width="32" height="32"/>
+  <text x="706" y="577" class="n">api pod B</text>
+  <text x="664" y="626" class="d">room version:&lt;id&gt;</text>
+</g>
+
+
+<!-- Measured -->
+<g id="measured" data-box="measured">
+  <rect class="frame" x="40" y="700" width="1220" height="100" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+  <text x="60" y="738" class="big">Direct to each pod: 0 to 13 ms from the POST answer to the event (3 of 3 runs, 25 Nov)</text>
+  <text x="60" y="774" class="d">Through the public Gateway: 57 and 58 ms after the POST, admin to reviewer (28 Nov, pods not recorded)</text>
+</g>
+
+<!-- Arrows and step numbers -->
+<path id="a1" d="M270,200 H348" class="a" marker-end="url(#arr)"/>
+<path id="a2" d="M570,200 H648" class="a" marker-end="url(#arr)"/>
+<path id="a3" d="M880,200 H988" class="a" marker-end="url(#arr)"/>
+<path id="a4" d="M765,260 V338" class="a hot" marker-end="url(#arr)"/>
+<path id="a5" d="M765,460 V538" class="a hot" marker-end="url(#arr)"/>
+<path id="a6" d="M650,600 H572" class="a hot" marker-end="url(#arr)"/>
+<path id="a7" d="M350,600 H272" class="a hot" marker-end="url(#arr)"/>
+<circle cx="310" cy="172" r="15" fill="#14213d"/><text x="310" y="178" class="s">1</text>
+<circle cx="610" cy="172" r="15" fill="#14213d"/><text x="610" y="178" class="s">2</text>
+<circle cx="935" cy="172" r="15" fill="#14213d"/><text x="935" y="178" class="s">3</text>
+<circle cx="795" cy="299" r="15" fill="#c2410c"/><text x="795" y="305" class="s">4</text>
+<circle cx="795" cy="499" r="15" fill="#c2410c"/><text x="795" y="505" class="s">5</text>
+<circle cx="610" cy="628" r="15" fill="#c2410c"/><text x="610" y="634" class="s">6</text>
+<circle cx="310" cy="628" r="15" fill="#c2410c"/><text x="310" y="634" class="s">7</text>
+</svg>

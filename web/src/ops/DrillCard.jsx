@@ -12,7 +12,7 @@ const CHOICES = {
   postgres: {
     button: "Restart the database pod",
     question: "Restart the database pod?",
-    text: "The database pod will stop and Kubernetes will start it again. The app pauses for about 30 seconds. Data stays on its volume.",
+    text: "The database pod will stop. With two copies, the second copy takes over within seconds; with one, Kubernetes starts it again and the app pauses for about 30 seconds. Data stays on its volume.",
   },
   api: {
     button: "Restart an API pod",

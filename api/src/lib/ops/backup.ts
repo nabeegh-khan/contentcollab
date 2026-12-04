@@ -11,6 +11,8 @@ export interface BackupRun {
 
 export interface BackupCard {
   schedule: string | null;
+  /** The CronJob's own time zone (spec.timeZone), so the schedule can be said in words (D44); null when it has none. */
+  timeZone: string | null;
   lastScheduledAt: string | null;
   lastSucceededAt: string | null;
   lastRun: BackupRun | null;
@@ -51,7 +53,10 @@ const ownedByBackup = (job: Job) =>
 
 /** The CronJob's own times plus the newest Job it created; both replies are checked, not assumed. */
 export function backupFrom(cronJob: unknown, jobList: unknown): BackupCard {
-  const cron = cronJob as { spec?: { schedule?: string }; status?: Record<string, string> } | null;
+  const cron = cronJob as {
+    spec?: { schedule?: string; timeZone?: string };
+    status?: Record<string, string>;
+  } | null;
   if (!cron || typeof cron.spec !== "object") {
     throw new Error("backup: the reply was not the CronJob");
   }
@@ -60,6 +65,7 @@ export function backupFrom(cronJob: unknown, jobList: unknown): BackupCard {
   const newest = jobs.filter(ownedByBackup).sort((a, b) => createdAt(b) - createdAt(a))[0];
   return {
     schedule: cron.spec?.schedule ?? null,
+    timeZone: cron.spec?.timeZone ?? null,
     lastScheduledAt: cron.status?.lastScheduleTime ?? null,
     lastSucceededAt: cron.status?.lastSuccessfulTime ?? null,
     lastRun: newest ? runOf(newest) : null,

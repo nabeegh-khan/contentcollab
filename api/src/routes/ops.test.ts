@@ -33,6 +33,7 @@ const sources = (over: Partial<OpsSources> = {}): OpsSources => ({
       ageSeconds: 1000,
       lastRestartAt: null,
       servingThisRequest: true,
+      role: null,
     },
   ],
   hpa: async () => ({
@@ -229,6 +230,33 @@ describe("GET /api/v1/ops document", () => {
     const res = await get(appWith(sources()));
     expect(res.body.functions).toBeNull();
     expect(res.body.errors).toEqual({});
+  });
+
+  it("carries the PostgreSQL card, or an error without the driver's text (D41)", async () => {
+    const card = {
+      connections: { active: 1, idle: 4, idleInTransaction: 0, other: 0, total: 5, max: 100 },
+      commitsPerMinute: 12,
+      rollbacksPerMinute: 0,
+      sizeBytes: 9_000_000,
+      longestQuerySeconds: null,
+    };
+    const ok = await get(appWith(sources({ database: async () => card })));
+    expect(ok.body.database).toEqual(card);
+    const failed = await get(
+      appWith(
+        sources({
+          database: async () => {
+            throw new Error("permission denied to set role");
+          },
+        }),
+      ),
+    );
+    expect(failed.body.database).toBeNull();
+    expect(failed.body.errors).toEqual({ database: "unavailable" });
+    expect(JSON.stringify(failed.body)).not.toContain("permission denied");
+    const absent = await get(appWith(sources()));
+    expect(absent.body.database).toBeNull();
+    expect(absent.body.errors).toEqual({});
   });
 
   it("has no queue figure where no queue source is given", async () => {
@@ -467,6 +495,7 @@ describe("GET /api/v1/ops core health (D35)", () => {
     }),
     backup: async () => ({
       schedule: "0 3 * * *",
+      timeZone: "America/Toronto",
       lastScheduledAt: "2026-11-24T08:00:00Z",
       lastSucceededAt: "2026-11-24T08:00:13Z",
       lastRun: { name: "db-backup-1", result: "Succeeded", finishedAt: "2026-11-24T08:00:13Z" },
@@ -485,6 +514,8 @@ describe("GET /api/v1/ops core health (D35)", () => {
     expect(res.body.workloads).toEqual([{ component: "api", desired: PAIR, ready: PAIR }]);
     expect(res.body.storage.volume).toMatchObject({ reclaimPolicy: "Retain" });
     expect(res.body.storage.backup).toMatchObject({
+      schedule: "0 3 * * *",
+      timeZone: "America/Toronto",
       lastRun: { result: "Succeeded" },
       lastSucceededAt: "2026-11-24T08:00:13Z",
     });

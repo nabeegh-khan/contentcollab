@@ -2,10 +2,20 @@
 const MS_PER_SECOND = 1000;
 const GATEWAY_LABEL = "gateway.networking.k8s.io/gateway-name";
 const APPS = ["api", "web", "worker", "postgres", "redis"] as const;
+// The CloudNativePG cluster `pg` (D43, #207): its pods carry these labels (CloudNativePG 1.30 docs, read 3 Dec
+// 2026). They are not relabelled `app: postgres`, because the Service `postgres` selects that label.
+const CNPG_CLUSTER_LABEL = "cnpg.io/cluster";
+const CNPG_ROLE_LABEL = "cnpg.io/instanceRole";
+// The operator's initdb, import and join pods carry the cluster label too, and stay listed after they finish
+const CNPG_JOB_LABEL = "cnpg.io/jobRole";
+const DATABASE_CLUSTER = "pg";
+const ROLES = ["primary", "replica", "unhealthy"] as const;
 export const COMPONENT_ORDER = [...APPS, "gateway"] as const;
 
 export type Component = (typeof COMPONENT_ORDER)[number];
 export type Status = "Running" | "Starting" | "Stopping" | "Restarting" | "Failed" | "Unknown";
+/** A database instance's role as the operator labels it; "unhealthy" is the old primary during a failover. */
+export type Role = (typeof ROLES)[number];
 
 export interface Container {
   component: Component;
@@ -19,6 +29,8 @@ export interface Container {
   /** When a container of the pod last stopped to be restarted (the newest of its containers), or null. */
   lastRestartAt: string | null;
   servingThisRequest: boolean;
+  /** For a CloudNativePG database instance, its role; null for every other pod. */
+  role: Role | null;
 }
 
 interface ContainerStatus {
@@ -33,11 +45,18 @@ interface Pod {
   status?: { phase?: string; startTime?: string; containerStatuses?: ContainerStatus[] };
 }
 
+const isInstance = (labels: Record<string, string> = {}): boolean =>
+  labels[CNPG_CLUSTER_LABEL] === DATABASE_CLUSTER && !labels[CNPG_JOB_LABEL];
+
 /** The part a pod (or a workload's pod template) belongs to, from its labels, or null for anything else. */
 export function componentOf(labels: Record<string, string> = {}): Component | null {
   if (labels[GATEWAY_LABEL]) return "gateway";
+  if (isInstance(labels)) return "postgres";
   return APPS.find((app) => labels.app === app) ?? null;
 }
+
+const roleOf = (labels: Record<string, string> = {}): Role | null =>
+  isInstance(labels) ? (ROLES.find((role) => labels[CNPG_ROLE_LABEL] === role) ?? null) : null;
 
 /** The latest of some ISO times, ignoring the missing ones, or null. */
 function newest(times: (string | undefined)[]): string | null {
@@ -77,6 +96,7 @@ export function containersFrom(list: unknown, servingPod: string, nowMs: number)
         ageSeconds: startedAt ? Math.round((nowMs - Date.parse(startedAt)) / MS_PER_SECOND) : null,
         lastRestartAt: newest(statuses.map((c) => c.lastState?.terminated?.finishedAt)),
         servingThisRequest: pod.metadata.name === servingPod,
+        role: roleOf(pod.metadata.labels),
       },
     ];
   });
@@ -85,4 +105,21 @@ export function containersFrom(list: unknown, servingPod: string, nowMs: number)
       COMPONENT_ORDER.indexOf(a.component) - COMPONENT_ORDER.indexOf(b.component) ||
       a.pod.localeCompare(b.pod),
   );
+}
+
+/**
+ * The CloudNativePG instances in a pod list and the ready primary among them (#207). `instances` is 0 before
+ * the cut-over, when the database is still the StatefulSet's postgres-0; `primary` is null while there is no
+ * ready primary, as in the seconds of a failover.
+ */
+export function databaseOf(list: unknown): { instances: number; primary: string | null } {
+  const rows = containersFrom(list, "", 0);
+  const items = (list as { items: Pod[] }).items;
+  const names = new Set(
+    items.filter((pod) => isInstance(pod.metadata.labels)).map((pod) => pod.metadata.name),
+  );
+  const primary = rows.find(
+    (row) => names.has(row.pod) && row.role === "primary" && row.ready && row.status === "Running",
+  );
+  return { instances: names.size, primary: primary?.pod ?? null };
 }

@@ -1,6 +1,7 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { errorBody, errorHandler } from "./middleware/errorHandler.js";
+import { dependencyUnavailable } from "./middleware/dependencyUnavailable.js";
 import { requestLogger } from "./middleware/logger.js";
 import { requestMetrics } from "./middleware/metrics.js";
 import { redis } from "./lib/redis.js";
@@ -29,6 +30,7 @@ import sharesRoutes from "./routes/shares.js";
 import linksRoutes from "./routes/links.js";
 import { opsRoutes } from "./routes/ops.js";
 import { liveSources } from "./lib/ops/live.js";
+import { databaseSource } from "./lib/ops/database.js";
 import { prometheusQuery } from "./lib/ops/traffic.js";
 import documentRoutes from "./routes/documents.js";
 import versionsRoutes from "./routes/versions.js";
@@ -79,6 +81,8 @@ app.use(
       nextDrill: () => nextDrillAt(redis),
       queueDepth: () =>
         redis.isReady ? queueDepth(redis) : Promise.reject(new Error("redis not ready")),
+      // The PostgreSQL card (D41): statistics only, read-only, as the built-in pg_read_all_stats role
+      database: databaseSource(pool, Date.now),
       functionCard: async () => ({
         configured: functionConfigFromEnv(process.env) !== null,
         invocations: await invocations.recent(),
@@ -148,6 +152,25 @@ app.use("/api/v1/documents/:documentId/versions", versionsRoutes);
 app.use("/api/v1/tags", tagsRoutes);
 app.use("/api/v1/export", exportRoutes);
 app.use((req, res) => res.status(HTTP_NOT_FOUND).json(errorBody(HTTP_NOT_FOUND)));
+// A dependency outage answers 503 with a plain message (D42); everything else reaches the error handler
+const DEFAULT_DB_PORT = 5432;
+// The host of the Spaces endpoint URL, or undefined where none is set or it does not parse
+function spacesHost(endpoint: string | undefined): string | undefined {
+  if (!endpoint) return undefined;
+  try {
+    return new URL(endpoint).hostname;
+  } catch {
+    return undefined;
+  }
+}
+app.use(
+  dependencyUnavailable({
+    database: Number(process.env.DB_PORT ?? DEFAULT_DB_PORT),
+    // db.ts connects to localhost when DB_HOST is unset
+    databaseHost: process.env.DB_HOST ?? "localhost",
+    storageHost: spacesHost(process.env.SPACES_ENDPOINT),
+  }),
+);
 app.use(errorHandler);
 
 // Start listening only when this file is the entry point. Tests import `app` and attach Supertest to it instead, so no port is taken.

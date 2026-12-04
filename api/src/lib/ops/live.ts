@@ -2,7 +2,8 @@
 import { cachedFor, type KubeGet } from "../replicas.js";
 import { alertsFrom } from "./alerts.js";
 import { backupFrom } from "./backup.js";
-import { containersFrom } from "./containers.js";
+import { containersFrom, databaseOf } from "./containers.js";
+import type { DatabaseCard } from "./database.js";
 import { diskUsedFrom } from "./disk.js";
 import { eventsFrom, type TimelineEvent } from "./events.js";
 import type { FunctionsCard } from "./functions.js";
@@ -21,7 +22,8 @@ const BATCH = "/apis/batch/v1/namespaces/contentcollab";
 // 100-line tail within minutes (D35)
 const LOG_QUERY = "container=api&tailLines=300&limitBytes=131072";
 const POD_LIST_SHARED_MS = 1000;
-const CLAIM = "data-postgres-0";
+// The StatefulSet's claim; once the CloudNativePG cluster exists the claim is the primary's, named like its pod (D43, #207)
+const LEGACY_CLAIM = "data-postgres-0";
 
 export interface LiveDeps {
   now: () => number;
@@ -38,6 +40,8 @@ export interface LiveDeps {
   nextDrill?: (() => Promise<string | null>) | undefined;
   /** The serverless function's configuration and last invocations (D39). */
   functionCard?: (() => Promise<FunctionsCard>) | undefined;
+  /** The PostgreSQL card (D41). */
+  database?: (() => Promise<DatabaseCard>) | undefined;
 }
 
 export interface DrillRow {
@@ -57,7 +61,7 @@ const toEvent = (row: DrillRow): TimelineEvent => ({
   source: "drill",
 });
 
-function claimFrom(reply: unknown): ClaimCard {
+function claimFrom(reply: unknown, name: string): ClaimCard {
   const claim = reply as {
     status?: { phase?: string; capacity?: { storage?: string } };
     spec?: { storageClassName?: string; volumeName?: string };
@@ -66,7 +70,7 @@ function claimFrom(reply: unknown): ClaimCard {
     throw new Error("claim: the reply was not the PersistentVolumeClaim");
   }
   return {
-    name: CLAIM,
+    name,
     phase: claim.status.phase,
     capacity: claim.status.capacity?.storage ?? null,
     storageClass: claim.spec?.storageClassName ?? null,
@@ -87,6 +91,18 @@ export function liveSources(deps: LiveDeps): OpsSources {
   const podList = kubeGet
     ? cachedFor(POD_LIST_SHARED_MS, () => kubeGet(`${NS}/pods`), deps.now)
     : null;
+  // The claim of the database being served: the primary's, or the StatefulSet's before the cut-over
+  const claimName = async (): Promise<string> => {
+    if (!podList) return LEGACY_CLAIM;
+    const { instances, primary } = databaseOf(await podList());
+    if (instances === 0) return LEGACY_CLAIM;
+    if (!primary) throw new Error("claim: the database has no ready primary right now");
+    return primary;
+  };
+  const readClaim = async (): Promise<ClaimCard> => {
+    const name = await claimName();
+    return claimFrom(await kubeGet?.(`${NS}/persistentvolumeclaims/${name}`), name);
+  };
   return {
     containers: podList
       ? async () => containersFrom(await podList(), deps.hostname, deps.now())
@@ -109,9 +125,7 @@ export function liveSources(deps: LiveDeps): OpsSources {
         }
       : null,
     traffic: query ? () => trafficFrom(query) : null,
-    claim: kubeGet
-      ? async () => claimFrom(await kubeGet(`${NS}/persistentvolumeclaims/${CLAIM}`))
-      : null,
+    claim: kubeGet ? readClaim : null,
     workloads: kubeGet
       ? async () => {
           const [deployments, statefulSets] = await Promise.all([
@@ -124,7 +138,7 @@ export function liveSources(deps: LiveDeps): OpsSources {
     volume: kubeGet
       ? async () => {
           // The volume is the one the claim names: the code never picks a PersistentVolume by itself
-          const { volumeName } = claimFrom(await kubeGet(`${NS}/persistentvolumeclaims/${CLAIM}`));
+          const { volumeName } = await readClaim();
           if (!volumeName) throw new Error("volume: the claim is bound to no volume");
           return volumeFrom(await kubeGet(`/api/v1/persistentvolumes/${volumeName}`));
         }
@@ -144,6 +158,7 @@ export function liveSources(deps: LiveDeps): OpsSources {
     nextDrill: deps.nextDrill,
     queue: deps.queueDepth,
     functions: deps.functionCard,
+    database: deps.database,
     events:
       kubeGet || deps.drillRows
         ? async () => {
