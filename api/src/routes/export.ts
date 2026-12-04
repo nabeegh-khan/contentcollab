@@ -17,7 +17,7 @@ type ExportRow = {
   version_number: number | null;
   filename: string | null;
   content_type: string | null;
-  size: number | null;
+  size: string | null;
   checksum: string | null;
   uploaded_by: string | null;
   version_created_at: Date | null;
@@ -91,6 +91,7 @@ router.get("/", requireAuth, async (req, res) => {
   );
 
   const rows = result.rows;
+  res.set("Cache-Control", "no-store");
 
   if (rawFormat === "json") {
     const documents = [
@@ -118,7 +119,7 @@ router.get("/", requireAuth, async (req, res) => {
         number: row.version_number,
         filename: row.filename,
         contentType: row.content_type,
-        size: row.size,
+        size: row.size === null ? null : Number(row.size),
         checksum: row.checksum,
         uploadedBy: row.uploaded_by,
         createdAt: row.version_created_at,

@@ -32,14 +32,17 @@ async function document(ownerId: string, title: string): Promise<string> {
   );
   const id = result.rows[0]!.id;
   documentIds.push(id);
-  await pool.query("INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'owner')", [
-    id,
-    ownerId,
-  ]);
+  await pool.query(
+    "INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'owner')",
+    [id, ownerId],
+  );
   return id;
 }
 
-async function version(documentId: string, uploaderId: string): Promise<string> {
+async function version(
+  documentId: string,
+  uploaderId: string,
+): Promise<string> {
   const id = randomUUID();
   const contents = Buffer.from(`version-${id}`);
   await pool.query(
@@ -56,7 +59,10 @@ async function version(documentId: string, uploaderId: string): Promise<string> 
       uploaderId,
     ],
   );
-  await pool.query("UPDATE documents SET current_version_id = $2 WHERE id = $1", [documentId, id]);
+  await pool.query(
+    "UPDATE documents SET current_version_id = $2 WHERE id = $1",
+    [documentId, id],
+  );
   return id;
 }
 
@@ -67,10 +73,10 @@ async function addTag(documentId: string, name: string): Promise<void> {
   );
   const id = result.rows[0]!.id;
   tagIds.push(id);
-  await pool.query("INSERT INTO document_tags (document_id, tag_id) VALUES ($1, $2)", [
-    documentId,
-    id,
-  ]);
+  await pool.query(
+    "INSERT INTO document_tags (document_id, tag_id) VALUES ($1, $2)",
+    [documentId, id],
+  );
 }
 
 function bearer(userId: string): string {
@@ -95,13 +101,17 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (documentIds.length) {
-      await pool.query("DELETE FROM documents WHERE id = ANY($1::uuid[])", [documentIds]);
+      await pool.query("DELETE FROM documents WHERE id = ANY($1::uuid[])", [
+        documentIds,
+      ]);
     }
     if (tagIds.length) {
       await pool.query("DELETE FROM tags WHERE id = ANY($1::uuid[])", [tagIds]);
     }
     if (userIds.length) {
-      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [userIds]);
+      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
+        userIds,
+      ]);
     }
   } finally {
     await pool.end();
@@ -118,10 +128,10 @@ describe("GET /api/v1/export", () => {
     const versionId = await version(ownedId, caller);
     const sharedId = await document(otherOwner, "Shared document");
     await version(sharedId, otherOwner);
-    await pool.query("INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'viewer')", [
-      sharedId,
-      caller,
-    ]);
+    await pool.query(
+      "INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'viewer')",
+      [sharedId, caller],
+    );
     const tagName = `project-${randomUUID()}`;
     await addTag(ownedId, tagName);
 
@@ -131,8 +141,11 @@ describe("GET /api/v1/export", () => {
       .set("Authorization", bearer(caller));
 
     expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.headers["content-disposition"]).toMatch(/^attachment;/);
-    expect(res.headers["content-disposition"]).toContain("contentcollab-export.json");
+    expect(res.headers["content-disposition"]).toContain(
+      "contentcollab-export.json",
+    );
     expect(res.headers["content-type"]).toMatch(/application\/json/);
     expect(res.body.documents).toEqual(
       expect.arrayContaining([
@@ -149,6 +162,7 @@ describe("GET /api/v1/export", () => {
           id: versionId,
           documentId: ownedId,
           number: 1,
+          size: Buffer.byteLength(`version-${versionId}`),
         }),
       ]),
     );
@@ -156,7 +170,9 @@ describe("GET /api/v1/export", () => {
       expect.arrayContaining([expect.objectContaining({ id: sharedId })]),
     );
     expect(res.body.versions).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ documentId: sharedId })]),
+      expect.arrayContaining([
+        expect.objectContaining({ documentId: sharedId }),
+      ]),
     );
   });
 
@@ -173,18 +189,95 @@ describe("GET /api/v1/export", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers["content-disposition"]).toMatch(/^attachment;/);
-    expect(res.headers["content-disposition"]).toContain("contentcollab-export.csv");
+    expect(res.headers["content-disposition"]).toContain(
+      "contentcollab-export.csv",
+    );
     expect(res.headers["content-type"]).toMatch(/text\/csv/);
+    expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.text).toContain('"documentId","title","ownerId"');
     expect(res.text).toContain(`"${documentId}","Budget, ""draft"""`);
     expect(res.text).toContain(`"${versionId}"`);
+  });
+
+  it("prefixes a formula-like title in CSV so it remains text", async () => {
+    const caller = await user();
+    const documentId = await document(caller, '=HYPERLINK("x")');
+
+    const res = await request(app)
+      .get(`${base}?format=csv`)
+      .set("Authorization", bearer(caller));
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain(`"${documentId}","'=HYPERLINK(""x"")"`);
+  });
+
+  it("keeps a newline inside the quoted CSV title field", async () => {
+    const caller = await user();
+    const documentId = await document(caller, "First line\nSecond line");
+
+    const res = await request(app)
+      .get(`${base}?format=csv`)
+      .set("Authorization", bearer(caller));
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain(`"${documentId}","First line\nSecond line"`);
+  });
+
+  it("exports a document with no versions in both formats", async () => {
+    const caller = await user();
+    const documentId = await document(caller, "No versions");
+    const authorization = bearer(caller);
+
+    const json = await request(app)
+      .get(`${base}?format=json`)
+      .set("Authorization", authorization);
+
+    expect(json.status).toBe(200);
+    expect(json.body.documents).toEqual([
+      expect.objectContaining({
+        id: documentId,
+        currentVersionId: null,
+      }),
+    ]);
+    expect(json.body.versions).toEqual([]);
+
+    const csv = await request(app)
+      .get(`${base}?format=csv`)
+      .set("Authorization", authorization);
+
+    expect(csv.status).toBe(200);
+    const [header, dataRow, trailing] = csv.text.split("\r\n");
+    expect(header).toContain('"versionId","versionNumber"');
+    expect(dataRow).toContain(`"${documentId}","No versions"`);
+    expect(dataRow?.split(",").slice(7)).toEqual(Array(8).fill('""'));
+    expect(trailing).toBe("");
+  });
+
+  it("exports empty JSON collections and a header-only CSV for a new caller", async () => {
+    const caller = await user();
+    const authorization = bearer(caller);
+
+    const json = await request(app)
+      .get(`${base}?format=json`)
+      .set("Authorization", authorization);
+    expect(json.status).toBe(200);
+    expect(json.body).toEqual({ documents: [], versions: [] });
+
+    const csv = await request(app)
+      .get(`${base}?format=csv`)
+      .set("Authorization", authorization);
+    expect(csv.status).toBe(200);
+    expect(csv.text).toContain('"documentId","title","ownerId"');
+    expect(csv.text.split("\r\n").filter(Boolean)).toHaveLength(1);
   });
 
   it("returns 400 VALIDATION with format details for a missing or invalid format", async () => {
     const caller = await user();
 
     for (const path of [base, `${base}?format=xml`]) {
-      const res = await request(app).get(path).set("Authorization", bearer(caller));
+      const res = await request(app)
+        .get(path)
+        .set("Authorization", bearer(caller));
       expect(res.status).toBe(400);
       expect(res.body.code).toBe("VALIDATION");
       expect(res.body.details).toEqual(
