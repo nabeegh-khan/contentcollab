@@ -589,3 +589,41 @@ Each of these pull requests was past its three-day review window with no review,
 - **Source.** PostgreSQL 18 Appendix A (error codes), checked 28 November 2026; error messages and shapes read in the installed pg 8.23.1, pg-pool 3.14.0, `@smithy/core` and `@smithy/node-http-handler`.
 - **Limits.** Not drilled live against a stopped database this round (production serves the demo); recovery times in the table come from the drills of 19, 20 and 25 November. An unknown port is named "service". An upload whose file was stored but whose row failed can leave an orphan object (not changed here).
 
+
+## 1 December 2026
+
+### A second PostgreSQL copy that takes over on failure (#201, D43, PR #205, not merged)
+- **Measured.** Read-only, during the presentation freeze (#187): each node has 3003Mi allocatable. There is about 1.5 GiB of memory unclaimed by requests on each node, and 1044Mi and 863Mi unused live. `postgres-0` uses 36Mi. Evidence: `docs/evidence/2026-12-01-db-ha-headroom.txt`.
+- **Decision.** CloudNativePG 1.30.2 operator with a `Cluster` `pg` of two instances, required to sit on different nodes. The app connects to `pg-rw`, the Service that follows the primary, so the change is only `DB_HOST`, with no code change. The data is copied once from the running StatefulSet at creation. Rejected: Bitnami's `postgresql-ha` chart (its versioned images moved to an unmaintained repository in August 2025), and a hand-built streaming replica (manual promotion only; kept as the fallback in #201).
+- **Failover test, in CI.** The new `db-failover` workflow builds a kind cluster with two workers. It rehearses the cut-over: the app on the old StatefulSet, the import, the switch to `pg-rw`, and the old StatefulSet stopped. It then deletes the primary pod. The first run promoted the replica and lost nothing, but reads came back only after 183 s: the deleted primary's smart shutdown waited the default 180 s for the API's pooled connections. With `smartShutdownTimeout: 0`, reads came back 2.7 s after the delete and the first write 2.8 s after. Comments written before the import, before the failover and after it were all present. Evidence: `docs/evidence/2026-12-01-db-failover-ci.txt`.
+- **Incident in review.** The first version of the test inserted the document rows without the owner's `shares` row, so the first comment returned 404 (CI run 46744879699). The independent review also found that the test could pass while the app still used the old database. Fixed by stopping the old StatefulSet after the switch and checking the API's `DB_HOST`.
+- **Source.** CloudNativePG 1.30 documentation (installation, services, failover, import, scheduling, instance manager, supported releases), PostgreSQL 18 `pg_promote`, and bitnami/charts#35164, all checked 1 December 2026.
+- **Limits.** CloudNativePG 1.30 lists Kubernetes 1.37 as tested, not supported. The Operations page still targets `postgres-0` until a follow-up. A lost node, as opposed to a deleted pod, is slower (40 to 55 s detection plus the lease) and was not measured. The DOKS cut-over and the same test on DOKS come after the talk (`docs/evidence/2026-12-01-db-failover-plan.md`).
+
+## 3 December 2026
+
+### Database failover tested on the DigitalOcean cluster (#201, D43)
+
+- **What was run.** CloudNativePG 1.30.2 was installed on the live cluster (the operator stays), and the `pg` Cluster from PR #205 (head `b205dc0`) was created next to the running StatefulSet, importing from `postgres-0`. The app was not switched, so the site was untouched. One change from the manifest, for the test only: the plain `do-block-storage` class instead of the retain class, so deleting the test cluster left no orphaned volumes. The test cluster was deleted afterwards.
+- **Result.** The row counts after the import matched `postgres-0` (documents 6, comments 33, users 2). After deleting the primary pod, the `pg-rw` Service pointed at the other instance after 6.7 s; the first read (a marker row written before) came 3.6 s after the delete and the first write 5.1 s after. The deleted pod came back as a replica on its own node. The marker row and the row written on the new primary were both present. The times are upper bounds (each poll is a `kubectl` call). Automatic promotion therefore works on DOKS, as it did in CI (reads 2.7 s, first write 2.8 s). Evidence: `docs/evidence/2026-12-03-db-failover-doks.txt`.
+- **Incident in the test.** The first run of the script measured only the Service switch (7.2 s) because PowerShell consumed the `--` before `kubectl exec`, so the SQL calls failed. Fixed by quoting it; the second run gave the full result above.
+- **Not tested.** A lost node (slower: detection plus the lease), the app's own reconnection (it is switched to `pg-rw` only at the cut-over), and writes during the import. The cut-over itself is still to do and follows the merge of #205 (`docs/evidence/2026-12-01-db-failover-plan.md`).
+
+### Operations page follows the primary (#207)
+
+- PR #209 makes the Restart button evict the pod labelled `cnpg.io/instanceRole=primary` (CloudNativePG 1.30 labels page, checked 3 December 2026), makes the Storage card read the primary's claim, lists both instances with their role on the Containers card, and widens the disk query and the claim permission to `pg-1` to `pg-4`. While no cluster exists it still targets `postgres-0`, so it can merge before the cut-over. It does not delete the StatefulSet: `kubectl apply -k` does not prune, and the old volume is the way back until after grading.
+
+### Serverless function in production (#180, #188)
+
+- **Checked on 3 December.** The function answers (HTTP 200) when called from a production API pod with the configured address and token. The deploy workflow's `functions` job is skipped on `main`, because the GitHub secret `FUNCTION_AUTH_TOKEN` and the variable `FUNCTIONS_NAMESPACE` are not set, so a deploy does not update the function. No production compare call had been recorded yet in the Redis list behind the Serverless card. One signed-in comparison of two versions, then a look at the card, closes this check.
+
+### Worker comment (#200)
+
+- The comment in `worker/src/queue.ts` said the API adds jobs to the queue. It has not since D39: the comparison runs in the API request or in the function, and the worker idles on the queue. Comment corrected in PR #208; the report text already said so.
+
+### Production cut-over to the second database copy (#201, #205, #207)
+
+- **3 December, 17:51 to about 17:57.** Writes paused (API and worker scaled to 0), the CloudNativePG cluster `pg` created with an import from the old database, ready in about 90 seconds with its two instances on two different nodes (`pg-1` primary, `pg-2` replica). Row counts matched before the switch: 6 documents, 33 comments, 2 users, 11 tables on both sides. PR #205 merged; the deploy set `DB_HOST` to `pg-rw` and scaled the API and worker back; `/health` answers `postgres: ok`. Write pause about six minutes.
+- The nightly backup reads `DB_HOST` from the same ConfigMap, so it now dumps `pg-rw`.
+- PR #209 merged after the cut-over. The operator's PodDisruptionBudget `pg-primary` allows no voluntary disruption of the primary, so the Restart button on the database answers with "Kubernetes refused: the disruption budget allows no stop right now" instead of stopping it. We keep the budget: it protects the primary during node drains. Failover itself is shown by the pod-deletion test in `docs/evidence/2026-12-03-db-failover-doks.txt`.
+- The old StatefulSet `postgres-0` and its volume stay until grading is done, as the way back.

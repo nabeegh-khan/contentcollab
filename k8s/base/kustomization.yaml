@@ -8,6 +8,8 @@ resources:
   - namespace.yaml
   - configmap.yaml
   - postgres.yaml
+  # The two-copy cluster that replaces it (D43); needs the operator in k8s/cnpg
+  - postgres-ha.yaml
   - redis.yaml
   - api.yaml
   - api-rbac.yaml

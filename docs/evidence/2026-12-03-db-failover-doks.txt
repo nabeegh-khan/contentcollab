@@ -1,0 +1,39 @@
+# Database failover test on the DigitalOcean cluster, 3 Dec 2026 (#201, ARCHITECTURE D43)
+# Cluster do-nyc3-contentcollab (two worker nodes, Kubernetes v1.37.0), namespace contentcollab, CloudNativePG 1.30.2
+# (kubectl apply --server-side -k k8s/cnpg), Cluster `pg` from PR #205 head b205dc0 (2 instances, PostgreSQL 18.7,
+# anti-affinity required on kubernetes.io/hostname, smartShutdownTimeout 0), imported from the running StatefulSet postgres-0.
+# One change from the manifest for this test: the volume class do-block-storage instead of do-block-storage-retain, so that
+# deleting the test cluster left no orphaned volumes. The app was not switched: it kept using postgres-0 throughout, so the
+# site was not affected. Test cluster deleted afterwards; the operator stays installed.
+# Times are upper bounds: polled about every 0.3 s, each poll is a kubectl call (several hundred ms). The read and the write
+# were tried on the surviving instance's own socket (psql in the pod); "pg-rw" is the Service endpoint the app will use.
+# An earlier run of the same script had a quoting fault in the SQL calls and measured only the Service switch: pg-1 -> pg-2 in 7.2 s.
+# Compare the kind run in CI (docs/evidence/2026-12-01-db-failover-ci.txt): reads 2.7 s, first write 2.8 s after the delete.
+
+== row counts (documents|comments|users)
+old postgres-0: 6|33|2
+pg primary: pg-2  -> 6|33|2
+== marker
+marker rows on primary: 1
+replica has marker: 1
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+pg-rw endpoint before: pg-2
+== delete primary pg-2
+seconds to pg-rw pointing at pg-1 : 6.749464
+seconds to first read (marker present) on pg-1 : 3.6211026
+seconds to first write accepted on pg-1 : 5.1144352
+seconds until cluster status names pg-1 primary : 6.7507588
+== after
+NAME   READY   STATUS    RESTARTS   AGE     IP             NODE             NOMINATED NODE   READINESS GATES
+pg-1   1/1     Running   0          5m42s   10.109.0.200   default-368do2   <none>           <none>
+pg-2   1/1     Running   0          21s     10.109.0.105   default-3aodxs   <none>           <none>
+NAME   AGE     INSTANCES   READY   STATUS                     PRIMARY
+pg     8m43s   2           2       Cluster in healthy state   pg-1
+rows on new primary: before failover after failover
+counts on new primary: 6|33|2
+
+# Result: automatic promotion worked. After deleting the primary pod: pg-rw pointed at the other instance after 6.7 s, the first
+# read (marker row present) came 3.6 s and the first write 5.1 s after the delete, the deleted pod came back as a replica on its
+# own node, and the marker row and the write made on the new primary are both present. Row counts after the import matched
+# postgres-0 (documents 6, comments 33, users 2). Not tested: a lost node (slower: detection plus the lease), the app's own
+# reconnection (the app is switched to pg-rw only at the cut-over), writes during the import.

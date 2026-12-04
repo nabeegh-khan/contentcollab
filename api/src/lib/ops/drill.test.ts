@@ -133,8 +133,19 @@ describe("runDrill api", () => {
   });
 });
 
+const instance = (name: string, role: string, ready = true) => ({
+  metadata: { name, labels: { "cnpg.io/cluster": "pg", "cnpg.io/instanceRole": role } },
+  spec: { nodeName: "n1" },
+  status: {
+    phase: "Running",
+    startTime: "2026-12-03T19:00:00Z",
+    containerStatuses: [{ ready, restartCount: 0, state: { running: {} } }],
+  },
+});
+
+// #207: before the cut-over the database is the StatefulSet's postgres-0; after it, the current CloudNativePG primary
 describe("runDrill postgres", () => {
-  it("evicts postgres-0 only", async () => {
+  it("evicts postgres-0 while there is no CloudNativePG cluster", async () => {
     const { deps, evictions, audit } = world();
     const out = await runDrill(deps, "postgres", ACTOR);
     expect(evictions[0]?.path).toBe(`${NS}/pods/postgres-0/eviction`);
@@ -142,16 +153,55 @@ describe("runDrill postgres", () => {
     expect(audit[0]).toMatchObject({ target: "postgres", pod: "postgres-0" });
   });
 
-  it("does not need two ready pods, and does not even list pods for the name", async () => {
-    let listed = 0;
-    const { deps } = world({
-      listPods: async () => {
-        listed += 1;
-        return { items: [] };
-      },
+  it("evicts the current primary, not the replica and not postgres-0, once the cluster exists", async () => {
+    const { deps, evictions, audit } = world({
+      listPods: async () => ({
+        items: [
+          pod("api-self", "2026-11-21T19:00:00Z"),
+          pod("postgres-0", "2026-11-21T10:00:00Z", true, "postgres"),
+          instance("pg-1", "replica"),
+          instance("pg-2", "primary"),
+        ],
+      }),
+    });
+    const out = await runDrill(deps, "postgres", ACTOR);
+    expect(evictions).toHaveLength(1);
+    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-2/eviction`);
+    expect(out.pod).toBe("pg-2");
+    expect(audit[0]).toMatchObject({ target: "postgres", pod: "pg-2" });
+  });
+
+  it("follows the primary after a failover", async () => {
+    const { deps, evictions } = world({
+      listPods: async () => ({ items: [instance("pg-1", "primary"), instance("pg-2", "replica")] }),
     });
     await runDrill(deps, "postgres", ACTOR);
-    expect(listed).toBe(0);
+    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-1/eviction`);
+  });
+
+  it("refuses with 409, gives the lock back and evicts nothing while the cluster has no ready primary", async () => {
+    const { deps, calls, evictions } = world({
+      listPods: async () => ({
+        items: [instance("pg-1", "unhealthy"), instance("pg-2", "replica")],
+      }),
+    });
+    const error = await runDrill(deps, "postgres", ACTOR).catch((e) => e);
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error.status).toBe(409);
+    expect(evictions).toHaveLength(0);
+    expect(calls).toEqual(["lock", "unlock"]);
+  });
+
+  it("answers 502 and gives the lock back when the pods cannot be read", async () => {
+    const { deps, calls, evictions } = world({
+      listPods: async () => {
+        throw new Error("kubernetes API answered 500");
+      },
+    });
+    const error = await runDrill(deps, "postgres", ACTOR).catch((e) => e);
+    expect(error.status).toBe(502);
+    expect(evictions).toHaveLength(0);
+    expect(calls).toEqual(["lock", "unlock"]);
   });
 });
 

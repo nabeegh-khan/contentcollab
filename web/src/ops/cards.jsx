@@ -79,6 +79,7 @@ export function ContainersCard({ data }) {
                     <td>
                       {c.pod}
                       {c.servingThisRequest && <small> (answering this page)</small>}
+                      {c.role && <small> ({c.role})</small>}
                     </td>
                     <td>{c.restarts}</td>
                     <td>{ageText(c.ageSeconds)}</td>

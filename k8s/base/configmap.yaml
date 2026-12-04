@@ -6,7 +6,8 @@ metadata:
   name: app-config
 data:
   PORT: "3000"
-  DB_HOST: postgres
+  # The CloudNativePG Service that always routes to the primary (D43); was the StatefulSet `postgres`
+  DB_HOST: pg-rw
   DB_PORT: "5432"
   DB_NAME: contentcollab
   REDIS_HOST: redis

@@ -1,0 +1,85 @@
+# Database HA headroom, read-only, 1 Dec 2026 (#201)
+# Context: do-nyc3-contentcollab. Commands: kubectl top nodes; kubectl top pods -A --sort-by=memory; kubectl describe nodes (Allocatable, Allocated resources); kubectl get pods -n contentcollab -o wide. Nothing applied (presentation freeze #187).
+# Taken 2026-12-01 15:54 EST
+
+$ kubectl top nodes
+NAME             CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+default-368do2   253m         13%      1959Mi          65%         
+default-3aodxs   228m         12%      2140Mi          71%         
+
+$ kubectl top pods -A --sort-by=memory
+NAMESPACE        NAME                                        CPU(cores)   MEMORY(bytes)   
+kube-system      cilium-pxqwp                                53m          446Mi           
+kube-system      cilium-qrvsp                                80m          418Mi           
+observability    grafana-85455c6999-wtphp                    23m          383Mi           
+contentcollab    api-666bf6d9b5-2m426                        10m          171Mi           
+contentcollab    api-666bf6d9b5-lxnqq                        11m          169Mi           
+contentcollab    worker-7877469bb5-sbsbt                     2m           123Mi           
+observability    prometheus-9567ccb9b-w7j9l                  9m           80Mi            
+kube-system      coredns-6b4b4b84d8-z72ss                    2m           67Mi            
+cert-manager     cert-manager-cainjector-5cfcbc5b-bl6nk      1m           46Mi            
+contentcollab    contentcollab-nginx-895f84697-95xhm         18m          40Mi            
+nginx-gateway    ngf-nginx-gateway-fabric-846898d67d-xqmb2   11m          40Mi            
+cert-manager     cert-manager-7889988cdf-28b86               1m           38Mi            
+contentcollab    postgres-0                                  31m          36Mi            
+metrics-server   metrics-server-c4994bc54-thk5n              4m           30Mi            
+kube-system      coredns-6b4b4b84d8-krbts                    2m           29Mi            
+metrics-server   metrics-server-c4994bc54-n759l              3m           28Mi            
+kube-system      hubble-relay-6fd68c8df5-ds67t               1m           27Mi            
+kube-system      csi-do-node-n2rxd                           1m           24Mi            
+kube-system      csi-do-node-mgml8                           1m           21Mi            
+kube-system      konnectivity-agent-86fff4597-f4lg6          2m           19Mi            
+cert-manager     cert-manager-webhook-75d958c84c-mjmk9       1m           18Mi            
+kube-system      konnectivity-agent-86fff4597-2llss          1m           18Mi            
+kube-system      hubble-ui-7857984d59-qz7zf                  1m           17Mi            
+observability    kube-state-metrics-7b55d87b8f-x2rxx         1m           17Mi            
+kube-system      do-node-agent-sqvsc                         6m           17Mi            
+contentcollab    redis-5495d876dd-fv2dd                      11m          15Mi            
+kube-system      do-node-agent-2p2wl                         0m           15Mi            
+contentcollab    web-5f57f574fd-kxqg9                        1m           4Mi             
+contentcollab    web-5f57f574fd-ndmfh                        1m           3Mi             
+kube-system      doks-telemetry-config-reloader-9j4vn        1m           1Mi             
+kube-system      doks-telemetry-config-reloader-q4ftd        0m           1Mi             
+
+$ kubectl describe nodes (excerpt)
+Name:               default-368do2
+  cpu:                2
+  memory:             4015948Ki
+Allocatable:
+  cpu:                1900m
+  memory:             3074892Ki
+Non-terminated Pods:          (13 in total)
+Allocated resources:
+  Resource           Requests      Limits
+  cpu                882m (46%)    4200m (221%)
+  memory             1436Mi (47%)  3628Mi (120%)
+Name:               default-3aodxs
+  cpu:                2
+  memory:             4015948Ki
+Allocatable:
+  cpu:                1900m
+  memory:             3074892Ki
+Non-terminated Pods:          (18 in total)
+Allocated resources:
+  Resource           Requests      Limits
+  cpu                972m (51%)    1800m (94%)
+  memory             1376Mi (45%)  2112Mi (70%)
+
+$ kubectl get pods -n contentcollab -o wide (database and API rows)
+NAME                                  READY   STATUS      RESTARTS   AGE     IP             NODE             NOMINATED NODE   READINESS GATES
+api-666bf6d9b5-2m426                  1/1     Running     0          42h     10.109.0.17    default-3aodxs   <none>           <none>
+api-666bf6d9b5-lxnqq                  1/1     Running     0          42h     10.109.0.151   default-368do2   <none>           <none>
+postgres-0                            1/1     Running     0          19h     10.109.0.237   default-368do2   <none>           <none>
+
+# Summary (arithmetic on the numbers above; Allocatable 3074892Ki = 3003Mi per node)
+# Room by requests:  default-368do2 3003 - 1436 = 1567Mi; default-3aodxs 3003 - 1376 = 1627Mi
+# Room by live use:  default-368do2 3003 - 1959 = 1044Mi; default-3aodxs 3003 - 2140 = 863Mi
+# postgres-0 uses 36Mi live against its 256Mi request / 512Mi limit.
+# Added by each option (requests / limits):
+#   CloudNativePG 1.30.2: operator 100Mi / 200Mi (cnpg-1.30.2.yaml, Deployment cnpg-controller-manager)
+#                         + a second instance at today's 256Mi / 512Mi             = 356Mi / 712Mi
+#   Hand-built replica:   second StatefulSet pod 256Mi / 512Mi, no controller      = 256Mi / 512Mi
+#   Packaged HA chart:    two PostgreSQL pods plus a Pgpool proxy (bitnami/postgresql-ha); not sized,
+#                         rejected on image availability (D43)
+# Each fits on either node by requests and by live use. Limits on default-368do2 are already 120%
+# overcommitted, so the second instance must sit on default-3aodxs (anti-affinity in D43).

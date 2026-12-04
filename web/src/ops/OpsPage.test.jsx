@@ -205,6 +205,35 @@ describe("OpsPage cards", () => {
     expect(within(rows[4]).getByText("9 h 40 min")).toBeTruthy();
   });
 
+  it("names the primary and the replica of the database next to their pods (#207)", async () => {
+    const db = (pod, role) => ({
+      component: "postgres",
+      pod,
+      status: "Running",
+      ready: true,
+      node: "n1",
+      restarts: 0,
+      startedAt: "2026-12-03T19:00:00Z",
+      ageSeconds: 3600,
+      servingThisRequest: false,
+      role,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          respond(200, snapshot({ containers: [db("pg-1", "replica"), db("pg-2", "primary")] })),
+        ),
+    );
+    render(<OpsPage token="t" />);
+    await flush();
+
+    const row = (pod) => screen.getByText(pod).closest("tr");
+    expect(within(row("pg-2")).getByText(/primary/i)).toBeTruthy();
+    expect(within(row("pg-1")).getByText(/replica/i)).toBeTruthy();
+  });
+
   it("shows the autoscaler in plain words", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, snapshot())));
     render(<OpsPage token="t" />);
@@ -779,6 +808,23 @@ describe("OpsPage core health (D35)", () => {
       summary.compareDocumentPosition(screen.getByRole("region", { name: "Containers" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("shows the Workloads card (D44) after the health summary and before Containers, from the snapshot's own values", async () => {
+    await show();
+    const summary = screen.getByRole("region", { name: "Health summary" });
+    const workloads = screen.getByRole("region", { name: "Workloads" });
+    const containers = screen.getByRole("region", { name: "Containers" });
+    expect(
+      summary.compareDocumentPosition(workloads) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      workloads.compareDocumentPosition(containers) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const postgres = within(workloads).getByRole("row", { name: /^postgres/ });
+    expect(within(postgres).getByText("StatefulSet")).toBeTruthy();
+    expect(within(postgres).getByText(/Keeps its own disk \(5Gi\)/)).toBeTruthy();
+    expect(within(workloads).getByText(/Last run: succeeded 11 h 39 min ago/)).toBeTruthy();
   });
 
   it("has one line for each of containers, replicas, traffic and database disk, each with a word", async () => {

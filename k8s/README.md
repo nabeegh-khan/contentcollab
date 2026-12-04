@@ -23,8 +23,12 @@ minikube image build -t contentcollab-api:dev api
 minikube image build -t contentcollab-worker:dev worker
 kubectl apply -f k8s/base/namespace.yaml
 KUBE_CONTEXT=minikube scripts/app-secret.sh                  # the app Secret, from no file; asks for the Spaces key in a terminal (below). Name the context: the current one may be the real cluster
+kubectl --context minikube apply --server-side -k k8s/cnpg   # the CloudNativePG operator, once (ARCHITECTURE D43)
+                                                             # create the basic-auth Secret pg-app with the same DB_USER and DB_PASSWORD (D43 cut-over plan)
 kubectl apply -k k8s/minikube
-kubectl -n contentcollab get pods -w                         # wait for postgres, redis and api to be Running and 1/1
+kubectl -n contentcollab get pods -w                         # wait for postgres, pg-1, pg-2, redis and api to be Running and 1/1
+# The Cluster pg imports from the StatefulSet postgres when it is created; on a fresh laptop that
+# database is empty. scripts/db-failover-kind.sh runs the full sequence on kind in CI.
 minikube service api -n contentcollab --url                  # then open <url>/health
 ```
 
