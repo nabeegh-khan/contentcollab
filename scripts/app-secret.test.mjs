@@ -189,3 +189,42 @@ test("the same DB_PASSWORD as the existing one is accepted without DB_PASSWORD_R
   const r = box.run("app-secret.sh", { env: { ...existing, ...SPACES, DB_PASSWORD: "old-db-password-0123456789" } });
   assert.equal(r.status, 0, r.out);
 });
+
+// Email provider (#44, #217): optional; the worker skips email jobs while either is missing
+const BREVO = { BREVO_API_KEY: "xkeysib-0123456789abcdef-TESTONLY", BREVO_SENDER_EMAIL: "sender@example.com" };
+
+test("BREVO_API_KEY and BREVO_SENDER_EMAIL from the environment are applied, kept out of argv and output", () => {
+  const r = box.run("app-secret.sh", { env: { ...SPACES, ...BREVO } });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(applied().BREVO_API_KEY, BREVO.BREVO_API_KEY);
+  assert.equal(applied().BREVO_SENDER_EMAIL, BREVO.BREVO_SENDER_EMAIL);
+  assert.ok(!`${box.file("kubectl.argv")}${r.out}`.includes(BREVO.BREVO_API_KEY), "the API key leaked");
+  assert.match(r.out, /BREVO_API_KEY: from the environment/);
+});
+
+test("without Brevo values they are left out of the Secret, so the worker skips email jobs", () => {
+  const r = box.run("app-secret.sh", { env: SPACES });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(applied().BREVO_API_KEY, undefined);
+  assert.equal(applied().BREVO_SENDER_EMAIL, undefined);
+  assert.match(r.out, /BREVO_API_KEY: not set/);
+});
+
+test("Brevo values already in the cluster are kept when the caller gives none", () => {
+  const stored = { STUB_DATA_BREVO_API_KEY: b64(BREVO.BREVO_API_KEY), STUB_DATA_BREVO_SENDER_EMAIL: b64(BREVO.BREVO_SENDER_EMAIL) };
+  const r = box.run("app-secret.sh", { env: { ...existing, ...SPACES, ...stored } });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(applied().BREVO_API_KEY, BREVO.BREVO_API_KEY);
+  assert.equal(applied().BREVO_SENDER_EMAIL, BREVO.BREVO_SENDER_EMAIL);
+  assert.match(r.out, /BREVO_SENDER_EMAIL: kept/);
+});
+
+test("a sender that is not an email address, or a placeholder API key, is refused before anything is applied", () => {
+  let r = box.run("app-secret.sh", { env: { ...SPACES, ...BREVO, BREVO_SENDER_EMAIL: "not an email" } });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /BREVO_SENDER_EMAIL is not an email address/);
+  r = box.run("app-secret.sh", { env: { ...SPACES, ...BREVO, BREVO_API_KEY: "REPLACE_ME" } });
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /BREVO_API_KEY is still the template placeholder/);
+  assert.ok(!calls().some((c) => c.includes("apply")));
+});

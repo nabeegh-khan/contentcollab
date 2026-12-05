@@ -6,6 +6,7 @@ import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { validate } from "../lib/validate.js";
 import { emitToVersion, emitToUser } from "../lib/realtime.js";
+import { enqueueEmail } from "../lib/emailQueue.js";
 
 const router = Router();
 
@@ -177,6 +178,10 @@ router.post(
       throw new HttpError(400, "VALIDATION", "Invalid Version ID");
     }
 
+    if (typeof documentId !== "string") {
+      throw new HttpError(400, "VALIDATION", "Invalid Document ID");
+    }
+
     const client = await pool.connect();
 
     try {
@@ -245,9 +250,10 @@ router.post(
         ),
       ];
       const mentionedUserIds: string[] = [];
+      const mentionedRecipients: Array<{ id: string; email: string }> = [];
       if (mentionedNames.length > 0) {
-        const mentionedUsers = await client.query<{ id: string }>(
-          `SELECT DISTINCT u.id
+        const mentionedUsers = await client.query<{ id: string; email: string }>(
+          `SELECT DISTINCT u.id, u.email
            FROM users u
            JOIN shares s ON s.user_id = u.id
            WHERE s.document_id = $1
@@ -256,6 +262,7 @@ router.post(
           [documentId, mentionedNames],
         );
         mentionedUserIds.push(...mentionedUsers.rows.map((user) => user.id));
+        mentionedRecipients.push(...mentionedUsers.rows);
 
         for (const user of mentionedUsers.rows) {
           await client.query(
@@ -268,6 +275,20 @@ router.post(
       }
 
       await client.query("COMMIT");
+      for (const recipient of mentionedRecipients) {
+        try {
+          await enqueueEmail({
+            kind: "mention",
+            to: recipient.email,
+            documentId,
+            versionId,
+            commentId: comment.id,
+            recipientUserId: recipient.id,
+          });
+        } catch (error) {
+          console.error("Could not queue mention email", error);
+        }
+      }
       emitToVersion(versionId, "comment:created", comment);
 
       for (const userId of mentionedUserIds) {
