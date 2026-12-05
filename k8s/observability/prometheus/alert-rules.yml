@@ -30,11 +30,15 @@ groups:
         annotations:
           summary: "API p95 latency above 1 s for 5 minutes"
 
-      # kube-state-metrics, pods in contentcollab only (--resources, --namespaces)
+      # kube-state-metrics, pods in contentcollab only (--resources, --namespaces).
+      # The count comes from the pod's status, so it only rises while the pod
+      # lives; highest minus lowest in the window is the exact number of
+      # restarts, where increase() extrapolates and reads 3 restarts as 3.5
       - alert: ContainerRestartsHigh
         expr: |
           sum by (namespace, pod, container) (
-            increase(kube_pod_container_status_restarts_total{namespace="contentcollab"}[15m]))
+            max_over_time(kube_pod_container_status_restarts_total{namespace="contentcollab"}[15m])
+              - min_over_time(kube_pod_container_status_restarts_total{namespace="contentcollab"}[15m]))
             > 3
         labels:
           severity: warning

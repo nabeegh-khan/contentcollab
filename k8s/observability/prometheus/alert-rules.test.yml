@@ -29,14 +29,14 @@ tests:
             exp_annotations:
               summary: "More than 5% of API requests answered 5xx for 5 minutes"
 
-  # ApiErrorRatioHigh stays quiet: 1 in 61 requests is 5xx (1.6%), and 5xx on
+  # ApiErrorRatioHigh stays quiet just under the line: 3 in 63 requests are 5xx (4.8%); 5xx on
   # the scrape and the Operations page's own polling are not traffic
   - interval: 1m
     input_series:
       - series: 'http_requests_total{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/documents",status_class="2xx"}'
         values: '0+60x20'
       - series: 'http_requests_total{job="api",namespace="contentcollab",pod="api-a",method="POST",route="/comments",status_class="5xx"}'
-        values: '0+1x20'
+        values: '0+3x20'
       - series: 'http_requests_total{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/metrics",status_class="5xx"}'
         values: '0+60x20'
       - series: 'http_requests_total{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/api/v1/ops/live",status_class="5xx"}'
@@ -81,6 +81,10 @@ tests:
         values: '0+60x20'
       - series: 'http_request_duration_seconds_bucket{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/documents",le="+Inf"}'
         values: '0+60x20'
+      - series: 'http_request_duration_seconds_bucket{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/api/v1/ops",le="0.5"}'
+        values: '0+0x20'
+      - series: 'http_request_duration_seconds_bucket{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/api/v1/ops",le="1"}'
+        values: '0+0x20'
       - series: 'http_request_duration_seconds_bucket{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/api/v1/ops",le="2.5"}'
         values: '0+0x20'
       - series: 'http_request_duration_seconds_bucket{job="api",namespace="contentcollab",pod="api-a",method="GET",route="/api/v1/ops",le="+Inf"}'
@@ -98,6 +102,20 @@ tests:
         values: '0+1x20'
       - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="worker-a",container="worker",uid="u2"}'
         values: '0x5 1x15'
+      # Exactly 3 restarts inside 15 minutes: not more than 3, quiet
+      - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-a",container="web",uid="u4"}'
+        values: '0x8 1 2 3x10'
+      # Exactly 3 restarts in a pod that started 6 minutes in, restarting at
+      # once: increase() would extrapolate this above 3, the rule must not
+      - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-b",container="web",uid="u6"}'
+        values: '_x6 1 2 3 3x10'
+      # Exactly 3 restarts, then the pod is deleted: increase() extrapolates past
+      # the last sample and reads 3.5; the rule must still stay quiet
+      - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-c",container="web",uid="u7"}'
+        values: '_x9 0 1 2 3'
+      # 4 restarts inside 15 minutes, in a pod started 3 minutes in: fires
+      - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="redis-a",container="redis",uid="u5"}'
+        values: '_x3 0 1 2 3 4x12'
       - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="observability",pod="grafana-a",container="grafana",uid="u3"}'
         values: '0+1x20'
     alert_rule_test:
@@ -114,6 +132,13 @@ tests:
               container: api
             exp_annotations:
               summary: "Container api in pod api-a restarted more than 3 times in 15 minutes"
+          - exp_labels:
+              severity: warning
+              namespace: contentcollab
+              pod: redis-a
+              container: redis
+            exp_annotations:
+              summary: "Container redis in pod redis-a restarted more than 3 times in 15 minutes"
 
   # DatabaseDiskHigh fires on a database claim 90% full; a claim 50% full and
   # a claim that is not the database's do not count
@@ -126,6 +151,10 @@ tests:
       - series: 'kubelet_volume_stats_used_bytes{job="kubelet",namespace="contentcollab",persistentvolumeclaim="pg-2"}'
         values: '5000000000x20'
       - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet",namespace="contentcollab",persistentvolumeclaim="pg-2"}'
+        values: '10000000000x20'
+      - series: 'kubelet_volume_stats_used_bytes{job="kubelet",namespace="contentcollab",persistentvolumeclaim="data-postgres-0"}'
+        values: '8500000000x20'
+      - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet",namespace="contentcollab",persistentvolumeclaim="data-postgres-0"}'
         values: '10000000000x20'
       - series: 'kubelet_volume_stats_used_bytes{job="kubelet",namespace="contentcollab",persistentvolumeclaim="other"}'
         values: '9900000000x20'
@@ -143,6 +172,11 @@ tests:
               persistentvolumeclaim: pg-1
             exp_annotations:
               summary: "Database disk pg-1 is more than 80% full"
+          - exp_labels:
+              severity: warning
+              persistentvolumeclaim: data-postgres-0
+            exp_annotations:
+              summary: "Database disk data-postgres-0 is more than 80% full"
 
   # Until the kubelet's volume statistics are scraped (#202) there is no disk
   # series, and the rule stays quiet; so do the other rules with no input
