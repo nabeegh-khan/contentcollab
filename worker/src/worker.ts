@@ -7,7 +7,7 @@ import { ping, type PingData } from "./jobs/ping.js";
 import { versionDiff, type VersionDiffData } from "./jobs/versionDiff.js";
 import { summarizeWith, type SummarizeData } from "./jobs/summarize.js";
 import { providerFromEnv } from "./lib/summary.js";
-import { sendEmailWith, emailConfigFromEnv, type EmailJobData } from "./jobs/sendEmail.js";
+import { sendEmailFromEnv, type EmailJobData } from "./jobs/sendEmail.js";
 
 // Defaults when the environment sets nothing, and the HTTP codes the probe answers with
 const DEFAULT_CONCURRENCY = 2;
@@ -20,13 +20,14 @@ const HTTP_UNAVAILABLE = 503;
 // jobs/, nothing else changes (D10: extend behind the contract).
 const summarize = summarizeWith(providerFromEnv(process.env));
 
+// RESEND_API_KEY, EMAIL_FROM and PUBLIC_HOST switch it on; without them jobs are skipped (#44)
+const sendEmail = sendEmailFromEnv(process.env, fetch);
 const handlers: Record<string, (job: Job) => Promise<unknown>> = {
   ping: (job) => ping(job as Job<PingData>),
   "version-diff": (job) => versionDiff(job as Job<VersionDiffData>),
   // SUMMARY_PROVIDER picks the stub (default) or Claude (#26, D22)
   summarize: (job) => summarize(job as Job<SummarizeData>),
-  "send-email": (job) =>
-  sendEmailWith(fetch, emailConfigFromEnv(process.env))(job as Job<EmailJobData>),
+  "send-email": (job) => sendEmail(job as Job<EmailJobData>),
 };
 
 const worker = new Worker(
