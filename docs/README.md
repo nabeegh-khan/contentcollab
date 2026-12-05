@@ -19,7 +19,7 @@ The team's written record. The graded report is the root [`README.md`](../README
 |---|---|
 | [`proposal/`](proposal/) | The proposal and introduction, plan and roadmap, competitor, literature and cloud research |
 | [`presentation/`](presentation/) | The slide deck, the presentation plan, demo scripts and course requirements |
-| [`engineering/`](engineering/) | Practices, failure modes, cluster audit, cost plan, task and study guides |
+| [`engineering/`](engineering/) | Practices, failure modes, cluster audit, cost plan, cloud-native evidence, task and study guides |
 | [`evidence/`](evidence/) | Dated command output, CSVs and screenshots that back a claim |
 | [`loadtest/`](loadtest/) | Load-test results and what each column means |
 | [`img/`](img/) | Figures for the report; `img/screens/` has the feature screenshots |
