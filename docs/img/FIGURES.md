@@ -16,7 +16,7 @@ Four figures for the final README and report (#200), drawn by hand as SVG from `
 | api: `maxUnavailable: 0`, spread over the nodes | `k8s/base/api.yaml:30`, `:55` |
 | web: 2 replicas serving the built React app | `k8s/base/web.yaml:19`; `web/Dockerfile:14-16` |
 | worker: 1 replica, BullMQ consumer; nothing in the api enqueues a job yet, so the queue is empty | `k8s/base/worker.yaml:8`; `worker/src/worker.ts:29`; no BullMQ producer anywhere in `api/src` (searched 2 Dec), as D33 and D39 say |
-| PostgreSQL 18 StatefulSet `postgres-0`, 5 GiB on `do-block-storage` | `k8s/base/postgres.yaml:15`, `:31`, `:81`; `k8s/doks/postgres-storage-patch.yaml:10` |
+| PostgreSQL 18 as a CloudNativePG cluster: pg-1 and pg-2, 5 GiB each on `do-block-storage-retain`; the app uses `pg-rw` | `k8s/base/postgres-ha.yaml`; `k8s/doks/postgres-ha-storage-patch.yaml`; `docs/evidence/2026-12-04-cluster-read.txt` |
 | Retain on the live volume, set by `scripts/pv-retain.sh` (the storage class reclaims with Delete, so a rebuilt cluster would start at Delete) | `scripts/pv-retain.sh:28`; `docs/evidence/2026-11-23-retain.txt:6` (set); `docs/evidence/2026-11-25-ops-read.txt` (read back as Retain); `k8s/README.md:79` (the class default, Delete) |
 | Redis 8, no volume, Socket.IO adapter and the (empty) BullMQ queue | `k8s/base/redis.yaml:1-2`, `:29`; `api/src/lib/socket.ts:36`; `worker/src/queue.ts:8` |
 | db-backup CronJob, 03:00 America/Toronto, `pg_dump` then copy to Spaces | `k8s/base/backup.yaml:12-13`, `:42`, `:88` |
@@ -30,9 +30,9 @@ Four figures for the final README and report (#200), drawn by hand as SVG from `
 | DO Function `compare/diff` in nyc1, 2 s timeout, the api diffs itself otherwise | D39 (`docs/ARCHITECTURE.md:805`, `:827`); `api/src/lib/functionDiff.ts:34` |
 | GitHub Actions: checks, build of api, web and worker, migrate Job, apply, wait, undo on failure; images to GHCR tagged with the SHA and `latest` | `.github/workflows/deploy.yml:40-41`, `:55-56`, `:108-116` (migrate), `:129-134` (pin and apply), `:163`, `:257`; `docs/evidence/2026-11-23-rollback.txt` |
 
-Not drawn as built: the second PostgreSQL copy (#205, D43) is an open pull request. The api-to-Function arrow is dashed: the call happens only when `FUNCTION_DIFF_URL` and `FUNCTION_AUTH_TOKEN` are set in `app-secrets`; a call from the api pods has not been recorded in `docs/evidence/`. Nothing in the api enqueues BullMQ jobs yet (D33, D39), and the figure says so.
+Updated 4 December 2026: the PostgreSQL box now shows the CloudNativePG cluster live since 3 December (pg-1 and pg-2, a 5 GiB Retain volume each, the app on `pg-rw`; `k8s/base/postgres-ha.yaml`, `k8s/doks/postgres-ha-storage-patch.yaml`, #205, D43), and the header the node pool's autoscaling range, 2 to 3 (`docs/evidence/2026-12-04-cluster-read.txt`). The api-to-Function arrow is dashed: the call happens only when `FUNCTION_DIFF_URL` and `FUNCTION_AUTH_TOKEN` are set in `app-secrets`; a call from the api pods has not been recorded in `docs/evidence/`. Nothing in the api enqueues BullMQ jobs yet (D33, D39), and the figure says so.
 
-Running but not drawn, to keep the figure to the application: the NGINX Gateway Fabric controller (namespace `nginx-gateway`) and cert-manager (its own namespace), whose work appears in the Gateway box; metrics-server, which the HPA reads; DigitalOcean's own `kube-system` pods (Cilium, CSI driver, node agent); the optional Datadog agent of `scripts/cluster-up.sh`, unused since D19. The node pool count is the 1 December reading (`docs/evidence/2026-12-01-db-ha-headroom.txt`).
+Running but not drawn, to keep the figure to the application: the NGINX Gateway Fabric controller (namespace `nginx-gateway`) and cert-manager (its own namespace), whose work appears in the Gateway box; metrics-server, which the HPA reads; DigitalOcean's own `kube-system` pods (Cilium, CSI driver, node agent); the optional Datadog agent of `scripts/cluster-up.sh`, unused since D19. The node pool range and node count are the 4 December reading (`docs/evidence/2026-12-04-cluster-read.txt`).
 
 ## 2. `request-path.svg` / `.png`: how a live comment reaches a socket on another api pod
 
