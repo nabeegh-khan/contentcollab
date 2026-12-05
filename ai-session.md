@@ -77,3 +77,19 @@ Redeem with one statement: select the live link, insert a share for the caller w
 - Checked against the sources: PostgreSQL 18 INSERT and constraint pages, RFC 3986 and MDN, cited in the 5 December entry of `docs/BUILD_LOG.md` and in D46 of `docs/ARCHITECTURE.md`.
 - Tested: the tests were pushed first and failed in CI (run 47536344641), then passed with the code. An independent review found three 404 tests that passed without the route; they now check the message. It also led to paging the link list and blocking owner grants.
 - Left open in the pull request (PR #220): a later change of a link's role or expiry does not reach shares already opened, and sockets check access only when they join.
+
+## Prometheus alert rules (D48), 5 December 2026
+
+### Prompt
+
+The architecture lists alerts on 5xx rate, latency, pod restarts, queue depth and disk, but Prometheus loads no rules. Write the rules with tests that fire and stay quiet, show firing alerts on the Operations page if it is a small change, and make the failure-handling rows of the architecture true of the code, without building idempotency keys or optimistic locking.
+
+### AI Response
+
+Four rules in one file loaded by `rule_files` (5xx ratio, p95 latency, container restarts, database disk), each with a firing and a quiet `promtool` case; kube-state-metrics also watches pods; the Alerts card counts `ALERTS{alertstate="firing"}`. No queue rule, because no queue metric reaches Prometheus. The architecture rows rewritten to say what is built, and idempotency keys and optimistic locking stated as not built.
+
+### What Your Team Did With It
+
+- Checked against the sources: the Prometheus rule unit-testing page and the kube-state-metrics v2.20.0 pod metrics, cited in the 5 December entry of `docs/BUILD_LOG.md`.
+- Tested: the rule tests failed on the empty file and passed with the rules. An independent review found a wrong claim (the worker's `send-email` already passes an idempotency key to Resend) and untested boundaries; a new boundary test showed `increase()` firing on exactly 3 restarts, so the restart rule was changed to the highest minus the lowest count.
+- Left open in the pull request (PR #222): the rules send no email (no Alertmanager), and the disk rule needs the kubelet scrape job of #219 to run.
