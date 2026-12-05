@@ -253,6 +253,7 @@ describe("POST /links/redeem", () => {
     expect(response.status).toBe(HTTP_BAD_REQUEST);
     expect(response.body.code).toBe("VALIDATION");
   });
+
   it("keeps the owner's own share when the owner opens their link", async () => {
     const owner = await createUser();
     const { documentId } = await createDocument(owner);
@@ -302,5 +303,6 @@ describe("POST /links/redeem", () => {
     const response = await redeem(guest, { token: "abc", role: "owner" });
 
     expect(response.status).toBe(HTTP_BAD_REQUEST);
+    expect(response.body.code).toBe("VALIDATION");
   });
 });
