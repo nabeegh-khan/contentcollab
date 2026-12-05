@@ -14,4 +14,4 @@ Dated output that backs a claim in the report, `BUILD_LOG.md` or `ARCHITECTURE.m
 | Other | `2026-11-25-serverless-function.txt`, `2026-11-21-upload-check.txt`, `2026-11-21-gateway-body-limit-check.txt`, `2026-11-21-ui*-contrast.txt`, `2026-11-23-cloud-test.txt`, `2026-11-23-rollback.txt` |
 | CI/CD | `ci-cd.md`: what the pipeline does and the first live rollback (#70) |
 
-Scripts that write here: `scripts/cross-replica.mjs` and `scripts/db-failover-kind.sh`. Load-test results are in `../loadtest/`; the other files were captured by hand from the commands the `BUILD_LOG.md` entry names.
+Scripts that write here: `scripts/cross-replica.mjs` and `scripts/db-failover-kind.sh`. The 6 and 25 November load-test results are in `../loadtest/`; the other files were captured by hand from the commands the `BUILD_LOG.md` entry names.
