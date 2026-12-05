@@ -30,3 +30,7 @@ __pycache__/
 functions/.deployed
 functions/.nimbella/
 functions/**/__deployer__.zip
+
+# Local tooling output
+.playwright-mcp/
+web/vitest.config.js.timestamp-*.mjs
