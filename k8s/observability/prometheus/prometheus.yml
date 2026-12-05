@@ -1,8 +1,8 @@
-# Prometheus configuration (ARCHITECTURE D19, #109). Four things are scraped:
-# the API's /metrics, the kubelet's resource and cAdvisor endpoints, and
-# kube-state-metrics. Series are kept few: only the metric names the
-# dashboard uses are stored from the kubelet, and cAdvisor series only for
-# the app and observability namespaces.
+# Prometheus configuration (ARCHITECTURE D19, #109). Besides Prometheus
+# itself, five jobs scrape the API's /metrics, the kubelet's resource, cAdvisor and own /metrics
+# endpoints, and kube-state-metrics. Series are kept few: only the metric
+# names the dashboard and the Operations page use are stored from the kubelet,
+# and cAdvisor and volume series only for the namespaces they describe.
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -77,6 +77,31 @@ scrape_configs:
         action: keep
       - source_labels: [namespace]
         regex: contentcollab|observability
+        action: keep
+
+  # The kubelet's own /metrics, for the database disk's used space on the
+  # Operations page (D47, #202): the kubelet's statistics for each mounted
+  # claim, which it reads from the CSI driver (NodeGetVolumeStats). /metrics is authorized as nodes/metrics too. Only
+  # the two series the API divides are kept, and only for the app's claims.
+  - job_name: kubelet
+    scheme: https
+    metrics_path: /metrics
+    scrape_interval: 30s
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: kubelet_volume_stats_(used|capacity)_bytes
+        action: keep
+      - source_labels: [namespace]
+        regex: contentcollab
         action: keep
 
   - job_name: kube-state-metrics
