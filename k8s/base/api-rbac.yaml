@@ -70,6 +70,11 @@ rules:
   - apiGroups: ["batch"]
     resources: ["jobs"]
     verbs: ["list"]
+  # The database's desired and ready instances, from the CloudNativePG Cluster, by name (D45 B)
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    resourceNames: ["pg"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

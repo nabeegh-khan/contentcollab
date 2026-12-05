@@ -97,6 +97,48 @@ describe("workloadRows", () => {
     expect(row.meaning).toBe("Keeps its own disk (5Gi); a restarted pod gets the same disk back");
   });
 
+  // D45 B: the database is the CloudNativePG Cluster pg, with its instances and their nodes
+  const clusterData = (containers) =>
+    data({
+      workloads: [{ component: "postgres", desired: 2, ready: 2, cluster: "pg" }],
+      storage: { claim: { name: "pg-1", phase: "Bound", capacity: "5Gi" } },
+      containers,
+    });
+  const instance = (pod, role, node) => ({ component: "postgres", pod, role, node, ready: true });
+
+  it("describes the database as the CloudNativePG cluster, with its primary and replica on their nodes", () => {
+    const rows = byPart(
+      workloadRows(
+        clusterData([
+          instance("pg-1", "primary", "default-368do2"),
+          instance("pg-2", "replica", "default-3aodxs"),
+        ]),
+        NOW,
+      ),
+    );
+    expect(rows.postgres.kind).toBe("CloudNativePG cluster pg");
+    expect(rows.postgres.ready).toBe("2/2");
+    expect(rows.postgres.meaning).toBe(
+      "2 instances, each on its own disk (5Gi): primary pg-1 on default-368do2, replica pg-2 on default-3aodxs",
+    );
+  });
+
+  it("says when a node or the pod list is not known", () => {
+    const rows = byPart(
+      workloadRows(
+        clusterData([instance("pg-1", "primary", "n1"), instance("pg-2", "replica", null)]),
+        NOW,
+      ),
+    );
+    expect(rows.postgres.meaning).toBe(
+      "2 instances, each on its own disk (5Gi): primary pg-1 on n1, replica pg-2 on node not available",
+    );
+    const none = byPart(workloadRows(clusterData(null), NOW));
+    expect(none.postgres.meaning).toBe(
+      "2 instances, each on its own disk (5Gi): pods not available",
+    );
+  });
+
   it("gives the autoscaler range, trigger and the CPU now for the api", () => {
     const row = byPart(workloadRows(data(), NOW)).api;
     expect(row.meaning).toBe(
