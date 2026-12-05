@@ -803,7 +803,7 @@ describe("edited mark and missing comments (D51, 5 Dec)", () => {
 
   it("sends editedAt in the comment:updated event: set after an edit, null after a resolve", async () => {
     const { authorId, commentUrl } = await setup();
-    const sent: Array<{ event: string; payload: { editedAt: string | null } }> = [];
+    const sent: Array<{ event: string; payload: { editedAt: Date | null } }> = [];
     const fake = {
       to: () => ({
         emit: (event: string, payload: { editedAt: string | null }) =>
@@ -829,7 +829,8 @@ describe("edited mark and missing comments (D51, 5 Dec)", () => {
     const updates = sent.filter((s) => s.event === "comment:updated");
     expect(updates).toHaveLength(2);
     expect(updates[0]!.payload.editedAt).toBeNull();
-    expect(typeof updates[1]!.payload.editedAt).toBe("string");
+    // The fake receives the database row; Socket.IO serializes this Date to an ISO string on the wire
+    expect(updates[1]!.payload.editedAt).toBeInstanceOf(Date);
   });
 
   it("marks a root edited when one PATCH changes its body and resolves it", async () => {
