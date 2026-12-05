@@ -54,6 +54,8 @@ describe("databaseSource against PostgreSQL", () => {
     );
     expect(card.sizeBytes).toBeGreaterThan(0);
     expect(card.commitsPerMinute).toBeNull();
+    // A server with no replica (CI's): the replication statement runs and finds no standby (D45 A)
+    expect(card.standbys).toEqual([]);
     // The SQL's split by state adds up to every client connection but the reading one
     const { rows } = await pool.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()",
