@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { liveSources, type LiveDeps } from "./live.js";
 import { ALERT_QUERIES } from "./alerts.js";
 import { DISK_QUERY } from "./disk.js";
+import { KubeApiError } from "../replicas.js";
 
 // The real reads behind the panel (D31): which Kubernetes paths, which SQL, which Prometheus queries.
 const NOW = Date.parse("2026-11-21T19:40:00Z");
@@ -9,6 +10,9 @@ const NS = "/api/v1/namespaces/contentcollab";
 const APPS = "/apis/apps/v1/namespaces/contentcollab";
 const BATCH = "/apis/batch/v1/namespaces/contentcollab";
 const PAIR = 2;
+const NOT_FOUND = 404;
+const FORBIDDEN = 403;
+const CLUSTER = "/apis/postgresql.cnpg.io/v1/namespaces/contentcollab/clusters/pg";
 const DISK_PERCENT = 12.5;
 
 const pods = {
@@ -74,6 +78,7 @@ function deps(over: Partial<LiveDeps> = {}) {
         };
       }
       if (path === `${APPS}/statefulsets`) return { items: [] };
+      if (path === CLUSTER) throw new KubeApiError(NOT_FOUND);
       if (path === "/api/v1/persistentvolumes/pvc-1") {
         return {
           metadata: { name: "pvc-1" },
@@ -286,8 +291,35 @@ describe("liveSources", () => {
     expect(asked.map((a) => a.path).sort()).toEqual([
       `${APPS}/deployments`,
       `${APPS}/statefulsets`,
+      CLUSTER,
     ]);
     expect(out).toEqual([{ component: "api", desired: PAIR, ready: PAIR }]);
+  });
+
+  it("reads the database's copies from the CloudNativePG Cluster pg (D45 B)", async () => {
+    const { deps: d } = deps({
+      kubeGet: async (path, options) =>
+        path === CLUSTER
+          ? { kind: "Cluster", spec: { instances: PAIR }, status: { readyInstances: PAIR } }
+          : deps().deps.kubeGet?.(path, options),
+    });
+    const out = await liveSources(d).workloads?.();
+    expect(out).toContainEqual({
+      component: "postgres",
+      desired: PAIR,
+      ready: PAIR,
+      cluster: "pg",
+    });
+  });
+
+  it("fails the workloads, not silently, when the Cluster cannot be read for another reason", async () => {
+    const { deps: d } = deps({
+      kubeGet: async (path, options) => {
+        if (path === CLUSTER) throw new KubeApiError(FORBIDDEN);
+        return deps().deps.kubeGet?.(path, options);
+      },
+    });
+    await expect(liveSources(d).workloads?.()).rejects.toThrow("403");
   });
 
   it("reads the PersistentVolume that the claim names, not one picked by the code", async () => {
