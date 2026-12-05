@@ -7,6 +7,7 @@ import AuthPage from "./pages/AuthPage.jsx";
 import DocumentPage from "./pages/DocumentPage.jsx";
 import DocumentsPage from "./pages/DocumentsPage.jsx";
 import OpsPage from "./ops/OpsPage.jsx";
+import { useOperator } from "./ops/useOperator.js";
 import LinkRedeemPage from "./shares/LinkRedeemPage.jsx";
 import LinkSharePanel from "./shares/LinkSharePanel.jsx";
 import { clearToken, loadToken, saveToken } from "./session.js";
@@ -85,16 +86,20 @@ function SignedInPage({ route, token, user }) {
 export default function Root() {
   const { session, signIn, signOut } = useSession();
   const route = useRoute();
+  const operator = useOperator(session.status === "signedIn" ? session.token : null);
 
   return (
     <ToastProvider>
       <div className="shell">
         <header className="bar">
-          <strong>ContentCollab</strong>
+          <a className="brand" href="#/">
+            ContentCollab
+          </a>
           {session.status === "signedIn" && (
             <span className="who">
               <nav aria-label="Pages">
-                <a href="#/">Documents</a> <a href="#/ops">Operations</a>
+                <a href="#/">Documents</a>
+                {operator && <a href="#/ops">Operations</a>}
               </nav>
               <span>Signed in as {session.user.displayName}</span>
               <button type="button" onClick={signOut}>

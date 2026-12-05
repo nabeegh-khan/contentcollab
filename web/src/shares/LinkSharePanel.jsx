@@ -5,6 +5,7 @@ import { ApiError } from "../api/client.js";
 import { getDocument } from "../api/documents.js";
 import { createLink, listLinks, revokeLink } from "../api/links.js";
 import { linkHash } from "../route.js";
+import { roleLabel } from "./roles.js";
 
 const ROLES = ["viewer", "commenter"];
 const HOUR_SECONDS = 3600;
@@ -63,11 +64,11 @@ function LiveLinks({ links, onRevoke }) {
       {links.map((link) => (
         <li key={link.id}>
           <span>
-            {link.role}, {expiryText(link.expiresAt)}
+            {roleLabel(link.role)}, {expiryText(link.expiresAt)}
           </span>{" "}
           <button
             type="button"
-            aria-label={`Revoke ${link.role} link`}
+            aria-label={`Revoke ${roleLabel(link.role)} link`}
             onClick={() => onRevoke(link.id)}
           >
             Revoke
@@ -150,7 +151,7 @@ export default function LinkSharePanel({ token, documentId }) {
           <select value={role} onChange={(e) => setRole(e.target.value)}>
             {ROLES.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {roleLabel(name)}
               </option>
             ))}
           </select>

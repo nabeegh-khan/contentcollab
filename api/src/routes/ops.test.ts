@@ -122,6 +122,35 @@ describe("GET /api/v1/ops access", () => {
   });
 });
 
+describe("GET /api/v1/ops/access (D50)", () => {
+  it("answers 200 with operator true to an admin, reading no source, uncached", async () => {
+    let reads = 0;
+    const counted = sources({
+      counts: async () => {
+        reads += 1;
+        return { documents: 0, versions: 0, comments: 0 };
+      },
+    });
+    const res = await request(appWith(counted))
+      .get("/api/v1/ops/access")
+      .set("Authorization", `Bearer ${token(ADMIN)}`);
+    expect(res.status).toBe(OK);
+    expect(res.body).toEqual({ operator: true });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(reads).toBe(0);
+  });
+
+  it("is 403 for a signed-in user who is not an admin, and 401 without a token", async () => {
+    const app = appWith(sources());
+    const other = await request(app)
+      .get("/api/v1/ops/access")
+      .set("Authorization", `Bearer ${token(OTHER)}`);
+    expect(other.status).toBe(FORBIDDEN);
+    const none = await request(app).get("/api/v1/ops/access");
+    expect(none.status).toBe(UNAUTHORIZED);
+  });
+});
+
 describe("GET /api/v1/ops document", () => {
   const get = (app: express.Express) =>
     request(app)

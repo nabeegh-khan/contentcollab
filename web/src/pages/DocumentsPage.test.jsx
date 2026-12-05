@@ -59,7 +59,7 @@ describe("DocumentsPage list", () => {
     expect(link.getAttribute("href")).toBe(`#/documents/${D1}/versions/${V1}`);
     const row = link.closest("li");
     expect(within(row).getByText("Q4 report")).toBeTruthy();
-    expect(within(row).getByText(/owner/i)).toBeTruthy();
+    expect(within(row).getByText("Role: Owner")).toBeTruthy();
     expect(within(row).getByText(/Updated/)).toBeTruthy();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/documents?limit=20");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer t0k");
@@ -282,7 +282,7 @@ describe("DocumentsPage edge cases", () => {
     fireEvent.change(screen.getByLabelText("Email of the user"), { target: { value: "a@b.co" } });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    await screen.findByText("Shared with a@b.co as viewer.");
+    await screen.findByText("Shared with a@b.co as Viewer.");
     const post = fetchMock.mock.calls.find(([url]) => String(url).includes("/shares"));
     expect(post[1].headers.Authorization).toBe("Bearer t0k");
   });

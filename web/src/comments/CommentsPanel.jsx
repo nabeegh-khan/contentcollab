@@ -155,7 +155,7 @@ export default function CommentsPanel({
   return (
     <section className="card comments">
       <h3>Comments</h3>
-      <p className={`live live-${liveState}`}>{LIVE_TEXT[liveState]}</p>
+      <p className={`hint live live-${liveState}`}>{LIVE_TEXT[liveState]}</p>
       {mentioned && (
         <p className="notice">
           Someone mentioned you in a comment.{" "}
@@ -168,7 +168,7 @@ export default function CommentsPanel({
         <p role="alert">Could not load the comments. Check your access and reload.</p>
       )}
       {actionError && <p role="alert">{actionError}</p>}
-      {loadState === "ready" && threads.length === 0 && <p>No comments yet.</p>}
+      {loadState === "ready" && threads.length === 0 && <p className="hint">No comments yet.</p>}
       <ul className="threads">
         {threads.map(({ root, replies }) => (
           <li key={root.id} className="thread">
