@@ -56,7 +56,12 @@ export function sendEmailWith(fetcher: Fetcher, config: EmailConfig) {
     });
 
     if (response.ok) return;
-    if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+    if (
+      response.status >= 400 &&
+      response.status < 500 &&
+      response.status !== 408 &&
+      response.status !== 429
+    ) {
       throw new UnrecoverableError(`Email provider rejected request: ${response.status}`);
     }
     throw new Error(`Email provider unavailable: ${response.status}`);

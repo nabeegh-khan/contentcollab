@@ -138,3 +138,26 @@ test("without email settings a job is skipped: it succeeds and calls no provider
   )(job("email-share-s", { kind: "share", to: "r@example.com", documentId: "d", shareId: "s" }));
   assert.equal(calls, 0);
 });
+
+for (const [status, retryable] of [
+  [400, false],
+  [401, false],
+  [422, false],
+  [408, true],
+  [429, true],
+  [500, true],
+] as const) {
+  test(`provider status ${status} is ${retryable ? "retried" : "not retried"}`, async () => {
+    const fetcher = (async () => new Response(null, { status })) as typeof fetch;
+    const run = sendEmailWith(
+      fetcher,
+      config,
+    )(
+      job("email-share-s9", { kind: "share", to: "r@example.com", documentId: "d", shareId: "s9" }),
+    );
+    await assert.rejects(
+      run,
+      (error: Error) => (error.name === "UnrecoverableError") === !retryable,
+    );
+  });
+}
