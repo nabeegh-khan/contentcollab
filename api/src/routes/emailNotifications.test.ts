@@ -36,10 +36,10 @@ async function document(ownerId: string) {
   );
   const id = result.rows[0]!.id;
   documentIds.push(id);
-  await pool.query(
-    "INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'owner')",
-    [id, ownerId],
-  );
+  await pool.query("INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'owner')", [
+    id,
+    ownerId,
+  ]);
   return id;
 }
 
@@ -60,7 +60,13 @@ function bearer(id: string) {
 beforeAll(async () => {
   process.env.JWT_SECRET = secret;
   await requireServices(
-    [{ name: "PostgreSQL", host: process.env.DB_HOST ?? "localhost", port: Number(process.env.DB_PORT ?? 5432) }],
+    [
+      {
+        name: "PostgreSQL",
+        host: process.env.DB_HOST ?? "localhost",
+        port: Number(process.env.DB_PORT ?? 5432),
+      },
+    ],
     1000,
   );
   await requireDatabase(pool, 1000);
@@ -97,22 +103,24 @@ describe("email notification jobs", () => {
 
     expect(res.status).toBe(201);
     expect(enqueueEmail).toHaveBeenCalledTimes(1);
-    expect(enqueueEmail).toHaveBeenCalledWith(expect.objectContaining({
-      kind: "share",
-      to: invitee.email,
-      documentId,
-      shareId: res.body.id,
-    }));
+    expect(enqueueEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "share",
+        to: invitee.email,
+        documentId,
+        shareId: res.body.id,
+      }),
+    );
   });
 
   it("does not queue for a duplicate email share", async () => {
     const owner = await user();
     const invitee = await user();
     const documentId = await document(owner.id);
-    await pool.query(
-      "INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'viewer')",
-      [documentId, invitee.id],
-    );
+    await pool.query("INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'viewer')", [
+      documentId,
+      invitee.id,
+    ]);
     const res = await request(app)
       .post(`/api/v1/documents/${documentId}/shares`)
       .set("Authorization", bearer(owner.id))
@@ -167,20 +175,24 @@ describe("email notification jobs", () => {
 
     expect(res.status).toBe(201);
     expect(enqueueEmail).toHaveBeenCalledTimes(2);
-    expect(enqueueEmail).toHaveBeenCalledWith(expect.objectContaining({
-      kind: "mention",
-      to: first.email,
-      documentId,
-      commentId: res.body.id,
-      recipientUserId: first.id,
-    }));
-    expect(enqueueEmail).toHaveBeenCalledWith(expect.objectContaining({
-      kind: "mention",
-      to: second.email,
-      documentId,
-      commentId: res.body.id,
-      recipientUserId: second.id,
-    }));
+    expect(enqueueEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "mention",
+        to: first.email,
+        documentId,
+        commentId: res.body.id,
+        recipientUserId: first.id,
+      }),
+    );
+    expect(enqueueEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "mention",
+        to: second.email,
+        documentId,
+        commentId: res.body.id,
+        recipientUserId: second.id,
+      }),
+    );
   });
 
   it("does not queue when a comment transaction fails", async () => {
