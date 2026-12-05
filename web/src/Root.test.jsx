@@ -25,6 +25,22 @@ function routeFetch(routes) {
 }
 
 const health = () => json(200, { status: "ok" });
+// A list holding one document the user owns, so the Share card shows (F9)
+const OWNED = "11111111-1111-4111-8111-111111111111";
+const ownedList = () =>
+  json(200, {
+    items: [
+      {
+        id: OWNED,
+        currentVersionId: "v1",
+        title: "Mine",
+        role: "owner",
+        updatedAt: "2026-12-01T10:00:00Z",
+      },
+    ],
+    nextCursor: null,
+  });
+const LIST_URL = "/api/v1/documents?limit=20";
 
 describe("Root", () => {
   it("shows the sign-in page when no token is stored", async () => {
@@ -80,6 +96,7 @@ describe("Root", () => {
     routeFetch({
       "/health": health,
       "/api/v1/auth/login": () => json(200, { token: "t0k", user: ANN }),
+      [LIST_URL]: ownedList,
     });
     render(<Root />);
 
@@ -90,7 +107,7 @@ describe("Root", () => {
     expect(await screen.findByText("Signed in as Ann")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Documents" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Document" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Share a document" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Share a document" })).toBeTruthy();
     expect(loadToken()).toBe("t0k");
   });
 
@@ -202,6 +219,7 @@ describe("Root", () => {
     const fetchMock = routeFetch({
       "/health": health,
       "/api/v1/auth/login": () => json(200, { token: "mem0ry", user: ANN }),
+      [LIST_URL]: ownedList,
       [`/api/v1/documents/${DOC}/shares`]: () => json(201, { id: "s1", role: "viewer" }),
     });
     render(<Root />);
@@ -210,9 +228,8 @@ describe("Root", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pass1234" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByText("Signed in as Ann");
-    fireEvent.change(screen.getByLabelText("Id of the document to share"), {
-      target: { value: DOC },
-    });
+    // F6: Share on the row names the document instead of asking for its id
+    fireEvent.click(await screen.findByRole("button", { name: "Share Mine" }));
     fireEvent.change(screen.getByLabelText("Email of the user"), { target: { value: "bo@x.co" } });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 

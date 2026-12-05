@@ -24,7 +24,7 @@ describe("statusView", () => {
   });
 
   it("treats a state it does not know as unknown, with its own word", () => {
-    expect(statusView("Weird")).toEqual({ label: "Unknown", shape: "?" });
+    expect(statusView("Weird")).toEqual({ label: "Unknown", shape: "?", tone: "unknown" });
   });
 });
 

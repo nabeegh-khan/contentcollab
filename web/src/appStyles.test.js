@@ -144,4 +144,23 @@ describe("app.css", () => {
       expect(declarationsOf(`.ops-badge-${state}`)["color"], state).toBeTruthy();
     }
   });
+
+  // Live findings F5 and F7 (5 December)
+  it("F7: sizes a primary button to its text, full width only on sign-in, and puts Approve beside Add comment", () => {
+    expect(() => declarationsOf('form > button[type="submit"]')).toThrow(/no rule/);
+    expect(declarationsOf('.card.auth form > button[type="submit"]')["width"]).toBe("100%");
+    expect(declarationsOf('form > button[type="submit"] + button:not(.link)')["margin-left"]).toBe(
+      "0.5rem",
+    );
+  });
+
+  it("F5: styles the Open link like a secondary button", () => {
+    const link = declarationsOf(".button-link");
+    expect(link["border"]).toBe("1px solid var(--control-edge)");
+    expect(link["text-decoration"]).toBe("none");
+  });
+
+  it("keeps a link-style button free of the grey hover box", () => {
+    expect(declarationsOf("button.link:hover:not(:disabled)")["background"]).toBe("none");
+  });
 });

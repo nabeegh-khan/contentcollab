@@ -937,7 +937,8 @@ describe("OpsPage core health (D35)", () => {
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringMatching(/^CPU80%31%.*OK$/),
       expect.stringMatching(/^Memory80%69%.*OK$/),
-      expect.stringMatching(/^Disk80%not measured.*Not measured$/),
+      expect.stringMatching(/^Database volume80%not measured.*Not measured$/),
+      expect.stringMatching(/^Droplet disk80%DigitalOcean only.*Not measured here$/),
     ]);
     expect(
       within(card).getByText(
@@ -1132,5 +1133,78 @@ describe("cloud component cards", () => {
     // the fixture has api-b Starting
     expect(badge.textContent).toBe("▲ Degraded");
     expect(badge.className).toContain("ops-badge-degraded");
+  });
+});
+
+// Live walkthrough findings of 5 December (task cc-ui-pro-5dec, F1, F2, F4)
+describe("live findings", () => {
+  const withDisk = (percent) => {
+    const base = snapshot();
+    return { ...base, storage: { ...base.storage, diskUsedPercent: percent } };
+  };
+  const renderWith = async (data) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, data)));
+    render(<OpsPage token="t" />);
+    await flush();
+  };
+  const alertsCard = () =>
+    screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
+
+  it("F1: shows the measured database volume in the alerts table, the figure of the health summary", async () => {
+    await renderWith(withDisk(6.2));
+    const rows = within(alertsCard())
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.textContent);
+    expect(rows).toContainEqual(expect.stringMatching(/^Database volume80%6%.*OK$/));
+    expect(rows).toContainEqual(expect.stringMatching(/^Droplet disk80%DigitalOcean only/));
+    expect(alertsCard().textContent).not.toContain("Disk is not measured by Prometheus here");
+  });
+
+  it("F1: marks the alerts card degraded when the database volume is over its line", async () => {
+    await renderWith(withDisk(91));
+    const rows = within(alertsCard())
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.textContent);
+    expect(rows).toContainEqual(expect.stringMatching(/^Database volume80%91%.*Over$/));
+    expect(alertsCard().querySelector(".ops-badge").textContent).toBe("▲ Degraded");
+  });
+
+  it("F2: shows each pod state, health word and alert status as one badge style", async () => {
+    await renderWith(snapshot());
+    const pods = screen.getByRole("region", { name: "Kubernetes pods" });
+    const states = [...pods.querySelectorAll("tbody td:first-child")];
+    expect(states.length).toBeGreaterThan(0);
+    for (const cell of states)
+      expect(cell.querySelector(".ops-badge"), cell.textContent).not.toBeNull();
+    const running = states
+      .find((c) => c.textContent.includes("Running"))
+      .querySelector(".ops-badge");
+    expect(running.className).toContain("ops-badge-healthy");
+    const starting = states
+      .find((c) => c.textContent.includes("Starting"))
+      .querySelector(".ops-badge");
+    expect(starting.className).toContain("ops-badge-degraded");
+
+    const summary = screen.getByRole("region", { name: "Health summary" });
+    expect(summary.querySelectorAll(".ops-badge").length).toBe(4);
+
+    for (const row of within(alertsCard()).getAllByRole("row").slice(1)) {
+      expect(row.querySelector(".ops-badge"), row.textContent).not.toBeNull();
+    }
+  });
+
+  it("F4: sets the alerts card's explanations in one small-text class", async () => {
+    await renderWith(snapshot());
+    expect(alertsCard().querySelector("small")).toBeNull();
+    expect(alertsCard().querySelectorAll("p.hint").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("verifier: describes the Redis queue by what it carries, share and mention emails", async () => {
+    await renderWith(snapshot());
+    const queue = screen.getByRole("region", { name: "Redis job queue (BullMQ)" });
+    expect(queue.querySelector(".ops-desc").textContent).toMatch(/emails/);
+    expect(queue.textContent).not.toMatch(/comparison/);
   });
 });

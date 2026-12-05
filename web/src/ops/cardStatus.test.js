@@ -131,11 +131,21 @@ describe("hpaStatus", () => {
 });
 
 describe("nodesStatus", () => {
-  it("is healthy under 90% CPU and memory", () => {
-    expect(nodesStatus({ nodes: [{ cpuPercent: 16, memoryPercent: 66 }] })).toBe("healthy");
+  it("is healthy under the alert threshold", () => {
+    expect(
+      nodesStatus({
+        alerts: { thresholdPercent: 80 },
+        nodes: [{ cpuPercent: 16, memoryPercent: 66 }],
+      }),
+    ).toBe("healthy");
   });
-  it("is degraded when a node is at 90% or more", () => {
-    expect(nodesStatus({ nodes: [{ cpuPercent: 16, memoryPercent: 92 }] })).toBe("degraded");
+  it("is degraded when a node is over the alert threshold", () => {
+    expect(
+      nodesStatus({
+        alerts: { thresholdPercent: 80 },
+        nodes: [{ cpuPercent: 16, memoryPercent: 92 }],
+      }),
+    ).toBe("degraded");
   });
   it("has no data without nodes", () => {
     expect(nodesStatus({ nodes: [] })).toBe("unknown");
@@ -145,12 +155,20 @@ describe("nodesStatus", () => {
 
 describe("trafficStatus", () => {
   it("is healthy with few errors and a fast p95", () => {
-    expect(trafficStatus({ traffic: { errorPercent: 0, p95Seconds: 0.013 } })).toBe("healthy");
-    expect(trafficStatus({ traffic: { noTraffic: true } })).toBe("healthy");
+    expect(
+      trafficStatus({ traffic: { requestsPerSecond: 1, errorPercent5m: 0, p95Seconds: 0.013 } }),
+    ).toBe("healthy");
+    expect(
+      trafficStatus({ traffic: { noTraffic: true, requestsPerSecond: 0, errorPercent5m: null } }),
+    ).toBe("healthy");
   });
   it("is degraded above 1% errors or a p95 of 1 s", () => {
-    expect(trafficStatus({ traffic: { errorPercent: 2, p95Seconds: 0.01 } })).toBe("degraded");
-    expect(trafficStatus({ traffic: { errorPercent: 0, p95Seconds: 1.2 } })).toBe("degraded");
+    expect(
+      trafficStatus({ traffic: { requestsPerSecond: 1, errorPercent5m: 2, p95Seconds: 0.01 } }),
+    ).toBe("degraded");
+    expect(
+      trafficStatus({ traffic: { requestsPerSecond: 1, errorPercent5m: 0, p95Seconds: 1.2 } }),
+    ).toBe("degraded");
   });
   it("has no data without traffic", () => {
     expect(trafficStatus({ traffic: null })).toBe("unknown");
@@ -199,5 +217,65 @@ describe("queueStatus", () => {
   });
   it("has no data without a depth", () => {
     expect(queueStatus({ queue: { depth: null } })).toBe("unknown");
+  });
+});
+
+// Blind verifier findings (5 December): the badges agree with the health summary and the alerts table
+describe("badge rules agree with the rest of the page", () => {
+  it("alerts: no data when nothing is measured and the firing count is unknown", () => {
+    expect(
+      alertsStatus({
+        alerts: {
+          thresholdPercent: 80,
+          rows: [{ valuePercent: null, thresholdPercent: 80 }],
+          firingRules: null,
+        },
+        storage: {},
+      }),
+    ).toBe("unknown");
+  });
+
+  it("alerts: degraded when the database volume is over the line (F1)", () => {
+    expect(
+      alertsStatus({
+        alerts: {
+          thresholdPercent: 80,
+          rows: [{ metric: "CPU", valuePercent: 10, thresholdPercent: 80 }],
+          firingRules: 0,
+        },
+        storage: { diskUsedPercent: 91 },
+      }),
+    ).toBe("degraded");
+  });
+
+  it("nodes: uses the alert threshold, so a node over it is degraded here and Over in the alerts table", () => {
+    const data = {
+      alerts: { thresholdPercent: 80 },
+      nodes: [{ cpuPercent: 85, memoryPercent: 10 }],
+    };
+    expect(nodesStatus(data)).toBe("degraded");
+    expect(nodesStatus({ ...data, nodes: [{ cpuPercent: 80, memoryPercent: 10 }] })).toBe(
+      "healthy",
+    );
+  });
+
+  it("traffic: follows the health summary's 5-minute errors, also in a quiet minute", () => {
+    expect(
+      trafficStatus({ traffic: { noTraffic: true, requestsPerSecond: 0, errorPercent5m: 3 } }),
+    ).toBe("degraded");
+  });
+
+  it("traffic: no data with live traffic but no p95", () => {
+    expect(
+      trafficStatus({ traffic: { requestsPerSecond: 2, errorPercent5m: 0, p95Seconds: null } }),
+    ).toBe("unknown");
+  });
+
+  it("traffic: no data without a request series", () => {
+    expect(trafficStatus({ traffic: { requestsPerSecond: null } })).toBe("unknown");
+  });
+
+  it("database: no data when the pod list could not be read", () => {
+    expect(databaseStatus({ database: { connections: {} }, containers: null })).toBe("unknown");
   });
 });
