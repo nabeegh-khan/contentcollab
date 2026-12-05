@@ -61,3 +61,22 @@ Use a topology spread constraint on `kubernetes.io/hostname` with `maxSkew: 1` r
 - Checked against the sources: the Kubernetes topology spread and node assignment pages, live on 6 November, cited in the entry "API replicas spread across nodes (#69, PR #78)" in `docs/BUILD_LOG.md`. The default spread does not score nodes missing a zone label, and `kubectl get nodes` showed our nodes have none, so the real reason is stronger than the first draft's. The `ScheduleAnyway` reason was corrected to a drained or lost node, because with one node the skew is zero either way.
 - Tested: the check, a step in `.github/workflows/ci.yml`, was pushed first and failed in CI (run 42286395192); with the constraint it passed (run 42287294841). An independent review also made the check assert `ScheduleAnyway` and the hash, which it had let slip.
 - Left open in the pull request (PR #78): `ScheduleAnyway` is a preference, and spreading is not rebalanced after a scale-down.
+
+## Adding support for reverted document versions (#137), 19 November 2026
+
+### Prompt
+
+While working on the reverted document versions migration, Jyotiraditya wanted to understand how to track which version a document was reverted from and how checksum uniqueness should work when reverted versions reused an existing checksum. He used AI to understand the database concepts and explore possible approaches, including partial unique indexes and rollback migrations.
+
+### AI Response
+
+AI explained how a nullable self-referencing foreign key could link a reverted version to another row in `document_versions`. It also suggested using a partial unique index so that checksum uniqueness applied only to versions where `reverted_from IS NULL`. This helped clarify how the database could distinguish normal versions from reverted versions.
+
+### What Your Team Did With It
+
+- Used the suggestions as a starting point and adapted the migration to fit the existing database schema and project requirements.
+- Added a nullable `reverted_from` column with a self-referencing foreign key to `document_versions(id)`.
+- Replaced the original full checksum uniqueness constraint with a partial unique index on `(document_id, checksum)` where `reverted_from IS NULL`, allowing reverted versions to reuse an existing checksum.
+- Added a down migration to restore the original constraint and updated the schema contract and regression tests.
+- Verified the migration by running `up → down → up` against PostgreSQL and ran `npm test` successfully.
+- Review identified two limitations: the rollback could fail if reverted rows already existed, and the foreign key did not prevent a version from referencing a version belonging to another document. These remained non-blocking review notes.

@@ -230,7 +230,8 @@ How correctness was verified: tests written first and seen failing (for example 
 
 Milton did not use AI tools for code, and occasionally used Google's AI Mode to debug quick issues while testing and reviewing pull requests.
 
-`[TODO: Jyotiraditya, one sentence on your own use of AI tools; nothing in your pull requests or ai-session.md states it]`
+Jyotiraditya used AI to understand Socket.IO syntax and debug issues involving PostgreSQL migrations and real-time comments.
+
 
 ## Individual Contributions
 
