@@ -13,8 +13,6 @@ Video demo: TODO-VIDEO-LINK | Live site: https://contentcollab.app
 | Yiqing (Eyrika) Liu | 1008052580 | eyrika.liu@mail.utoronto.ca | @Oct31yrika |
 | Nabeegh Khan | 1001388152 | nabeegh.khan@mail.utoronto.ca | @nabeegh-khan |
 
-`[TODO: Nabeegh, the team confirms these are the preferred, active emails]`
-
 ## Motivation
 
 Reviewing a document with remote colleagues can mean attachments in email threads, where comments and versions drift apart. ContentCollab keeps one document, its versions and the discussion about a specific version in one place. The cloud problem is what makes it a course project: comments must reach everyone looking at that version, including people connected to different servers; data must survive a restart; and the service must stay up when a server dies or load grows (`docs/ARCHITECTURE.md` D4, D10, D14).
@@ -59,7 +57,7 @@ The objectives follow D5:
 - **Traffic entry.** Best-effort maintenance of ingress-nginx ended in March 2026 [3], so traffic enters through the Gateway API (D11). Its default 1 MiB body limit would refuse uploads the API accepts, so one policy raises it to 50 MiB; a 2 MiB file came back identical ([`2026-11-21-gateway-body-limit-check.txt`](docs/evidence/2026-11-21-gateway-body-limit-check.txt), D29).
 - **A blind autoscaler.** DOKS ships no metrics-server, so the autoscaler first read `cpu: <unknown>` and could not scale. A pinned install fixed it, and the load test now refuses to start while the autoscaler cannot read CPU (D5).
 
-### Measured trade-offs and what would change each choice (#183)
+### Measured trade-offs and what would change each choice
 
 Rows cite decision records in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); every number was measured on this system or read from the price page.
 
@@ -75,10 +73,10 @@ Everything here is merged and deployed unless marked otherwise.
 ### What a user can do
 
 - **Sign-in and roles.** Registration and login with bcrypt-hashed passwords and signed tokens. Four roles (Owner, Editor, Commenter, Viewer) are checked by middleware before each action (PR #111).
-- **Documents and versions.** The Documents page lists and uploads documents (PR #165). A drop zone takes several files at once, each with its own result, and short notices report state changes (PR #193, D40). Uploading to an existing document adds a version; the versions panel lists, downloads and reverts them (PRs #116, #154). A PDF or image version is shown in the page (PR #91).
+- **Documents and versions.** The Documents page lists and uploads documents (PR #165). A drop zone takes several files at once, each with its own result, and short notices report state changes (PR #193, D40). Uploading to an existing document adds a version; the versions panel lists and downloads them; revert is an API route (PRs #116, #154). A PDF or image version is shown in the page (PR #91).
 - **Compare two versions.** For text and Markdown, a line diff with added and removed counts, computed by the serverless function with the API as the fallback (PRs #172, #188; D33, D39).
 - **Sharing.** With a user and a role (PRs #114, #146), or by an expiring link made and revoked on the document page (PR #220).
-- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version (PRs #135, #136, #144, #167; D28).
+- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version; authors edit or delete their own (PRs #135, #136, #144, #167, #225; D28, D51).
 
 ![A comment posted through one API pod is stored in PostgreSQL and reaches a second browser through Redis](docs/img/request-path.png)
 
@@ -101,7 +99,7 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 | Feature | What it is | How it fits the system | Evidence |
 |---|---|---|---|
-| Security | bcrypt passwords, signed tokens, a role check before every action, share links with an expiry, HTTPS at the Gateway, keys only in Kubernetes Secrets, a non-root web image | The deploy pipeline holds no cluster file: it asks DigitalOcean for credentials that expire after 600 s (D13) | PRs #111, #114, #145, #164; D13, D29 |
+| Security | bcrypt passwords, signed tokens, a role check before every action, share links with an expiry, HTTPS at the Gateway, keys only in Kubernetes Secrets, a non-root web image | The deploy pipeline holds no cluster file: it asks DigitalOcean for credentials that expire after 600 s (D13) | PRs #111, #114, #164; D13, D29 |
 | CI/CD | Tests gate every merge; images pinned to the commit; a migration Job before each rollout; a failed rollout is undone, and only what that run changed | A deliberately broken web config failed its rollout, the pipeline undid the api, web and worker rollouts, and `/health` answered 200 throughout (PRs #168, #169) | D20, D24, D25; [`2026-11-23-rollback.txt`](docs/evidence/2026-11-23-rollback.txt) |
 | Real-time | Socket.IO over WebSocket with the Redis adapter; the web client's live-comments hook | It is why the API can be stateless and scaled: no pod holds a viewer the others cannot reach | D4, D12, D28; [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt), `scripts/cross-replica.mjs` |
 | Auto-scaling and high availability | Autoscaler 2 to 5 pods at 70% CPU, pods spread over two nodes, rolling updates with no unavailable pod, a 10 s pre-stop drain | A rolling restart at 50 req/s inside the cluster lost 0 of 4,501 requests to `/metrics`; through the public URL it lost 28 of about 6,000, cause open (D14). A deleted API pod was back in 17.7 s with 29 of 29 health probes answering 200 (D14) | D14; [`2026-11-11-rollout-restart-after.txt`](docs/evidence/2026-11-11-rollout-restart-after.txt), [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt) |
@@ -115,7 +113,7 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 - **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)). Tested, not drilled in production.
 
-API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, and idempotency keys and optimistic locking on writes (D48).
+API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention: the API queues a job and the worker sends it through Brevo (#210 merged 4 December, #217 on 5 December); delivery was not checked here. Not built: drawn comment pins, and idempotency keys and optimistic locking on writes (D48).
 
 ## User Guide
 
@@ -128,16 +126,16 @@ API only, no page yet: title search and tag filter (#116); tags and a JSON or CS
    ![Documents page signed in as Admin: a drop zone, a Title field, the Upload button, the result of two uploaded files and a list of documents with role, update time, Open and Share](docs/img/screens/documents-page.png)
 
 3. **Upload a new version.** Open a document, choose a file under "New version (a file)" and press "Upload as a new version". The list shows the new version with a download link; a file identical to the latest version is refused (409).
-4. **Comment and mention.** Type a comment with `@Name`; everyone viewing the version sees it with no refresh, and the person mentioned gets a notice. Reply, Resolve and Delete sit under each comment.
+4. **Comment and mention.** Type a comment with `@Name`; everyone viewing the version sees it with no refresh, and the person mentioned gets a notice. Enter posts; Reply, Resolve, Edit and Delete sit under each comment.
 
    ![Document page signed in as Presenter: the versions panel with a New version upload form above a live comment thread containing a comment that mentions @Presenter, a reply and a third comment](docs/img/screens/live-comment.png)
 
-5. **Share.** On the Documents page, the Share button on a document you own fills the "Share a document" form below the list with that document. Enter the other person's email, choose viewer, commenter or editor, and press Share. The document then appears in that person's list, and the API refuses any action the role does not allow (403). By link: under an open document, "Share by link" takes a role (viewer or commenter) and an expiry; Create link shows the address and Copy copies it. Whoever opens it signs in and lands on the document; Revoke ends access for everyone who used it.
+5. **Share.** On the Documents page, the Share button on a document you own fills the "Share a document" form below the list with that document. Enter the other person's email, choose Viewer, Commenter or Editor, and press Share. The document then appears in that person's list, and the API refuses any action the role does not allow (403). By link: under an open document, "Share by link" takes a role (Viewer or Commenter) and an expiry; Create link shows the address and Copy copies it. Whoever opens it signs in and lands on the document; Revoke ends access for everyone who used it.
 
    ![The Share a document form on the live site with the document id, the email of the user and the role list open on viewer, commenter and editor](docs/img/share-display.png)
 
-6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and Recent events shows the drill. "Restart the database pod" now answers that the disruption budget allows no stop right now, and nothing is stopped (D43). The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser. `[TODO: Nabeegh, signed-in screenshots before and after a restart on the final build]`
-7. **Compare two versions** of a text or Markdown document. In the versions panel, under "Compare versions", choose a "From version" and a "To version" and press Compare. Each changed line is marked Added or Removed, under a count of each. A file over 2 MiB, or a type other than text or Markdown, shows the two versions by name instead of a diff. `[TODO: Nabeegh, signed-in screenshot of a compare on the live site]`
+6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and Recent events shows the drill. "Restart the database pod" now answers that the disruption budget allows no stop right now, and nothing is stopped (D43). The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
+7. **Compare two versions** of a text or Markdown document. In the versions panel, under "Compare versions", choose a "From version" and a "To version" and press Compare. Each changed line is marked Added or Removed, under a count of each. A file over 2 MiB, or a type other than text or Markdown, shows the two versions by name instead of a diff.
 
 ## Development Guide
 
@@ -201,7 +199,7 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
    ```
 
    `cluster-up.sh` creates the cluster (NYC3; without `NODE_SIZE` it makes the smaller `s-2vcpu-2gb` nodes), installs the Gateway API resources, NGINX Gateway Fabric and cert-manager, and applies `k8s/doks`. `smoke.sh` reads response bodies, not only status codes. After that, every merge to `main` deploys through `.github/workflows/deploy.yml`.
-8. **Credentials sent to TA** `[TODO: Nabeegh, send both emails on 5 December, then replace this note with the date]`: a password-protected archive (`.env` and `k8s/base/secrets.yaml`, with a README) to Gabriel Ona by email, and the password in a separate email.
+8. **Credentials sent to TA** on 5 December: a password-protected archive (`.env` and `k8s/base/secrets.yaml`, with a README) to Gabriel Ona by email, and the password in a separate email.
 
 ## Deployment Information
 
@@ -234,7 +232,7 @@ Jyotiraditya used AI to understand Socket.IO syntax and debug issues involving P
 
 ## Individual Contributions
 
-From merged pull requests and the issue board on 4 December (`gh pr list --state merged`: 83 by Nabeegh, 7 by Jyotiraditya, 7 by Milton, 6 by Eyrika).
+From merged pull requests and the issue board on 5 December (`gh pr list --state merged`: 94 by Nabeegh, 8 by Jyotiraditya, 7 by Milton, 8 by Eyrika).
 
 - **Nabeegh Khan:** the cloud side and its integration. Orchestration: the DOKS cluster and bring-up scripts, the Kustomize overlays, the Gateway with HTTPS, PostgreSQL with its Retain volume, the nightly backup and restore check, the second database instance and its cut-over, and the autoscaler, disruption budget and spread rules with the tests that measured them. CI/CD: pull-request checks, images pinned to the commit, the migration Job, the expand/contract check and the undo of a failed rollout. Monitoring: Prometheus, Grafana, request logs, alert policies and the Operations page. The worker, the serverless function and four web client panels: versions, comparison, sharing and upload. The test harness, live evidence, architecture and build log, and coordination: the board, reviews of teammates' pull requests and the demo.
 - **Eyrika Liu** (`@Oct31yrika`): API: authentication and roles with shared middleware (#111), shares by user and link (#114), documents and versions with Spaces uploads and rollback (#116); proposal section 1 (#66). Reviewed #20, #31, #34 and #85. Tags and metadata export (#194); share and mention e-mail (#210, #217); route tests for every response code; follow-ups #129 and #130.
