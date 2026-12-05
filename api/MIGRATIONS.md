@@ -1,6 +1,6 @@
-# api/migrations
+# api/migrations (notes)
 
-Versioned schema changes, run by `node-pg-migrate` (CON-5: `init.sql` runs only on an empty data directory; after that the schema changes here). The file name starts with a millisecond timestamp, which is the run order. Each file exports `up` and, where it can be undone, `down`.
+The folder `api/migrations/` holds versioned schema changes, run by `node-pg-migrate` (CON-5: `init.sql` runs only on an empty data directory; after that the schema changes here). The file name starts with a millisecond timestamp, which is the run order. Each file exports `up` and, where it can be undone, `down`.
 
 | File | Change |
 |---|---|
