@@ -196,6 +196,54 @@ test("the Prometheus config scrapes the api, the kubelet and kube-state-metrics"
   assert.match(text, /__meta_kubernetes_endpointslice_endpoint_conditions_ready\][\s\S]*?regex: "?true"?/);
 });
 
+// D47 (#202): the kubelet's /metrics, for the database disk's used space. Only the
+// two volume series of the app's namespace are kept, so the job adds a few series,
+// not the kubelet's hundreds. /metrics is authorized as nodes/metrics, as above.
+test("the kubelet job keeps only the app's volume statistics", () => {
+  const cm = byKind("ConfigMap").find((m) => Object.keys(m.data ?? {}).includes("prometheus.yml"));
+  const config = JSON.parse(
+    execFileSync("yq", ["-o=json", "-I=0", "."], { input: cm.data["prometheus.yml"], encoding: "utf8" }),
+  );
+  const job = config.scrape_configs.find((j) => j.job_name === "kubelet");
+  assert.ok(job, "job kubelet missing");
+  assert.equal(job.scheme, "https");
+  assert.equal(job.metrics_path, "/metrics");
+  assert.equal(job.tls_config?.ca_file, "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt");
+  assert.ok(!job.tls_config?.insecure_skip_verify, "kubelet TLS stays verified");
+  assert.equal(job.authorization?.credentials_file, "/var/run/secrets/kubernetes.io/serviceaccount/token");
+  assert.deepEqual(job.kubernetes_sd_configs, [{ role: "node" }]);
+  const keeps = (job.metric_relabel_configs ?? []).filter((r) => r.action === "keep");
+  const keepOn = (label) => keeps.find((r) => (r.source_labels ?? []).join(",") === label);
+  assert.ok(keepOn("__name__"), "no keep rule on the metric name");
+  const names = new RegExp(`^(?:${keepOn("__name__").regex})$`);
+  for (const kept of ["kubelet_volume_stats_used_bytes", "kubelet_volume_stats_capacity_bytes"]) {
+    assert.match(kept, names, `${kept} is kept`);
+  }
+  for (const dropped of ["kubelet_volume_stats_available_bytes", "kubelet_volume_stats_inodes", "kubelet_running_pods"]) {
+    assert.doesNotMatch(dropped, names, `${dropped} is dropped`);
+  }
+  assert.equal(keepOn("namespace")?.regex, "contentcollab");
+});
+
+// The API's disk query (api/src/lib/ops/disk.ts) is tested by promtool against
+// the series the kubelet job keeps; this keeps the two strings identical.
+test("the API's disk query is covered by the promtool expression tests", () => {
+  const src = readFileSync(join(here, "..", "..", "api", "src", "lib", "ops", "disk.ts"), "utf8");
+  const percent = /const PERCENT = (\d+);/.exec(src)?.[1];
+  const select = /const SELECT = '([^']+)';/.exec(src)?.[1];
+  const template = /export const DISK_QUERY = `([^`]+)`;/.exec(src)?.[1];
+  assert.ok(percent && select && template, "disk.ts no longer has PERCENT, SELECT and DISK_QUERY");
+  const query = template.replaceAll("${PERCENT}", percent).replaceAll("${SELECT}", select);
+  assert.ok(!query.includes("${"), `unresolved placeholder in ${query}`);
+  const tested = JSON.parse(
+    execFileSync("yq", ["-o=json", "-I=0", "[.tests[].promql_expr_test[].expr]"], {
+      input: readFileSync(join(here, "prometheus", "dashboard.test.yml"), "utf8"),
+      encoding: "utf8",
+    }),
+  );
+  assert.ok(tested.includes(query), `untested disk query: ${query}`);
+});
+
 // The dashboard is plain JSON, read straight from the repository
 const dashboard = JSON.parse(readFileSync(join(here, "grafana", "dashboards", "contentcollab.json"), "utf8"));
 const exprsOf = (p) => (p.targets ?? []).map((t) => t.expr).join("\n");
