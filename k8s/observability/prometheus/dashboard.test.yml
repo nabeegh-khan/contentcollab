@@ -6,7 +6,7 @@
 # so a change to a relabel rule or a query that breaks the panel fails here.
 # observability.test.mjs checks that every dashboard query appears below.
 rule_files:
-  - no-rules.yml
+  - alert-rules.yml
 
 evaluation_interval: 15s
 

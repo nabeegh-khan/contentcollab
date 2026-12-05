@@ -61,3 +61,35 @@ Use a topology spread constraint on `kubernetes.io/hostname` with `maxSkew: 1` r
 - Checked against the sources: the Kubernetes topology spread and node assignment pages, live on 6 November, cited in the entry "API replicas spread across nodes (#69, PR #78)" in `docs/BUILD_LOG.md`. The default spread does not score nodes missing a zone label, and `kubectl get nodes` showed our nodes have none, so the real reason is stronger than the first draft's. The `ScheduleAnyway` reason was corrected to a drained or lost node, because with one node the skew is zero either way.
 - Tested: the check, a step in `.github/workflows/ci.yml`, was pushed first and failed in CI (run 42286395192); with the constraint it passed (run 42287294841). An independent review also made the check assert `ScheduleAnyway` and the hash, which it had let slip.
 - Left open in the pull request (PR #78): `ScheduleAnyway` is a preference, and spreading is not rebalanced after a scale-down.
+
+## Expiring share links on the web (#41), 5 December 2026
+
+### Prompt
+
+Owners need to create, copy and revoke expiring share links in the web app, and anyone opening one should land on the document after signing in. The API stores link shares but each route checks the caller's own share. My approach: redeem the link into the caller's own share and cascade revokes. Check the SQL and the token handling, and write the tests before the code.
+
+### AI Response
+
+Redeem with one statement: select the live link, insert a share for the caller with the link's role and expiry, and on a conflict update only a share that has already expired, so a live share is never changed. Record the link on the redeemed share with a foreign key that cascades on delete, so revoking the link removes it. Keep the token in the URL fragment and the request body only. It proposed Jest tests for grant, expiry, revoke and kept shares, and Vitest tests for the owner card and the link page.
+
+### What Your Team Did With It
+
+- Checked against the sources: PostgreSQL 18 INSERT and constraint pages, RFC 3986 and MDN, cited in the 5 December entry of `docs/BUILD_LOG.md` and in D46 of `docs/ARCHITECTURE.md`.
+- Tested: the tests were pushed first and failed in CI (run 47536344641), then passed with the code. An independent review found three 404 tests that passed without the route; they now check the message. It also led to paging the link list and blocking owner grants.
+- Left open in the pull request (PR #220): a later change of a link's role or expiry does not reach shares already opened, and sockets check access only when they join.
+
+## Prometheus alert rules (D48), 5 December 2026
+
+### Prompt
+
+The architecture lists alerts on 5xx rate, latency, pod restarts, queue depth and disk, but Prometheus loads no rules. Write the rules with tests that fire and stay quiet, show firing alerts on the Operations page if it is a small change, and make the failure-handling rows of the architecture true of the code, without building idempotency keys or optimistic locking.
+
+### AI Response
+
+Four rules in one file loaded by `rule_files` (5xx ratio, p95 latency, container restarts, database disk), each with a firing and a quiet `promtool` case; kube-state-metrics also watches pods; the Alerts card counts `ALERTS{alertstate="firing"}`. No queue rule, because no queue metric reaches Prometheus. The architecture rows rewritten to say what is built, and idempotency keys and optimistic locking stated as not built.
+
+### What Your Team Did With It
+
+- Checked against the sources: the Prometheus rule unit-testing page and the kube-state-metrics v2.20.0 pod metrics, cited in the 5 December entry of `docs/BUILD_LOG.md`.
+- Tested: the rule tests failed on the empty file and passed with the rules. An independent review found a wrong claim (the worker's `send-email` already passes an idempotency key to Resend) and untested boundaries; a new boundary test showed `increase()` firing on exactly 3 restarts, so the restart rule was changed to the highest minus the lowest count.
+- Left open in the pull request (PR #222): the rules send no email (no Alertmanager), and the disk rule needs the kubelet scrape job of #219 to run.

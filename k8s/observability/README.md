@@ -11,10 +11,12 @@ kubectl -n observability port-forward svc/prometheus 9090:9090   # http://localh
 
 | File | What it holds |
 |---|---|
-| `prometheus/prometheus.yml` | Scrape jobs: `api` (EndpointSlices of the api Service), `kubelet-resource` and `kubelet-cadvisor` (HTTPS, cluster CA, kept to the metrics the dashboard reads), `kube-state-metrics`. Checked by `promtool check config` in CI |
+| `prometheus/prometheus.yml` | Scrape jobs: `api` (EndpointSlices of the api Service), `kubelet-resource` and `kubelet-cadvisor` (HTTPS, cluster CA, kept to the metrics the dashboard reads), `kube-state-metrics`. Loads `alert-rules.yml`. Checked by `promtool check config` in CI |
 | `prometheus/prometheus.yaml` | Deployment (24 h, 1 GB, emptyDir), Service, read-only ClusterRole (no `nodes/proxy`, no Secrets) |
-| `kube-state-metrics.yaml` | Only HPAs (namespace `contentcollab`) and nodes |
+| `kube-state-metrics.yaml` | Only HPAs and pods (namespace `contentcollab`) and nodes; pods for the restart alert |
 | `prometheus/dashboard.test.yml` | `promtool test rules` cases for every dashboard query, on series labelled as `prometheus.yml` labels them; run in CI |
+| `prometheus/alert-rules.yml` | Four alerting rules (ARCHITECTURE D48): API 5xx above 5%, p95 above 1 s, more than 3 restarts of a container in 15 minutes, database disk above 80%. No Alertmanager: they show on Prometheus's `/alerts` page and as a count on the Operations page |
+| `prometheus/alert-rules.test.yml` | `promtool test rules` cases: each rule fires once and stays quiet once; run in CI |
 | `grafana/` | Deployment (256 MiB requested, 512 MiB limit: it was OOMKilled at 192 MiB; plugin downloads off; a startup probe allowing five minutes), provisioned data source (uid `prometheus`), dashboard provider, `dashboards/contentcollab.json` |
 | `observability.test.mjs` | The rendered objects and the dashboard against D19: `node --test k8s/observability/*.test.mjs` (needs kubectl and yq 4) |
 
