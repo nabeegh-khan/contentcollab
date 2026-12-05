@@ -6,7 +6,7 @@
 # so a change to a relabel rule or a query that breaks the panel fails here.
 # observability.test.mjs checks that every dashboard query appears below.
 rule_files:
-  - no-rules.yml
+  - alert-rules.yml
 
 evaluation_interval: 15s
 
@@ -98,3 +98,28 @@ tests:
         exp_samples:
           - labels: '{node="node-a"}'
             value: 0.5
+
+  # D47 (#202): the API's database disk query (api/src/lib/ops/disk.ts) on the
+  # series the kubelet job keeps, labelled as that job labels them. Two
+  # database copies, pg-1 at 25% and pg-2 at 40%: the line shows the fuller one.
+  # A claim in another namespace is not the database and changes nothing.
+  - interval: 15s
+    input_series:
+      - series: 'kubelet_volume_stats_used_bytes{job="kubelet",node="node-a",namespace="contentcollab",persistentvolumeclaim="pg-1"}'
+        values: '250x8'
+      - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet",node="node-a",namespace="contentcollab",persistentvolumeclaim="pg-1"}'
+        values: '1000x8'
+      - series: 'kubelet_volume_stats_used_bytes{job="kubelet",node="node-b",namespace="contentcollab",persistentvolumeclaim="pg-2"}'
+        values: '400x8'
+      - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet",node="node-b",namespace="contentcollab",persistentvolumeclaim="pg-2"}'
+        values: '1000x8'
+      - series: 'kubelet_volume_stats_used_bytes{job="kubelet",node="node-b",namespace="other",persistentvolumeclaim="pg-3"}'
+        values: '900x8'
+      - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet",node="node-b",namespace="other",persistentvolumeclaim="pg-3"}'
+        values: '1000x8'
+    promql_expr_test:
+      - expr: '100 * max(kubelet_volume_stats_used_bytes{namespace="contentcollab",persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"} / kubelet_volume_stats_capacity_bytes{namespace="contentcollab",persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"})'
+        eval_time: 1m
+        exp_samples:
+          - labels: '{}'
+            value: 40

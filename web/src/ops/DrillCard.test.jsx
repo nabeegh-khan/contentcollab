@@ -51,6 +51,36 @@ describe("DrillCard", () => {
     expect(within(dialog).getByText(/second copy takes over/)).toBeTruthy();
   });
 
+  // D45 D: on the CloudNativePG cluster the drill restarts the replica, and says which pod
+  it("names the replica pod on the button and in the question, and keeps the API pod drill", () => {
+    render(
+      <DrillCard
+        token="t"
+        nextAllowedAt={null}
+        onStarted={() => {}}
+        database={{ kind: "replica", pod: "pg-2" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Restart an API pod" })).toBeTruthy();
+    const dialog = open("Restart the database replica (pg-2)");
+    expect(within(dialog).getByText("Restart the database replica pg-2?")).toBeTruthy();
+    expect(within(dialog).getByText(/The primary keeps serving the app/)).toBeTruthy();
+    expect(within(dialog).queryByText(/pauses for about 30 seconds/)).toBeNull();
+  });
+
+  it("says no replica is ready instead of naming a pod", () => {
+    render(
+      <DrillCard
+        token="t"
+        nextAllowedAt={null}
+        onStarted={() => {}}
+        database={{ kind: "replica", pod: null }}
+      />,
+    );
+    const dialog = open("Restart the database replica");
+    expect(within(dialog).getByText(/no replica ready right now/)).toBeTruthy();
+  });
+
   it("Cancel and Escape close the dialog without a request", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

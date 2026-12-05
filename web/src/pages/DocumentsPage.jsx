@@ -5,6 +5,7 @@ import { createDocument, listDocuments } from "../api/documents.js";
 import { formatClock } from "../comments/time.js";
 import { documentHash } from "../route.js";
 import ShareForm from "../shares/ShareForm.jsx";
+import { roleLabel } from "../shares/roles.js";
 import { useToasts } from "../toasts/ToastProvider.jsx";
 import DropZone from "../uploads/DropZone.jsx";
 import UploadList from "../uploads/UploadList.jsx";
@@ -33,7 +34,7 @@ function uploadReason(error) {
 function DocumentRow({ document: doc, onShare }) {
   return (
     <li>
-      <span>{doc.title}</span> <small>Role: {doc.role}</small>{" "}
+      <span>{doc.title}</span> <small>Role: {roleLabel(doc.role)}</small>{" "}
       <small>Updated {formatClock(doc.updatedAt)}</small>{" "}
       {doc.currentVersionId ? (
         <a href={documentHash(doc.id, doc.currentVersionId)} aria-label={`Open ${doc.title}`}>

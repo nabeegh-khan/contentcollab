@@ -1,6 +1,7 @@
-// How full the database disk is (D35), from the kubelet's volume statistics. Prometheus does not scrape
-// them on this cluster (checked 24 Nov 2026), so the answer is usually null, which the page shows as
-// "not measured". A missing series is never turned into a number.
+// How full the database disk is (D35), from the kubelet's volume statistics, which Prometheus's `kubelet`
+// job keeps for the app's claims (D47). The highest percent over the claims, so with two database copies
+// the fuller disk decides. With no series (Prometheus down, or no claim mounted) the answer is null, which
+// the page shows as "not measured". A missing series is never turned into a number.
 import type { Query } from "./traffic.js";
 
 const PERCENT = 100;

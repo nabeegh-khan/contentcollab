@@ -5,6 +5,8 @@ import app from "../server.js";
 import { pool } from "../lib/db.js";
 import { requireDatabase } from "../lib/dbReady.js";
 import { requireServices } from "../lib/reachable.js";
+import { realtimeServer, setRealtimeServer } from "../lib/realtime.js";
+import type { Server } from "socket.io";
 
 const base = "/api/v1/documents";
 const testSecret = "comments-test-secret-that-is-not-used-outside-tests";
@@ -709,5 +711,182 @@ describe("comment author display name (demo polish, 24 Nov)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.authorDisplayName).toBe("Reviewer Rita");
+  });
+});
+
+describe("edited mark and missing comments (D51, 5 Dec)", () => {
+  async function setup() {
+    const authorId = await createUser("Edit Author");
+    const otherId = await createUser("Edit Other");
+    const documentId = await createDocument(authorId);
+    const versionId = await createVersion(documentId, authorId);
+    await addShare(documentId, otherId, "commenter");
+    const url = `${base}/${documentId}/versions/${versionId}/comments`;
+    const created = await request(app)
+      .post(url)
+      .set("Authorization", `Bearer ${token(authorId)}`)
+      .send({ body: "First text" });
+    expect(created.status).toBe(201);
+    const commentUrl = `${base}/${documentId}/comments/${created.body.id}`;
+    return { authorId, otherId, url, commentUrl, created };
+  }
+
+  async function listed(url: string, userId: string, id: string) {
+    const res = await request(app)
+      .get(url)
+      .set("Authorization", `Bearer ${token(userId)}`);
+    expect(res.status).toBe(200);
+    return res.body.items.find((c: { id: string }) => c.id === id);
+  }
+
+  it("returns editedAt null on a new comment and in the list", async () => {
+    const { authorId, url, created } = await setup();
+
+    expect(created.body).toHaveProperty("editedAt", null);
+    expect((await listed(url, authorId, created.body.id)).editedAt).toBeNull();
+  });
+
+  it("sets editedAt when the author changes the body, in the answer and the list", async () => {
+    const { authorId, url, commentUrl, created } = await setup();
+
+    const edit = await request(app)
+      .patch(commentUrl)
+      .set("Authorization", `Bearer ${token(authorId)}`)
+      .send({ body: "Second text" });
+
+    expect(edit.status).toBe(200);
+    expect(edit.body.body).toBe("Second text");
+    expect(typeof edit.body.editedAt).toBe("string");
+    expect((await listed(url, authorId, created.body.id)).editedAt).toBe(edit.body.editedAt);
+  });
+
+  it("leaves editedAt null when the thread is only resolved or reopened", async () => {
+    const { authorId, url, commentUrl, created } = await setup();
+
+    for (const resolved of [true, false]) {
+      const res = await request(app)
+        .patch(commentUrl)
+        .set("Authorization", `Bearer ${token(authorId)}`)
+        .send({ resolved });
+      expect(res.status).toBe(200);
+      expect(res.body.editedAt).toBeNull();
+    }
+    expect((await listed(url, authorId, created.body.id)).editedAt).toBeNull();
+  });
+
+  it("leaves editedAt null when the same text is saved again", async () => {
+    const { authorId, commentUrl } = await setup();
+
+    const res = await request(app)
+      .patch(commentUrl)
+      .set("Authorization", `Bearer ${token(authorId)}`)
+      .send({ body: "First text" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.editedAt).toBeNull();
+  });
+
+  it("refuses someone else's edit with 403 and leaves the comment unmarked", async () => {
+    const { authorId, otherId, url, commentUrl, created } = await setup();
+
+    const res = await request(app)
+      .patch(commentUrl)
+      .set("Authorization", `Bearer ${token(otherId)}`)
+      .send({ body: "Not mine" });
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("FORBIDDEN");
+    const after = await listed(url, authorId, created.body.id);
+    expect(after.body).toBe("First text");
+    expect(after.editedAt).toBeNull();
+  });
+
+  it("sends editedAt in the comment:updated event: set after an edit, null after a resolve", async () => {
+    const { authorId, commentUrl } = await setup();
+    const sent: Array<{ event: string; payload: { editedAt: Date | null } }> = [];
+    const fake = {
+      to: () => ({
+        emit: (event: string, payload: { editedAt: Date | null }) => sent.push({ event, payload }),
+      }),
+    } as unknown as Server;
+    const previous = realtimeServer();
+    setRealtimeServer(fake);
+    try {
+      await request(app)
+        .patch(commentUrl)
+        .set("Authorization", `Bearer ${token(authorId)}`)
+        .send({ resolved: true });
+      await request(app)
+        .patch(commentUrl)
+        .set("Authorization", `Bearer ${token(authorId)}`)
+        .send({ body: "Edited live" });
+    } finally {
+      if (previous) setRealtimeServer(previous);
+      else setRealtimeServer(null as unknown as Server);
+    }
+
+    const updates = sent.filter((s) => s.event === "comment:updated");
+    expect(updates).toHaveLength(2);
+    expect(updates[0]!.payload.editedAt).toBeNull();
+    // The fake receives the database row; Socket.IO serializes this Date to an ISO string on the wire
+    expect(updates[1]!.payload.editedAt).toBeInstanceOf(Date);
+  });
+
+  it("marks a root edited when one PATCH changes its body and resolves it", async () => {
+    const { authorId, commentUrl } = await setup();
+
+    const res = await request(app)
+      .patch(commentUrl)
+      .set("Authorization", `Bearer ${token(authorId)}`)
+      .send({ body: "Edited and resolved", resolved: true });
+
+    expect(res.status).toBe(200);
+    expect(res.body.body).toBe("Edited and resolved");
+    expect(res.body.resolved).toBe(true);
+    expect(typeof res.body.editedAt).toBe("string");
+  });
+
+  it("marks only the reply when its author edits a reply", async () => {
+    const { authorId, otherId, url, created } = await setup();
+    const reply = await request(app)
+      .post(url)
+      .set("Authorization", `Bearer ${token(otherId)}`)
+      .send({ body: "Reply text", parentId: created.body.id });
+    expect(reply.status).toBe(201);
+
+    const res = await request(app)
+      .patch(url.replace(/versions\/[^/]+\/comments$/, `comments/${reply.body.id}`))
+      .set("Authorization", `Bearer ${token(otherId)}`)
+      .send({ body: "Reply text, edited" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(reply.body.id);
+    expect(typeof res.body.editedAt).toBe("string");
+    expect((await listed(url, authorId, created.body.id)).editedAt).toBeNull();
+  });
+
+  it("returns 404 for an edit of a comment that does not exist", async () => {
+    const { authorId, commentUrl } = await setup();
+    const missingUrl = commentUrl.replace(/[^/]+$/, crypto.randomUUID());
+
+    const res = await request(app)
+      .patch(missingUrl)
+      .set("Authorization", `Bearer ${token(authorId)}`)
+      .send({ body: "Nobody's text" });
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("NOT_FOUND");
+  });
+
+  it("returns 404 for a delete of a comment that does not exist", async () => {
+    const { authorId, commentUrl } = await setup();
+    const missingUrl = commentUrl.replace(/[^/]+$/, crypto.randomUUID());
+
+    const res = await request(app)
+      .delete(missingUrl)
+      .set("Authorization", `Bearer ${token(authorId)}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("NOT_FOUND");
   });
 });

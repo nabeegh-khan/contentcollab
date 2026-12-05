@@ -36,3 +36,14 @@ export function getSessions(token) {
 export function getSeries(token) {
   return request("/ops/series", { token });
 }
+
+// Whether the signed-in user is an operator (D50): the API answers 200 { operator: true } or 403.
+// Resolves to true only on that answer; any refusal or failure is false, so the link stays hidden.
+export async function isOperator(token) {
+  try {
+    const answer = await request("/ops/access", { token });
+    return answer?.operator === true;
+  } catch {
+    return false;
+  }
+}

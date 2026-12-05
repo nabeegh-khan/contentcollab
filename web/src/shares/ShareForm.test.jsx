@@ -40,7 +40,7 @@ describe("ShareForm", () => {
 
     fill({ email: " bo@x.co ", role: "commenter" });
 
-    expect(await screen.findByText("Shared with bo@x.co as commenter.")).toBeTruthy();
+    expect(await screen.findByText("Shared with bo@x.co as Commenter.")).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`/api/v1/documents/${DOC}/shares`);
     expect(JSON.parse(init.body)).toEqual({ email: "bo@x.co", role: "commenter" });
@@ -96,7 +96,7 @@ describe("ShareForm", () => {
     answer(201, { id: "s2", role: "viewer" });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    expect(await screen.findByText("Shared with bo@x.co as viewer.")).toBeTruthy();
+    expect(await screen.findByText("Shared with bo@x.co as Viewer.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe("ShareForm", () => {
 
     expect(screen.getByRole("button", { name: "Share" }).disabled).toBe(true);
     release();
-    await screen.findByText("Shared with bo@x.co as viewer.");
+    await screen.findByText("Shared with bo@x.co as Viewer.");
     expect(screen.getByRole("button", { name: "Share" }).disabled).toBe(false);
   });
 
@@ -151,11 +151,11 @@ describe("ShareForm", () => {
     answer(201, { id: "s1" });
     render(<ShareForm token="t0k" />);
     fill();
-    await screen.findByText("Shared with bo@x.co as viewer.");
+    await screen.findByText("Shared with bo@x.co as Viewer.");
 
     fireEvent.change(screen.getByLabelText("Email of the user"), { target: { value: "c@x.co" } });
 
-    expect(screen.queryByText("Shared with bo@x.co as viewer.")).toBeNull();
+    expect(screen.queryByText("Shared with bo@x.co as Viewer.")).toBeNull();
   });
 });
 
@@ -176,11 +176,11 @@ describe("ShareForm when another document is chosen", () => {
     answer(201, { id: "s1", role: "viewer" });
     const { rerender } = render(<ShareForm token="t0k" documentId={DOC} choiceCount={1} />);
     fill({ doc: DOC });
-    await screen.findByText("Shared with bo@x.co as viewer.");
+    await screen.findByText("Shared with bo@x.co as Viewer.");
 
     rerender(<ShareForm token="t0k" documentId={OTHER} choiceCount={2} />);
 
-    expect(screen.queryByText("Shared with bo@x.co as viewer.")).toBeNull();
+    expect(screen.queryByText("Shared with bo@x.co as Viewer.")).toBeNull();
   });
 
   it("shows the success as a visible status line, above the Share button", async () => {
@@ -190,7 +190,7 @@ describe("ShareForm when another document is chosen", () => {
     fill();
 
     // visible text, not a live region: the toast announces it (D40)
-    const status = await screen.findByText("Shared with bo@x.co as viewer.");
+    const status = await screen.findByText("Shared with bo@x.co as Viewer.");
     expect(status.className).toContain("success");
     const button = screen.getByRole("button", { name: "Share" });
     expect(status.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

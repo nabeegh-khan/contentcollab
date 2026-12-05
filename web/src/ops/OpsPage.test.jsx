@@ -91,6 +91,7 @@ const snapshot = (over = {}) => ({
       { metric: "Memory", thresholdPercent: 80, valuePercent: 68.8 },
       { metric: "Disk", thresholdPercent: 80, valuePercent: null },
     ],
+    firingRules: 0,
   },
   storage: {
     claim: {
@@ -943,6 +944,25 @@ describe("OpsPage core health (D35)", () => {
     expect(within(card).getAllByRole("row")[1].textContent).toContain("Over");
     expect(card.textContent).toContain("Current values: Prometheus");
     expect(card.textContent).not.toMatch(/status (comes )?from DigitalOcean/i);
+  });
+
+  it("says how many Prometheus alert rules are firing, and where to see their names", async () => {
+    await show();
+    const card = screen.getByRole("region", { name: "Alerts" });
+    expect(within(card).getByText(/^Prometheus rules firing: 0/)).toBeTruthy();
+    expect(card.textContent).toContain("Prometheus's alerts page");
+  });
+
+  it("counts the firing rules the snapshot carries", async () => {
+    await show({ alerts: { ...snapshot().alerts, firingRules: 2 } });
+    const card = screen.getByRole("region", { name: "Alerts" });
+    expect(within(card).getByText(/^Prometheus rules firing: 2/)).toBeTruthy();
+  });
+
+  it("says the firing count is not available when Prometheus gave none", async () => {
+    await show({ alerts: { ...snapshot().alerts, firingRules: null } });
+    const card = screen.getByRole("region", { name: "Alerts" });
+    expect(within(card).getByText(/^Prometheus rules firing: not available/)).toBeTruthy();
   });
 
   it("says the alerts are not available, with the reason, when their source failed", async () => {
