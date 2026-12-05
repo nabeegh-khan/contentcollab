@@ -32,18 +32,15 @@ type BrevoRequestBody = {
 test("share email sends a Brevo request with the document link", async () => {
   const requests: Array<{ url: string; init: RequestInit }> = [];
 
-  const fetcher = (async (
-    url: string | URL | Request,
-    init?: RequestInit,
-  ) => {
+  const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
     requests.push({ url: String(url), init: init ?? {} });
-    return new Response(
-      JSON.stringify({ messageId: "message-1" }),
-      { status: 201 },
-    );
+    return new Response(JSON.stringify({ messageId: "message-1" }), { status: 201 });
   }) as typeof fetch;
 
-  await sendEmailWith(fetcher, config)(
+  await sendEmailWith(
+    fetcher,
+    config,
+  )(
     job("email-share-share-1", {
       kind: "share",
       to: "recipient@example.com",
@@ -65,17 +62,13 @@ test("share email sends a Brevo request with the document link", async () => {
   assert.equal(headers["Content-Type"], "application/json");
   assert.equal(headers.Accept, "application/json");
 
-  const body = JSON.parse(
-    String(request.init.body),
-  ) as BrevoRequestBody;
+  const body = JSON.parse(String(request.init.body)) as BrevoRequestBody;
 
   assert.deepEqual(body.sender, {
     email: "test@example.com",
     name: "ContentCollab",
   });
-  assert.deepEqual(body.to, [
-    { email: "recipient@example.com" },
-  ]);
+  assert.deepEqual(body.to, [{ email: "recipient@example.com" }]);
   assert.match(body.subject, /shared/i);
   assert.match(
     body.textContent,
@@ -86,20 +79,15 @@ test("share email sends a Brevo request with the document link", async () => {
 test("mention email sends the recipient and document link", async () => {
   let requestBody: BrevoRequestBody | undefined;
 
-  const fetcher = (async (
-    _url: string | URL | Request,
-    init?: RequestInit,
-  ) => {
-    requestBody = JSON.parse(
-      String(init?.body),
-    ) as BrevoRequestBody;
-    return new Response(
-      JSON.stringify({ messageId: "message-2" }),
-      { status: 201 },
-    );
+  const fetcher = (async (_url: string | URL | Request, init?: RequestInit) => {
+    requestBody = JSON.parse(String(init?.body)) as BrevoRequestBody;
+    return new Response(JSON.stringify({ messageId: "message-2" }), { status: 201 });
   }) as typeof fetch;
 
-  await sendEmailWith(fetcher, config)(
+  await sendEmailWith(
+    fetcher,
+    config,
+  )(
     job("email-mention-comment-1-user-1", {
       kind: "mention",
       to: "mentioned@example.com",
@@ -110,14 +98,9 @@ test("mention email sends the recipient and document link", async () => {
   );
 
   assert.ok(requestBody);
-  assert.deepEqual(requestBody.to, [
-    { email: "mentioned@example.com" },
-  ]);
+  assert.deepEqual(requestBody.to, [{ email: "mentioned@example.com" }]);
   assert.match(requestBody.subject, /mentioned/i);
-  assert.match(
-    requestBody.textContent,
-    /https:\/\/contentcollab\.app\/$/,
-  );
+  assert.match(requestBody.textContent, /https:\/\/contentcollab\.app\/$/);
 });
 
 test("an invalid email job does not call Brevo", async () => {
@@ -129,7 +112,10 @@ test("an invalid email job does not call Brevo", async () => {
   }) as typeof fetch;
 
   await assert.rejects(
-    sendEmailWith(fetcher, config)(
+    sendEmailWith(
+      fetcher,
+      config,
+    )(
       job("email-invalid", {
         kind: "share",
         to: "",
@@ -144,11 +130,13 @@ test("an invalid email job does not call Brevo", async () => {
 });
 
 test("transient Brevo failure rejects so BullMQ can retry", async () => {
-  const fetcher = (async () =>
-    new Response(null, { status: 503 })) as typeof fetch;
+  const fetcher = (async () => new Response(null, { status: 503 })) as typeof fetch;
 
   await assert.rejects(
-    sendEmailWith(fetcher, config)(
+    sendEmailWith(
+      fetcher,
+      config,
+    )(
       job("email-share-share-2", {
         kind: "share",
         to: "recipient@example.com",
@@ -209,7 +197,10 @@ test("a job is skipped when email configuration is missing", async () => {
     return new Response(null, { status: 201 });
   }) as typeof fetch;
 
-  await sendEmailFromEnv({}, fetcher)(
+  await sendEmailFromEnv(
+    {},
+    fetcher,
+  )(
     job("email-share-share-3", {
       kind: "share",
       to: "recipient@example.com",
@@ -229,13 +220,13 @@ for (const [status, retryable] of [
   [429, true],
   [500, true],
 ] as const) {
-  test(`Brevo status ${status} is ${
-    retryable ? "retryable" : "not retryable"
-  }`, async () => {
-    const fetcher = (async () =>
-      new Response(null, { status })) as typeof fetch;
+  test(`Brevo status ${status} is ${retryable ? "retryable" : "not retryable"}`, async () => {
+    const fetcher = (async () => new Response(null, { status })) as typeof fetch;
 
-    const result = sendEmailWith(fetcher, config)(
+    const result = sendEmailWith(
+      fetcher,
+      config,
+    )(
       job(`email-share-status-${status}`, {
         kind: "share",
         to: "recipient@example.com",
