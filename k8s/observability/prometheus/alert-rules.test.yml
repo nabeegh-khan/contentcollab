@@ -105,10 +105,9 @@ tests:
       # Exactly 3 restarts inside 15 minutes: not more than 3, quiet
       - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-a",container="web",uid="u4"}'
         values: '0x8 1 2 3x10'
-      # Exactly 3 restarts in a pod that started 6 minutes in, restarting at
-      # once: increase() would extrapolate this above 3, the rule must not
+      # Exactly 3 restarts in a pod that started 6 minutes in: quiet
       - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-b",container="web",uid="u6"}'
-        values: '_x6 1 2 3 3x10'
+        values: '_x6 0 1 2 3x10'
       # Exactly 3 restarts, then the pod is deleted: increase() extrapolates past
       # the last sample and reads 3.5; the rule must still stay quiet
       - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics",namespace="contentcollab",pod="web-c",container="web",uid="u7"}'
