@@ -115,7 +115,7 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 - **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)). Tested, not drilled in production.
 
-API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, database disk used on the Operations page (#202), and idempotency keys and optimistic locking on writes (D48).
+API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, and idempotency keys and optimistic locking on writes (D48).
 
 ## User Guide
 
