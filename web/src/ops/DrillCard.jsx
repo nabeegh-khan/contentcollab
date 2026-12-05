@@ -8,6 +8,22 @@ const TICK_MS = 1000;
 const MS_PER_SECOND = 1000;
 const UNAUTHORIZED = 401;
 
+// D45 D: on the CloudNativePG cluster the database drill restarts the replica, named here
+function replicaChoice(pod) {
+  if (!pod) {
+    return {
+      button: "Restart the database replica",
+      question: "Restart the database replica?",
+      text: "There is no replica ready right now, so the drill will be refused; the primary is never restarted. Try again once the replica is back.",
+    };
+  }
+  return {
+    button: `Restart the database replica (${pod})`,
+    question: `Restart the database replica ${pod}?`,
+    text: `The replica ${pod} will stop. The primary keeps serving the app, so users are not affected; CloudNativePG starts ${pod} again and it catches up from the primary. Data stays on its volume.`,
+  };
+}
+
 const CHOICES = {
   postgres: {
     button: "Restart the database pod",
@@ -37,7 +53,9 @@ const toMs = (iso) => {
   return Number.isFinite(ms) ? ms : null;
 };
 
-export default function DrillCard({ token, nextAllowedAt, onStarted, children }) {
+export default function DrillCard({ token, nextAllowedAt, onStarted, database, children }) {
+  const choices =
+    database?.kind === "replica" ? { ...CHOICES, postgres: replicaChoice(database.pod) } : CHOICES;
   const [asking, setAsking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -151,7 +169,7 @@ export default function DrillCard({ token, nextAllowedAt, onStarted, children })
   return (
     <div className="ops-actionbar" role="group" aria-label="Operations actions">
       <div className="ops-actionrow">
-        {Object.entries(CHOICES).map(([target, choice]) => (
+        {Object.entries(choices).map(([target, choice]) => (
           <button
             key={target}
             type="button"
@@ -182,8 +200,8 @@ export default function DrillCard({ token, nextAllowedAt, onStarted, children })
           aria-labelledby="ops-dialog-title"
           onKeyDown={keepTabInside}
         >
-          <h3 id="ops-dialog-title">{CHOICES[asking].question}</h3>
-          <p>{CHOICES[asking].text}</p>
+          <h3 id="ops-dialog-title">{choices[asking].question}</h3>
+          <p>{choices[asking].text}</p>
           <button type="button" ref={cancelButton} onClick={close}>
             Cancel
           </button>

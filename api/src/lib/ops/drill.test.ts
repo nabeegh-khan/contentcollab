@@ -143,7 +143,7 @@ const instance = (name: string, role: string, ready = true) => ({
   },
 });
 
-// #207: before the cut-over the database is the StatefulSet's postgres-0; after it, the current CloudNativePG primary
+// #207, D45 D: before the cut-over the database is the StatefulSet's postgres-0; after it, the ready CloudNativePG replica
 describe("runDrill postgres", () => {
   it("evicts postgres-0 while there is no CloudNativePG cluster", async () => {
     const { deps, evictions, audit } = world();
@@ -153,7 +153,8 @@ describe("runDrill postgres", () => {
     expect(audit[0]).toMatchObject({ target: "postgres", pod: "postgres-0" });
   });
 
-  it("evicts the current primary, not the replica and not postgres-0, once the cluster exists", async () => {
+  // D45 D: the drill restarts the replica, never the primary (its PodDisruptionBudget allows no eviction)
+  it("evicts the ready replica, not the primary and not postgres-0, once the cluster exists", async () => {
     const { deps, evictions, audit } = world({
       listPods: async () => ({
         items: [
@@ -166,30 +167,40 @@ describe("runDrill postgres", () => {
     });
     const out = await runDrill(deps, "postgres", ACTOR);
     expect(evictions).toHaveLength(1);
-    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-2/eviction`);
-    expect(out.pod).toBe("pg-2");
-    expect(audit[0]).toMatchObject({ target: "postgres", pod: "pg-2" });
+    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-1/eviction`);
+    expect(out.pod).toBe("pg-1");
+    expect(audit[0]).toMatchObject({ target: "postgres", pod: "pg-1" });
   });
 
-  it("follows the primary after a failover", async () => {
+  it("follows the replica after a failover", async () => {
     const { deps, evictions } = world({
       listPods: async () => ({ items: [instance("pg-1", "primary"), instance("pg-2", "replica")] }),
     });
     await runDrill(deps, "postgres", ACTOR);
-    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-1/eviction`);
+    expect(evictions[0]?.path).toBe(`${NS}/pods/pg-2/eviction`);
   });
 
-  it("refuses with 409, gives the lock back and evicts nothing while the cluster has no ready primary", async () => {
-    const { deps, calls, evictions } = world({
-      listPods: async () => ({
-        items: [instance("pg-1", "unhealthy"), instance("pg-2", "replica")],
-      }),
-    });
+  const refusedWith = async (items: unknown[]) => {
+    const { deps, calls, evictions } = world({ listPods: async () => ({ items }) });
     const error = await runDrill(deps, "postgres", ACTOR).catch((e) => e);
     expect(error).toBeInstanceOf(HttpError);
     expect(error.status).toBe(409);
     expect(evictions).toHaveLength(0);
     expect(calls).toEqual(["lock", "unlock"]);
+    return error as HttpError;
+  };
+
+  it("refuses with 409 and evicts nothing while there is no ready replica", async () => {
+    const error = await refusedWith([instance("pg-1", "primary")]);
+    expect(error.message).toContain("no ready replica");
+  });
+
+  it("refuses with 409 while the cluster has no ready primary, so a failover keeps its replica", async () => {
+    await refusedWith([instance("pg-1", "unhealthy"), instance("pg-2", "replica")]);
+  });
+
+  it("does not take a replica that is not ready", async () => {
+    await refusedWith([instance("pg-1", "primary"), instance("pg-2", "replica", false)]);
   });
 
   it("answers 502 and gives the lock back when the pods cannot be read", async () => {
