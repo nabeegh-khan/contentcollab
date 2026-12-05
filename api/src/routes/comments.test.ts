@@ -806,8 +806,7 @@ describe("edited mark and missing comments (D51, 5 Dec)", () => {
     const sent: Array<{ event: string; payload: { editedAt: Date | null } }> = [];
     const fake = {
       to: () => ({
-        emit: (event: string, payload: { editedAt: string | null }) =>
-          sent.push({ event, payload }),
+        emit: (event: string, payload: { editedAt: Date | null }) => sent.push({ event, payload }),
       }),
     } as unknown as Server;
     const previous = realtimeServer();
