@@ -123,16 +123,16 @@ API only, no page yet: title search and tag filter (#116); tags and a JSON or CS
 
 2. **Open a document.** After sign-in the Documents page lists the documents you can read, with your role and the time of the last change, and an Open link to the latest version. The same page uploads a new document: drop files on the zone or choose them, with an optional title (used when one file is uploaded; several files use their file names). Allowed: PDF, PNG, JPEG, Word, Excel, PowerPoint, text and Markdown, up to 50 MiB.
 
-   ![Documents page signed in as Admin: a drop zone, a Title field, the Upload button, the result of two uploaded files and a list of documents with role, update time, Open and Share](docs/img/screens/documents-page.png)
+   ![Documents page signed in as Admin: a drop zone, a Title field, the Upload button, a list of documents with role, update time, Open and Share, and the Share a document form](docs/img/screens/documents-page.png)
 
 3. **Upload a new version.** Open a document, choose a file under "New version (a file)" and press "Upload as a new version". The list shows the new version with a download link; a file identical to the latest version is refused (409).
 4. **Comment and mention.** Type a comment with `@Name`; everyone viewing the version sees it with no refresh, and the person mentioned gets a notice. Enter posts; Reply, Resolve, Edit and Delete sit under each comment.
 
-   ![Document page signed in as Presenter: the versions panel with a New version upload form above a live comment thread containing a comment that mentions @Presenter, a reply and a third comment](docs/img/screens/live-comment.png)
+   ![Document page signed in as Admin: the versions panel with Compare versions and a New version upload form above the live comment thread, each comment with Reply, Resolve, Edit and Delete](docs/img/screens/live-comment.png)
 
 5. **Share.** On the Documents page, the Share button on a document you own fills the "Share a document" form below the list with that document. Enter the other person's email, choose Viewer, Commenter or Editor, and press Share. The document then appears in that person's list, and the API refuses any action the role does not allow (403). By link: under an open document, "Share by link" takes a role (Viewer or Commenter) and an expiry; Create link shows the address and Copy copies it. Whoever opens it signs in and lands on the document; Revoke ends access for everyone who used it.
 
-   ![The Share a document form on the live site with the document id, the email of the user and the role list open on viewer, commenter and editor](docs/img/share-display.png)
+   ![The Share a document form naming the document, with the email of the user and the role list open on Viewer, Commenter and Editor](docs/img/share-display.png)
 
 6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and Recent events shows the drill. "Restart the database pod" now answers that the disruption budget allows no stop right now, and nothing is stopped (D43). The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
 7. **Compare two versions** of a text or Markdown document. In the versions panel, under "Compare versions", choose a "From version" and a "To version" and press Compare. Each changed line is marked Added or Removed, under a count of each. A file over 2 MiB, or a type other than text or Markdown, shows the two versions by name instead of a diff.
