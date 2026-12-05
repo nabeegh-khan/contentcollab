@@ -45,3 +45,11 @@ export async function enqueueEmail(data: EmailJobData): Promise<void> {
     removeOnFail: { age: 7 * 24 * 60 * 60, count: 1000 },
   });
 }
+
+// Closes the queue's Redis connection. Tests call it (jest.teardown.ts) so Jest
+// can exit; a later enqueueEmail opens a new queue.
+export async function closeEmailQueue(): Promise<void> {
+  const open = queue;
+  queue = undefined;
+  await open?.close();
+}
