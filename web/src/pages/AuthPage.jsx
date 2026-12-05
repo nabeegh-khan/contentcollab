@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { login, register } from "../api/auth.js";
 import { ApiError } from "../api/client.js";
+import PasswordField from "./PasswordField.jsx";
 
 function errorLines(error) {
   if (!(error instanceof ApiError)) return ["Could not reach the server."];
@@ -29,6 +30,7 @@ export default function AuthPage({ onSignedIn }) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordShown, setPasswordShown] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -36,6 +38,8 @@ export default function AuthPage({ onSignedIn }) {
 
   async function submit(event) {
     event.preventDefault();
+    // Hidden again in the same event as the submit, so the browser never keeps a shown password as plain text (D49)
+    setPasswordShown(false);
     setBusy(true);
     setErrors([]);
     try {
@@ -63,13 +67,12 @@ export default function AuthPage({ onSignedIn }) {
           onChange={setEmail}
           autoComplete="username"
         />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
+        <PasswordField
           value={password}
           onChange={setPassword}
           autoComplete={registering ? "new-password" : "current-password"}
+          shown={passwordShown}
+          onToggle={() => setPasswordShown((shown) => !shown)}
         />
         {registering && (
           <Field
