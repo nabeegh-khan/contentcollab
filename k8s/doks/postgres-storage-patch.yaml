@@ -3,6 +3,10 @@ kind: StatefulSet
 metadata:
   name: postgres
 spec:
+  # No pod since the cut-over to the CloudNativePG cluster pg (D45 C): nothing reads postgres-0.
+  # The StatefulSet, the claim data-postgres-0 and its volume are kept for rollback. To bring it
+  # back: kubectl -n contentcollab scale statefulset postgres --replicas=1, and set this to 1.
+  replicas: 0
   volumeClaimTemplates:
     - metadata:
         name: data
