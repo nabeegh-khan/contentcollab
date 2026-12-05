@@ -32,9 +32,37 @@ const readyOf = (data, component) => {
   return found ? `${found.ready}/${found.desired}` : NOT_AVAILABLE;
 };
 
+const databaseOf = (data) => (data.workloads ?? []).find((w) => w.component === "postgres");
+
+// D45 B: the CloudNativePG cluster, with each instance's role and node from the pod list
+const instanceText = (c) =>
+  c.role === "primary" || c.role === "replica"
+    ? `${c.role} ${c.pod} on ${c.node ?? "node not available"}`
+    : `${c.pod} on ${c.node ?? "node not available"} (${c.role})`;
+
+function clusterMeaning(data, workload, size) {
+  const head =
+    workload.desired === 1
+      ? `1 instance, on its own disk (${size})`
+      : `${workload.desired} instances, each on its own disk (${size})`;
+  if (!data.containers) return `${head}: pods not available`;
+  const listed = data.containers.filter((c) => c.component === "postgres" && c.role);
+  if (listed.length === 0) return `${head}: no instance pod listed`;
+  const missing = workload.desired - listed.length;
+  const tail = missing > 0 ? `; ${missing} not listed` : "";
+  return `${head}: ${listed.map(instanceText).join(", ")}${tail}`;
+}
+
 function databaseMeaning(data) {
-  const size = data.storage?.claim?.capacity;
-  return `Keeps its own disk (${size ?? "size not available"}); a restarted pod gets the same disk back`;
+  const size = data.storage?.claim?.capacity ?? "size not available";
+  const workload = databaseOf(data);
+  if (workload?.cluster) return clusterMeaning(data, workload, size);
+  return `Keeps its own disk (${size}); a restarted pod gets the same disk back`;
+}
+
+function databaseKind(data) {
+  const cluster = databaseOf(data)?.cluster;
+  return cluster ? `CloudNativePG cluster ${cluster}` : "StatefulSet";
 }
 
 function apiMeaning(data) {
@@ -64,7 +92,7 @@ function backupRow(data, nowMs) {
 export function workloadRows(data, nowMs) {
   const row = (part, kind, meaning) => ({ part, kind, ready: readyOf(data, part), meaning });
   return [
-    row("postgres", "StatefulSet", databaseMeaning(data)),
+    row("postgres", databaseKind(data), databaseMeaning(data)),
     row("api", "Deployment, autoscaled", apiMeaning(data)),
     row("web", "Deployment", "Serves the pages people see; holds no data"),
     row("worker", "Deployment", "Does the slow jobs in the background, such as comparing versions"),
