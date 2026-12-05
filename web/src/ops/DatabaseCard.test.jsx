@@ -208,6 +208,24 @@ describe("DatabaseCard", () => {
     expect(region().getByText(/^Replica: pg-2 on node not available, streaming/)).toBeTruthy();
   });
 
+  it("says replication is not available when the API could not read it", () => {
+    render(<DatabaseCard data={snapshot(card({ standbys: null }), { containers: instances })} />);
+    expect(
+      region().getByText("Replica: pg-2 on node default-3aodxs, replication not available"),
+    ).toBeTruthy();
+  });
+
+  it("keeps the same line element when only the lag changes between polls", () => {
+    const at = (lagBytes) =>
+      snapshot(card({ standbys: [streaming({ lagBytes })] }), { containers: instances });
+    const { rerender } = render(<DatabaseCard data={at(0)} />);
+    const before = region().getByText(/^Replica: pg-2/);
+    rerender(<DatabaseCard data={at(2048)} />);
+    const after = region().getByText(/^Replica: pg-2/);
+    expect(after.textContent).toContain("2.0 KB behind");
+    expect(after).toBe(before);
+  });
+
   it("adds no instance lines for a database that is not a CloudNativePG cluster", () => {
     const old = [{ component: "postgres", pod: "postgres-0", role: null, node: "n1" }];
     render(<DatabaseCard data={snapshot(card({ standbys: [] }), { containers: old })} />);

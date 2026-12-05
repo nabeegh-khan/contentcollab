@@ -37,8 +37,9 @@ function streamingText(standby) {
 
 const where = (row) => `${row.pod} on node ${row.node ?? NOT_AVAILABLE}`;
 
-function replicaLine(name, row, standby) {
+function replicaLine(name, row, standby, readable) {
   const place = `Replica: ${name} on node ${row?.node ?? NOT_AVAILABLE}`;
+  if (!readable) return `${place}, replication ${NOT_AVAILABLE}`;
   return standby
     ? `${place}, ${streamingText(standby)}`
     : `${place}, not streaming from the primary`;
@@ -56,12 +57,14 @@ function primaryLine(containers, instances) {
 /**
  * One line for the primary and one per replica, each with a stable key; none for a database that is not a
  * CloudNativePG cluster. `containers` is the snapshot's pod rows (null when they could not be read);
- * `standbys` the card's list from pg_stat_replication.
+ * `standbys` the card's list from pg_stat_replication, null when the API could not read it.
  */
 export function instanceLines(containers, standbys = []) {
   const instances = (containers ?? []).filter((c) => c.component === "postgres" && c.role);
-  if (instances.length === 0 && standbys.length === 0) return [];
-  const byName = new Map(standbys.map((s) => [s.name, s]));
+  const readable = Array.isArray(standbys);
+  const known = readable ? standbys : [];
+  if (instances.length === 0 && known.length === 0) return [];
+  const byName = new Map(known.map((s) => [s.name, s]));
   const replicaPods = instances.filter((c) => c.role === "replica").map((c) => c.pod);
   const names = [...new Set([...replicaPods, ...byName.keys()])].sort();
   const rowOf = (name) => instances.find((c) => c.pod === name);
@@ -69,7 +72,7 @@ export function instanceLines(containers, standbys = []) {
     { key: "primary", text: primaryLine(containers, instances) },
     ...names.map((name) => ({
       key: `replica-${name}`,
-      text: replicaLine(name, rowOf(name), byName.get(name)),
+      text: replicaLine(name, rowOf(name), byName.get(name), readable),
     })),
   ];
 }

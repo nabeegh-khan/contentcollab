@@ -34,8 +34,11 @@ export interface DatabaseCard {
   rollbacksPerMinute: number | null;
   sizeBytes: number;
   longestQuerySeconds: number | null;
-  /** The replicas streaming from this primary, by name; empty when none is connected (D45 A). */
-  standbys: Standby[];
+  /**
+   * The replicas streaming from this primary, by name; empty when none is connected, null when they could not
+   * be read (D45 A). The other numbers do not depend on it.
+   */
+  standbys: Standby[] | null;
 }
 
 interface Sample {
@@ -102,7 +105,7 @@ export function databaseFrom(
   reading: DatabaseReading,
   previous: Sample | null,
   nowMs: number,
-  standbys: Standby[] = [],
+  standbys: Standby[] | null = [],
 ): DatabaseCard {
   // A reset sets every counter back at once, so a drop in either one makes both differences meaningless
   const reset =
@@ -142,23 +145,51 @@ export async function inStatsTransaction(
   client: Pick<StatsClient, "query">,
   statement: string,
 ): Promise<unknown[]> {
-  const [rows = []] = await statsReads(client, [statement]);
-  return rows;
+  const [rows] = await statsReads(client, [statement]);
+  return rows ?? [];
 }
 
-/** Runs the statements in order in one such transaction, and returns each one's rows. */
+const OPTIONAL = "SAVEPOINT replication";
+const OPTIONAL_DONE = "RELEASE SAVEPOINT replication";
+const OPTIONAL_UNDO = "ROLLBACK TO SAVEPOINT replication";
+
+// A statement whose failure must not abort the transaction: it runs under a savepoint and gives null
+async function optionalRead(
+  client: Pick<StatsClient, "query">,
+  statement: string,
+): Promise<unknown[] | null> {
+  await client.query(OPTIONAL);
+  try {
+    const { rows } = await client.query(statement);
+    await client.query(OPTIONAL_DONE);
+    return rows;
+  } catch {
+    // If even this fails, the outer catch rolls the whole transaction back
+    await client.query(OPTIONAL_UNDO);
+    return null;
+  }
+}
+
+/**
+ * Runs the statements in order in one such transaction and returns each one's rows; then each `optional`
+ * statement under a savepoint, whose rows are null when it failed.
+ */
 export async function statsReads(
   client: Pick<StatsClient, "query">,
   statements: string[],
-): Promise<unknown[][]> {
+  optional: string[] = [],
+): Promise<(unknown[] | null)[]> {
   try {
     // Inside the try: a dead connection fails here already, and must not go back to the pool
     await client.query(BEGIN);
     await client.query(AS_STATS_ROLE);
     await client.query(TIMEOUT);
-    const results: unknown[][] = [];
+    const results: (unknown[] | null)[] = [];
     for (const statement of statements) {
       results.push((await client.query(statement)).rows);
+    }
+    for (const statement of optional) {
+      results.push(await optionalRead(client, statement));
     }
     await client.query("COMMIT");
     return results;
@@ -180,6 +211,16 @@ export class BrokenClient extends Error {
   }
 }
 
+// The replication lines are extra: a row that is not the expected shape makes them "not available", not the card
+function standbysOrNull(rows: unknown[] | null): Standby[] | null {
+  if (rows === null) return null;
+  try {
+    return standbysFrom(rows);
+  } catch {
+    return null;
+  }
+}
+
 /** The card's source: one read at a time, the rates from this replica's previous reading. */
 export function databaseSource(pool: StatsPool, now: () => number): () => Promise<DatabaseCard> {
   let previous: Sample | null = null;
@@ -191,13 +232,10 @@ export function databaseSource(pool: StatsPool, now: () => number): () => Promis
       const client = await pool.connect();
       let broken: Error | undefined;
       try {
-        const [rows = [], standbyRows = []] = await statsReads(client, [
-          DATABASE_SQL,
-          REPLICATION_SQL,
-        ]);
-        const reading = readingFrom(rows[0]);
+        const [rows, standbyRows] = await statsReads(client, [DATABASE_SQL], [REPLICATION_SQL]);
+        const reading = readingFrom(rows?.[0]);
         const atMs = now();
-        const card = databaseFrom(reading, previous, atMs, standbysFrom(standbyRows));
+        const card = databaseFrom(reading, previous, atMs, standbysOrNull(standbyRows ?? null));
         previous = { atMs, commits: reading.commits, rollbacks: reading.rollbacks };
         return card;
       } catch (error) {

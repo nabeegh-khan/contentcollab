@@ -2,7 +2,8 @@
 // from pg_stat_replication in the card's read-only pg_read_all_stats transaction. The app connects through
 // pg-rw, so the session is on the primary; pg_current_wal_lsn() errors on a server in recovery, so it is only
 // called on a primary. A base backup (a replica being cloned) is not a standby yet and is left out. No query
-// text is selected. A value that cannot be read becomes "unknown" or null, never a failed card.
+// text is selected. A column the session may not read becomes "unknown" or null; a row of the wrong shape is
+// refused here, and the card's source then shows replication as not available (database.ts).
 
 export interface Standby {
   /** The standby's application_name: CloudNativePG sets it to the instance's pod name (pg-2). */

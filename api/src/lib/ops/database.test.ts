@@ -145,10 +145,34 @@ describe("databaseSource", () => {
       "SET LOCAL ROLE pg_read_all_stats",
       "SET LOCAL statement_timeout = '800ms'",
       DATABASE_SQL,
+      "SAVEPOINT replication",
       REPLICATION_SQL,
+      "RELEASE SAVEPOINT replication",
       "COMMIT",
     ]);
     expect(released).toEqual([undefined]);
+  });
+
+  // The replication lines are extra: their failure must not take the counters down with them
+  it("keeps the card when the replication read fails, and says replication is not available", async () => {
+    const { pool, statements, released } = fakePool(/pg_stat_replication/);
+    const card = await databaseSource(pool, () => 0)();
+    expect(card.standbys).toBeNull();
+    expect(statements).toContain("ROLLBACK TO SAVEPOINT replication");
+    expect(statements.at(-1)).toBe("COMMIT");
+    expect(released).toEqual([undefined]);
+  });
+
+  it("keeps the card when a replication row is not the expected shape", async () => {
+    const { pool } = fakePool(undefined, [row()], [{ application_name: 7 }]);
+    const card = await databaseSource(pool, () => 0)();
+    expect(card.standbys).toBeNull();
+    expect(card.connections.total).toBeGreaterThanOrEqual(0);
+  });
+
+  it("still fails the card when the statistics read itself fails", async () => {
+    const { pool } = fakePool(/pg_stat_activity/);
+    await expect(databaseSource(pool, () => 0)()).rejects.toThrow("boom");
   });
 
   // D45 A: the standbys streaming from the primary, read in the same transaction
