@@ -276,7 +276,7 @@ describe("Approve", () => {
     },
   );
 
-  it.each(["viewer", undefined])("is not shown for role %s", async (role) => {
+  it.each(["viewer", null])("is not shown for role %s (null: not read yet)", async (role) => {
     mount({ comments: [] }, role);
     await screen.findByText("No comments yet.");
 

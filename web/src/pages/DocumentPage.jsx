@@ -10,6 +10,7 @@ import VersionViewer from "../versions/VersionViewer.jsx";
 export default function DocumentPage({ token, user, documentId, versionId, connect }) {
   const [versionsRefreshKey, setVersionsRefreshKey] = useState(0);
   const [title, setTitle] = useState(null);
+  const [role, setRole] = useState(null); // the caller's role, for the comments' Approve (D51)
 
   const handleVersionCreated = useCallback(() => {
     setVersionsRefreshKey((key) => key + 1);
@@ -18,9 +19,12 @@ export default function DocumentPage({ token, user, documentId, versionId, conne
   useEffect(() => {
     let alive = true;
     setTitle(null);
+    setRole(null);
     getDocument(token, documentId)
       .then((doc) => {
-        if (alive && typeof doc?.title === "string" && doc.title.trim()) setTitle(doc.title);
+        if (!alive) return;
+        if (typeof doc?.title === "string" && doc.title.trim()) setTitle(doc.title);
+        if (typeof doc?.role === "string") setRole(doc.role);
       })
       .catch(() => {});
     return () => {
@@ -47,6 +51,7 @@ export default function DocumentPage({ token, user, documentId, versionId, conne
       <CommentsPanel
         token={token}
         user={user}
+        role={role}
         documentId={documentId}
         versionId={versionId}
         connect={connect}
