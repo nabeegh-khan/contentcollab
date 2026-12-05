@@ -163,9 +163,10 @@ describe("comment box keys", () => {
     const box = screen.getByLabelText("Comment");
 
     fireEvent.change(box, { target: { value: "once" } });
-    pressEnter(box, { repeat: true });
+    const notPrevented = fireEvent.keyDown(box, { key: "Enter", keyCode: 13, repeat: true });
 
     expect(calls(fetchMock, "POST")).toHaveLength(0);
+    expect(notPrevented).toBe(false); // the repeat must not type a new line either
   });
 
   it("shows the key hint under the comment box and the reply box", async () => {
