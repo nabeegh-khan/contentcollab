@@ -1,5 +1,7 @@
 # ContentCollab
 
+Video demo: TODO-VIDEO-LINK | Live site: https://contentcollab.app
+
 ![Two people review the same document: a comment typed in one window appears in the other](docs/img/demo.gif)
 
 ## ContentCollab in 60 seconds
@@ -264,7 +266,7 @@ Finally, tools have to fit the cluster they run on. The Datadog agent did not fi
 
 ## Video Demo
 
-`[TODO: Nabeegh, the 2 to 5 minute video URL, recorded on the deployed site on Sat 5 Dec]`
+TODO-VIDEO-LINK
 
 ## Repository layout
 
