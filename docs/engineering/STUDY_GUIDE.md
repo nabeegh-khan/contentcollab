@@ -42,7 +42,7 @@ Follow four actions. All of them enter through the same front door.
 
 ## 3. Every component
 
-For each: what it is, why we chose it, what it costs, how it fails and recovers. Prices are what our own cost plan recorded (`docs/COST_PLAN.md`, section 9). They are plan figures from 11 November and not a current invoice, so say "about" and "per our plan".
+For each: what it is, why we chose it, what it costs, how it fails and recovers. Prices are what our own cost plan recorded (`docs/engineering/COST_PLAN.md`, section 9). They are plan figures from 11 November and not a current invoice, so say "about" and "per our plan".
 
 ### The cluster (DigitalOcean Kubernetes)
 
@@ -182,9 +182,9 @@ Each has a direct answer first, then the evidence.
 
 **Monitoring and observability.** Prometheus, Grafana and our own operations page show request rate, errors, p95 latency, pod and autoscaler state, and per-pod CPU and memory. Evidence: `docs/evidence/2026-11-22-cluster-check.txt`, D19, D31. Trade-off: Prometheus history is lost on restart, there is no Alertmanager, and the Grafana link depends on the manual rollout step.
 
-**Advanced features.** Four are built: security (hashed passwords, signed tokens, roles, HTTPS, secrets), CI/CD, real-time with Redis, and autoscaling with high availability. Evidence: D5, `docs/ROADMAP_2026-11-22.md`. They fit together: CI/CD ships the pods that the autoscaler scales, and Redis is what lets scaled pods share live events. Email on share and mention was a stretch goal and is not started.
+**Advanced features.** Four are built: security (hashed passwords, signed tokens, roles, HTTPS, secrets), CI/CD, real-time with Redis, and autoscaling with high availability. Evidence: D5, `docs/proposal/ROADMAP_2026-11-22.md`. They fit together: CI/CD ships the pods that the autoscaler scales, and Redis is what lets scaled pods share live events. Email on share and mention was a stretch goal and is not started.
 
-**Completion plan.** Open items and owners are in `docs/ROADMAP_2026-11-22.md`. The final deliverable is due Saturday 5 December, 11:59 pm.
+**Completion plan.** Open items and owners are in `docs/proposal/ROADMAP_2026-11-22.md`. The final deliverable is due Saturday 5 December, 11:59 pm.
 
 ---
 
@@ -220,7 +220,7 @@ Known limits, in plain words:
 - The architecture picture `docs/img/architecture.svg` was redrawn on 23 November from `main` (a one-slide version is `docs/img/architecture-slide.svg`).
 - Alerts exist at DigitalOcean but firing and e-mail delivery were not tested.
 
-The plan, by date (from `docs/ROADMAP_2026-11-22.md`):
+The plan, by date (from `docs/proposal/ROADMAP_2026-11-22.md`):
 
 - Tue 24 November: check the operations page and restart drill on the cluster, and submit the slides.
 - Wed 2 December, 1:15 pm: the presentation. The Q&A is about two minutes.

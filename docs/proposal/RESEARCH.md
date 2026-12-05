@@ -67,7 +67,7 @@ What it means: at these rates the cluster costs about US$3.70 a day with tax, an
 
 ## Cluster cost: why HA is on, what a rebuild changes, what the node pool can do (checked 11 November 2026)
 
-Question: how do we cut the bill without losing the demo, and what does each option really save? The plan built on it is [COST_PLAN.md](COST_PLAN.md). Read-only on the running cluster and the account; nothing was changed.
+Question: how do we cut the bill without losing the demo, and what does each option really save? The plan built on it is [COST_PLAN.md](../engineering/COST_PLAN.md). Read-only on the running cluster and the account; nothing was changed.
 
 | Finding | Source |
 |---|---|

@@ -1,4 +1,4 @@
-# Cluster audit against docs/PRACTICES.md
+# Cluster audit against docs/engineering/PRACTICES.md
 
 Read on 11 November 2026 from what `kubectl kustomize k8s/minikube` and `kubectl kustomize k8s/doks` render on `main` (7d3e60b), the scripts in `scripts/`, and `.gitignore`. Where a row says "fixed in PR #97", the fix and the check script exist only on that branch until it merges; on `main` today INF-10 and the Redis part of SEC-6 are still gaps. Nothing here was run on a live cluster: "met" means the rendered manifest or script says so, not that a pod was observed. Status: **met**, **gap** (fixed or open, see the last column) or **n/a** (with the reason).
 

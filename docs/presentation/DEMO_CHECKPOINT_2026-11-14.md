@@ -16,7 +16,7 @@ Written Friday 13 November, evening, from `main` (cf483ef: #83, #99 and #88 merg
 | The app on DOKS behind the Gateway with TLS; API, worker, Redis, PostgreSQL on a volume | `curl.exe -s https://contentcollab.app/health` (expect `{"status":"ok","postgres":"ok","redis":"ok"}`); `kubectl -n contentcollab get pods,pvc,hpa` | ARCHITECTURE D13 (nyc3 rebuild) |
 | Deploy on merge: checks, build, image pinned to the commit, rollout, smoke check, undo on failure | [Run 43518794078](https://github.com/nabeegh-khan/contentcollab/actions/runs/43518794078) (merge of #83, 13 Nov): both rollouts, then `smoke ok` | `docs/evidence/ci-cd.md` (the rollback logic run against stand-ins; not exercised on the cluster) |
 | CI runs the migrations up, down and up before the tests (#99) | The `test` job's "Migrations up, down, up" step on any API pull request | Run 43520737569: `main` plus #88, "Migrations complete!" after up, down and up, all 7 CI jobs green |
-| Autoscaling: HPA 2 to 5 on CPU, rollout under load | `kubectl -n contentcollab get hpa api`; the numbers, not a live load (it takes minutes) | `docs/DEMO_SCALING.md`, measured 11 Nov: the HPA went 2 to 5 under the rollout check's in-cluster load (21:49Z), the stepped load (50 then 150 req/s) then ran at five pods with 0 failures, and it was back to 2 at 22:00Z, five minutes after that load ended |
+| Autoscaling: HPA 2 to 5 on CPU, rollout under load | `kubectl -n contentcollab get hpa api`; the numbers, not a live load (it takes minutes) | `docs/presentation/DEMO_SCALING.md`, measured 11 Nov: the HPA went 2 to 5 under the rollout check's in-cluster load (21:49Z), the stepped load (50 then 150 req/s) then ran at five pods with 0 failures, and it was back to 2 at 22:00Z, five minutes after that load ended |
 
 ## What becomes live as each pull request merges
 
@@ -37,7 +37,7 @@ As of 13 Nov evening: #88 is merged; #118 is green and awaiting review; #85 (API
 | Version comparison (#23) | #123: line and page diff in the worker, `version-diff` job, compare route behind a flag (501 until versions are stored) | the fixture tests: `cd worker; npm test` (12 of 12 on the PR); CI's worker job |
 | Summaries and suggested tags (#26) | #125 (on #123): `summarize` job, stub and Claude providers behind one interface, reply checked before use | the same `npm test` (21 of 21 with #123); runs with the stub until `SUMMARY_PROVIDER=anthropic` and a key are set |
 | Status page, backend (#30) | #124: `GET /api/v1/status` (queue depth, p50/p95); #126 (on #124): ready replicas through a Role that can only read `deployments/api` | the status tests in api/ (9 of 9); live once merged: `curl.exe -s https://contentcollab.app/api/v1/status` |
-| Restart test (#68) | #120: `scripts/restart-test.sh`, checks the API reconnects without a restart | `node --test scripts/restart-test.test.mjs` (16 of 16); the live run's record in `docs/DEMO_PERSISTENCE.md` once run |
+| Restart test (#68) | #120: `scripts/restart-test.sh`, checks the API reconnects without a restart | `node --test scripts/restart-test.test.mjs` (16 of 16); the live run's record in `docs/presentation/DEMO_PERSISTENCE.md` once run |
 | Volume kept on claim delete (#104) | #122: `scripts/pv-retain.sh` | its tests (6 of 6); live: the PV's reclaim policy before and after |
 | Service by port name (#107) | #121 | `kubectl -n contentcollab get endpointslice -l kubernetes.io/service-name=api` after it deploys |
 
@@ -49,4 +49,4 @@ As of 13 Nov evening: #88 is merged; #118 is green and awaiting review; #85 (API
 4. (1 min) Scaling numbers from `DEMO_SCALING.md`, `get hpa api` live.
 5. (1 min) Whatever API route is merged by then (auth first); otherwise the open pull requests, their review state, and the dates the team sets at this call.
 
-Not shown: the restart test on DOKS (#68) unless it was run before the call (its record goes in `docs/DEMO_PERSISTENCE.md`); Prometheus and Grafana (#112, not installed); live load (too long for the slot).
+Not shown: the restart test on DOKS (#68) unless it was run before the call (its record goes in `docs/presentation/DEMO_PERSISTENCE.md`); Prometheus and Grafana (#112, not installed); live load (too long for the slot).

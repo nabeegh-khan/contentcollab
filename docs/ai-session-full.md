@@ -29,7 +29,7 @@ ingress-nginx was retired in March 2026 with no further releases or security fix
 
 ### What Your Team Did With It
 
-- Useful: the retirement was not known to any of us and it removed the ingress we had planned. The retirement date and the recommended replacement match the Kubernetes blog post linked in `docs/RESEARCH.md`, and the cost matches the DigitalOcean pricing page, checked before the cost split was proposed.
+- Useful: the retirement was not known to any of us and it removed the ingress we had planned. The retirement date and the recommended replacement match the Kubernetes blog post linked in `docs/proposal/RESEARCH.md`, and the cost matches the DigitalOcean pricing page, checked before the cost split was proposed.
 - Decision: keeping ingress-nginx was ruled out because unpatched software is not defensible in a Q&A; the two remaining options went into `RESEARCH.md` and two decision issues, and the 24 October meeting chose the Gateway API (#16).
 
 ## Socket.IO across API replicas (#17), 21 to 31 October 2026
@@ -211,7 +211,7 @@ Install the upstream metrics-server chart at a pinned version, with the same two
 
 ### Prompt
 
-Rename `docs/PROPOSAL.md` to `docs/ECE1779_Team22_Project_Proposal.md`, the exact file every member submits on Quercus, without changing a byte of its content. Update every link in the repository, confirm the strict word count is still 1,999 and the sha256 still begins `d35d288f`, and push one commit to main under the docs rule.
+Rename `docs/PROPOSAL.md` to `docs/proposal/ECE1779_Team22_Project_Proposal.md`, the exact file every member submits on Quercus, without changing a byte of its content. Update every link in the repository, confirm the strict word count is still 1,999 and the sha256 still begins `d35d288f`, and push one commit to main under the docs rule.
 
 ### AI Response
 
@@ -410,7 +410,7 @@ The autoscaler, the disruption budget, `maxUnavailable: 0` and the readiness pro
 
 ### Prompt
 
-`docs/PRACTICES.md` API-4 still described offset pagination with a `total`, while `docs/API.md` defines cursor pagination, and a review on #93 had promised to bring the row into line. Lecture 9 had just been posted. We asked for the row to match API.md with an honest source, for one row per lecture 9 practice with page citations, and for a list of what the manifests and code now miss, with no code changes.
+`docs/engineering/PRACTICES.md` API-4 still described offset pagination with a `total`, while `docs/API.md` defines cursor pagination, and a review on #93 had promised to bring the row into line. Lecture 9 had just been posted. We asked for the row to match API.md with an honest source, for one row per lecture 9 practice with page citations, and for a list of what the manifests and code now miss, with no code changes.
 
 ### AI Response
 
@@ -969,7 +969,7 @@ Found that Prometheus scrapes no database series, proposed reading the statistic
 
 - Kept the card to "now" numbers and left history to a future exporter, as D41 says.
 - Dropped the claim "Nothing was changed" from the database message, because a commit can land just before the connection breaks.
-- Kept live outage drills for after the demo, and marked each row of `docs/FAILURE_MODES.md` as drilled or read from code.
+- Kept live outage drills for after the demo, and marked each row of `docs/engineering/FAILURE_MODES.md` as drilled or read from code.
 
 
 ## 1 December 2026: a second PostgreSQL copy that takes over on failure (#201)

@@ -1,6 +1,6 @@
 # Cost plan
 
-Written Wednesday 11 November 2026. **Status, 11 November 19:31 UTC: the rebuild is done and the site answers (section 9): HA off, region nyc3, one s-2vcpu-4gb node with autoscaling to two, running on one. Sections 1 to 8 are the plan as written before it.** Evidence and sources are in [RESEARCH.md](RESEARCH.md), "Cluster cost: why HA is on, what a rebuild changes, what the node pool can do". All money is US dollars with 13% HST unless it says CAD.
+Written Wednesday 11 November 2026. **Status, 11 November 19:31 UTC: the rebuild is done and the site answers (section 9): HA off, region nyc3, one s-2vcpu-4gb node with autoscaling to two, running on one. Sections 1 to 8 are the plan as written before it.** Evidence and sources are in [RESEARCH.md](../proposal/RESEARCH.md), "Cluster cost: why HA is on, what a rebuild changes, what the node pool can do". All money is US dollars with 13% HST unless it says CAD.
 
 ## The short version
 

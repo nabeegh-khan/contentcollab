@@ -1,6 +1,6 @@
 {
   "title": "ContentCollab: requests, errors and logs",
-  "description": "Request rate, 5xx share and average latency per route from the API's /metrics, and the JSON request log. Import with Dashboards, New Dashboard, Import dashboard JSON (see docs/DEMO_OBSERVABILITY.md).",
+  "description": "Request rate, 5xx share and average latency per route from the API's /metrics, and the JSON request log. Import with Dashboards, New Dashboard, Import dashboard JSON (see docs/presentation/DEMO_OBSERVABILITY.md).",
   "layout_type": "ordered",
   "reflow_type": "auto",
   "template_variables": [],

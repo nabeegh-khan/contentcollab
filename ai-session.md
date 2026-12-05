@@ -12,8 +12,8 @@ ingress-nginx was retired in March 2026 with no further releases or security fix
 
 ### What Your Team Did With It
 
-- Useful: the retirement was not known to any of us and it removed the ingress we had planned. The retirement date and the recommended replacement match the Kubernetes blog post linked in `docs/RESEARCH.md`. Incorrect: the cost of about $46 a month was low; rechecked on 4 November against DigitalOcean's pricing pages it is about US$54 for two US$18 nodes, a load balancer and Spaces, and `docs/RESEARCH.md` carries the corrected figure.
-- Decision: keeping ingress-nginx was ruled out because unpatched software is not defensible in a Q&A; the two remaining options went into `docs/RESEARCH.md` and two decision issues, and the 24 October meeting chose the Gateway API (#16), recorded as decision 1 in `docs/meetings/2026-10-24.md`.
+- Useful: the retirement was not known to any of us and it removed the ingress we had planned. The retirement date and the recommended replacement match the Kubernetes blog post linked in `docs/proposal/RESEARCH.md`. Incorrect: the cost of about $46 a month was low; rechecked on 4 November against DigitalOcean's pricing pages it is about US$54 for two US$18 nodes, a load balancer and Spaces, and `docs/proposal/RESEARCH.md` carries the corrected figure.
+- Decision: keeping ingress-nginx was ruled out because unpatched software is not defensible in a Q&A; the two remaining options went into `docs/proposal/RESEARCH.md` and two decision issues, and the 24 October meeting chose the Gateway API (#16), recorded as decision 1 in `docs/meetings/2026-10-24.md`.
 
 ## Gateway namespace fault and its CI check (#59), 4 November 2026
 
