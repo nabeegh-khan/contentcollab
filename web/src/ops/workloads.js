@@ -95,7 +95,11 @@ export function workloadRows(data, nowMs) {
     row("postgres", databaseKind(data), databaseMeaning(data)),
     row("api", "Deployment, autoscaled", apiMeaning(data)),
     row("web", "Deployment", "Serves the pages people see; holds no data"),
-    row("worker", "Deployment", "Does the slow jobs in the background, such as comparing versions"),
+    row(
+      "worker",
+      "Deployment",
+      "Does the slow jobs in the background from the Redis queue: share and mention emails",
+    ),
     row(
       "redis",
       "Deployment",

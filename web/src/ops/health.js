@@ -97,7 +97,7 @@ function replicasLine(data) {
   );
 }
 
-function trafficLine(data) {
+export function trafficLine(data) {
   const t = data.traffic;
   if (!t) return notAvailable("traffic", "Traffic", data.errors?.traffic);
   // A missing request series is not "no requests": zero is a measured rate, null is not
@@ -142,4 +142,31 @@ function diskLine(data) {
 /** The four lines at the top of the page. */
 export function healthLines(data) {
   return [containersLine(data), replicasLine(data), trafficLine(data), diskLine(data)];
+}
+
+/**
+ * The rows of the alerts table (F1, D52). CPU and memory are the API's rows. The API's Disk row is DigitalOcean's
+ * droplet-disk policy, which only DigitalOcean measures, so it is named "Droplet disk" and carries no value. The
+ * database volume is the measured figure of the health summary (kubelet volume statistics, D47) against the same
+ * 80% line as the DatabaseDiskHigh rule in Prometheus (D48).
+ */
+export function alertRows(data) {
+  const alerts = data.alerts;
+  if (!alerts) return [];
+  const threshold = alerts.thresholdPercent;
+  const used = data.storage?.diskUsedPercent;
+  return [
+    ...(alerts.rows ?? []).filter((row) => row.metric !== "Disk"),
+    {
+      metric: "Database volume",
+      thresholdPercent: threshold,
+      valuePercent: isMissing(used) ? null : used,
+    },
+    {
+      metric: "Droplet disk",
+      thresholdPercent: threshold,
+      valuePercent: null,
+      digitalOceanOnly: true,
+    },
+  ];
 }

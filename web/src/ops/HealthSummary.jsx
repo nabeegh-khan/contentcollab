@@ -2,6 +2,9 @@
 // Every line is a title, a word (OK, Check or Not measured) with a shape, and a sentence computed from the snapshot.
 import { healthLines } from "./health.js";
 
+// The one badge style of the page (D52): OK green, Check amber, Not measured grey
+const BADGE_TONE = { ok: "healthy", check: "degraded", unknown: "unknown" };
+
 export default function HealthSummary({ data }) {
   return (
     <section className="ops-health" aria-labelledby="ops-health-summary">
@@ -10,7 +13,7 @@ export default function HealthSummary({ data }) {
         {healthLines(data).map((line) => (
           <li key={line.key} className={`ops-health-${line.state}`}>
             <strong>{line.title}</strong>
-            <span className="ops-health-word">
+            <span className={`ops-health-word ops-badge ops-badge-${BADGE_TONE[line.state]}`}>
               <span aria-hidden="true">{line.shape}</span> {line.word}
             </span>
             <span>{line.text}</span>

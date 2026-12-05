@@ -7,7 +7,7 @@ import {
   rangeLine,
   statusView,
 } from "./format.js";
-import { alertStatus, backupText } from "./health.js";
+import { alertRows, alertStatus, backupText } from "./health.js";
 import CardHeader from "./CardHeader.jsx";
 import {
   alertsStatus,
@@ -20,6 +20,8 @@ import {
 } from "./cardStatus.js";
 
 const MS_ROUND = 10;
+// The one badge style of the page (D52) for an alert row's state
+const BADGE_TONE = { ok: "healthy", check: "degraded", unknown: "unknown" };
 // Newest request lines shown on the Latest requests card (the API sends up to 20)
 const REQUESTS_SHOWN = 10;
 // Newest events shown: the list is a short strip beside Containers, not a scroll box that traps the wheel
@@ -86,7 +88,9 @@ export function ContainersCard({ data }) {
                 return (
                   <tr key={c.pod}>
                     <td className="ops-state">
-                      <span aria-hidden="true">{view.shape}</span> {view.label}
+                      <span className={`ops-badge ops-badge-${view.tone}`}>
+                        <span aria-hidden="true">{view.shape}</span> {view.label}
+                      </span>
                     </td>
                     <td>{c.component}</td>
                     <td>
@@ -214,7 +218,7 @@ export function QueueCard({ data }) {
     <Card
       id="ops-job-queue"
       title="Redis job queue (BullMQ)"
-      description="Background jobs waiting in Redis for the worker pod, such as version comparisons."
+      description="Background jobs waiting in Redis for the worker pod: share and mention emails."
       status={queueStatus(data)}
       problem={hasDepth ? null : (problemOf(data, "queue") ?? "no data")}
     >
@@ -305,32 +309,37 @@ export function AlertsCard({ data }) {
               </tr>
             </thead>
             <tbody>
-              {alerts.rows.map((row) => {
+              {alertRows(data).map((row) => {
                 const status = alertStatus(row.valuePercent, row.thresholdPercent);
                 const measured = row.valuePercent !== null && row.valuePercent !== undefined;
+                const now = row.digitalOceanOnly
+                  ? "DigitalOcean only"
+                  : measured
+                    ? `${Math.round(row.valuePercent)}%`
+                    : "not measured";
+                const word = row.digitalOceanOnly ? "Not measured here" : status.word;
                 return (
                   <tr key={row.metric}>
                     <td>{row.metric}</td>
                     <td className="num">{row.thresholdPercent}%</td>
-                    <td className="num">
-                      {measured ? `${Math.round(row.valuePercent)}%` : "not measured"}
-                    </td>
-                    <td>
-                      <span aria-hidden="true">{status.shape}</span> {status.word}
+                    <td className="num">{now}</td>
+                    <td className="ops-state">
+                      <span className={`ops-badge ops-badge-${BADGE_TONE[status.state]}`}>
+                        <span aria-hidden="true">{status.shape}</span> {word}
+                      </span>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          <p>
+          <p className="hint">
             Thresholds match our DigitalOcean alert policies; DigitalOcean sends the alert email.
           </p>
-          <p>
-            <small>
-              Current values: Prometheus, the busiest node; DigitalOcean reads the droplet, so its
-              figures differ a little. Disk is not measured by Prometheus here.
-            </small>
+          <p className="hint">
+            Current values: Prometheus, the busiest node; DigitalOcean reads the droplet, so its
+            figures differ a little. Database volume: the measured share of the summary above, the
+            line of the DatabaseDiskHigh rule; the droplet disk is measured by DigitalOcean only.
           </p>
           <p>
             Prometheus rules firing:{" "}

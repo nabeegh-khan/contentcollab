@@ -37,7 +37,11 @@ function DocumentRow({ document: doc, onShare }) {
       <span>{doc.title}</span> <small>Role: {roleLabel(doc.role)}</small>{" "}
       <small>Updated {formatClock(doc.updatedAt)}</small>{" "}
       {doc.currentVersionId ? (
-        <a href={documentHash(doc.id, doc.currentVersionId)} aria-label={`Open ${doc.title}`}>
+        <a
+          className="button-link"
+          href={documentHash(doc.id, doc.currentVersionId)}
+          aria-label={`Open ${doc.title}`}
+        >
           Open
         </a>
       ) : (
@@ -46,7 +50,7 @@ function DocumentRow({ document: doc, onShare }) {
       {doc.role === "owner" && (
         <>
           {" "}
-          <button type="button" aria-label={`Share ${doc.title}`} onClick={() => onShare(doc.id)}>
+          <button type="button" aria-label={`Share ${doc.title}`} onClick={() => onShare(doc)}>
             Share
           </button>
         </>
@@ -58,7 +62,7 @@ function DocumentRow({ document: doc, onShare }) {
 export default function DocumentsPage({ token }) {
   const [items, setItems] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
-  const [share, setShare] = useState({ id: "", count: 0 });
+  const [share, setShare] = useState({ id: "", title: "", count: 0 });
   const [loadState, setLoadState] = useState("loading");
   const [title, setTitle] = useState("");
   const [problem, setProblem] = useState(null);
@@ -182,7 +186,9 @@ export default function DocumentsPage({ token }) {
               <DocumentRow
                 key={doc.id}
                 document={doc}
-                onShare={(id) => setShare((last) => ({ id, count: last.count + 1 }))}
+                onShare={({ id, title }) =>
+                  setShare((last) => ({ id, title, count: last.count + 1 }))
+                }
               />
             ))}
           </ul>
@@ -193,7 +199,15 @@ export default function DocumentsPage({ token }) {
           </button>
         )}
       </section>
-      <ShareForm token={token} documentId={share.id} choiceCount={share.count} />
+      {/* Only an owner can share (F9): no Share card for a user who owns no document */}
+      {items.some((doc) => doc.role === "owner") && (
+        <ShareForm
+          token={token}
+          documentId={share.id}
+          documentTitle={share.title}
+          choiceCount={share.count}
+        />
+      )}
     </>
   );
 }

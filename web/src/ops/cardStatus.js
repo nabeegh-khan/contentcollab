@@ -7,10 +7,10 @@ export const BADGES = {
   unknown: { word: "No data", shape: "○" },
 };
 
-// The same lines as the health summary (health.js): over 1% errors or a p95 of 1 s needs a look
-const ERROR_PERCENT_LIMIT = 1;
-const P95_SECONDS_LIMIT = 1;
-const NODE_PERCENT_LIMIT = 90;
+import { alertRows, trafficLine } from "./health.js";
+
+// A health-summary state as a badge state
+const FROM_HEALTH = { ok: "healthy", check: "degraded", unknown: "unknown" };
 
 const isMissing = (value) => value === null || value === undefined;
 
@@ -34,7 +34,8 @@ export function workloadsStatus(data) {
 }
 
 export function databaseStatus(data) {
-  if (!data.database) return "unknown";
+  // Without the pod list the roles are unknown, which is not proof the primary is down
+  if (!data.database || !data.containers) return "unknown";
   const instances = (data.containers ?? []).filter((c) => c.role);
   const running = (role) => instances.some((c) => c.role === role && c.status === "Running");
   if (!running("primary")) return "down";
@@ -62,19 +63,17 @@ export function hpaStatus(data) {
 export function nodesStatus(data) {
   const nodes = data.nodes;
   if (!nodes || nodes.length === 0) return "unknown";
-  const busy = nodes.some(
-    (n) => n.cpuPercent >= NODE_PERCENT_LIMIT || n.memoryPercent >= NODE_PERCENT_LIMIT,
-  );
+  // The line of the alerts table, so a node shown "Over" there is not "Healthy" here
+  const limit = data.alerts?.thresholdPercent;
+  if (isMissing(limit)) return "unknown";
+  const busy = nodes.some((n) => n.cpuPercent > limit || n.memoryPercent > limit);
   return busy ? "degraded" : "healthy";
 }
 
+// The traffic line of the health summary decides, so the card and the summary never disagree
 export function trafficStatus(data) {
-  const t = data.traffic;
-  if (!t) return "unknown";
-  if (t.noTraffic) return "healthy";
-  const bad =
-    (t.errorPercent ?? 0) > ERROR_PERCENT_LIMIT || (t.p95Seconds ?? 0) >= P95_SECONDS_LIMIT;
-  return bad ? "degraded" : "healthy";
+  if (!data.traffic) return "unknown";
+  return FROM_HEALTH[trafficLine(data).state];
 }
 
 export function functionStatus(data) {
@@ -85,12 +84,12 @@ export function functionStatus(data) {
 }
 
 export function alertsStatus(data) {
-  const alerts = data.alerts;
-  if (!alerts) return "unknown";
-  const over = (alerts.rows ?? []).some(
-    (row) => !isMissing(row.valuePercent) && row.valuePercent > row.thresholdPercent,
-  );
-  return over || alerts.firingRules > 0 ? "degraded" : "healthy";
+  if (!data.alerts) return "unknown";
+  const measured = alertRows(data).filter((row) => !isMissing(row.valuePercent));
+  const firing = typeof data.alerts.firingRules === "number" ? data.alerts.firingRules : null;
+  if (measured.length === 0 && firing === null) return "unknown";
+  const over = measured.some((row) => row.valuePercent > row.thresholdPercent);
+  return over || firing > 0 ? "degraded" : "healthy";
 }
 
 export function queueStatus(data) {

@@ -107,13 +107,6 @@ main {
   margin: 3rem auto;
 }
 
-/* The document and comments cards use the whole 1200px column */
-.card.comments,
-.card.wide {
-  max-width: none;
-  margin: 0;
-}
-
 .card h1,
 .card h2,
 .card h3 {
@@ -227,8 +220,38 @@ button.primary {
   margin-bottom: 1rem;
 }
 
-form > button[type="submit"] {
+/* Primary buttons are sized to their text everywhere (F7); only sign-in keeps a full-width button */
+.card.auth form > button[type="submit"] {
   width: 100%;
+}
+
+/* A link that acts as a button (Open on the Documents list) looks like a secondary button (F5) */
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.6rem;
+  padding: 0.4rem 1.1rem;
+  border: 1px solid var(--control-edge);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text-h);
+  text-decoration: none;
+}
+
+.button-link:hover {
+  background: var(--bg);
+}
+
+.share-target {
+  margin: 0 0 1rem;
+}
+
+/* The document and comments cards use the whole 1200px column */
+.card.comments,
+.card.wide {
+  max-width: none;
+  margin: 0;
 }
 
 /* A disabled control keeps its full-contrast text; a dashed edge says it is off */
@@ -260,7 +283,11 @@ button:hover:not(:disabled) {
 
 button[type="submit"]:hover:not(:disabled),
 button.primary:hover:not(:disabled) {
-  background: #1e40af;
+  background: var(--primary-hover);
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
 }
 
 button.link {
@@ -359,9 +386,9 @@ button.link {
   color: var(--text-2);
 }
 
-/* A one-click reply (Approve) under the full-width submit button keeps a gap from it */
-form > button[type="submit"] + button {
-  margin-top: 0.5rem;
+/* A one-click reply (Approve) sits beside Add comment on the same row (F7) */
+form > button[type="submit"] + button:not(.link) {
+  margin-left: 0.5rem;
 }
 
 /* Right-aligned numbers with figures of one width, so a column of them lines up (D52) */

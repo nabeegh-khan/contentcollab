@@ -9,6 +9,7 @@
   --text: #111827;
   --text-2: #374151; /* secondary text: 9.9:1 on the page, 10.3:1 on a card */
   --primary: #1d4ed8; /* primary buttons and links; white on it 6.7:1 */
+  --primary-hover: #1e40af;
   --focus: #0b57d0;
   --danger: #a31515;
   --control-edge: #6b7280; /* the edge of a secondary button: 4.8:1 on white, over the 3:1 a control needs (D52) */
