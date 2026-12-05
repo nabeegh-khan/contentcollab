@@ -45,10 +45,23 @@ header.bar {
   background: #a31515;
 }
 
+/* The header (D50): the brand links home; the page links and the signed-in line share one gap */
+.brand {
+  color: var(--text-h);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .who {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1.5rem;
+}
+
+.who nav {
+  display: flex;
+  gap: 1.5rem;
 }
 
 main {
@@ -104,12 +117,20 @@ main {
   margin: 0 0 1.25rem;
 }
 
+/* One heading scale (D50): h1 1.8rem, h2 1.5rem, h3 1.25rem; body 1rem; small text 0.9rem */
 .card h2 {
-  font-size: 1.8rem;
+  font-size: 1.5rem;
 }
 
 .card h3 {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
+}
+
+.hint,
+small {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-2);
 }
 
 .field {
@@ -167,6 +188,11 @@ button.primary {
   background: var(--primary);
   color: #fff;
   font-weight: 600;
+}
+
+/* Room under a primary action before the next line (the upload list, the preview) */
+button.primary {
+  margin-bottom: 1rem;
 }
 
 form > button[type="submit"] {
@@ -234,19 +260,14 @@ button.link {
   color: var(--text-2);
 }
 
-.comments .live {
-  font-size: 0.9em;
-  color: var(--text-2);
-}
-
 .comment-body {
-  font-size: 1.1rem;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
 .comment-meta {
   margin: 0.75rem 0 0.125rem;
-  font-size: 0.9em;
+  font-size: 0.9rem;
   color: var(--text-2);
 }
 
@@ -619,6 +640,11 @@ button.link {
 .hint {
   margin: 0 0 0.6rem;
   color: var(--text-2);
+}
+
+/* The role meaning line sits right under the role select (D50) */
+.role-hint {
+  margin: -0.5rem 0 1rem;
 }
 .uploads {
   list-style: none;

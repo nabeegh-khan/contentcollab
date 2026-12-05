@@ -35,10 +35,11 @@ describe("type and layout for a lecture room", () => {
     }
   });
 
-  it("sizes page titles at 36px, card titles at 28px", () => {
+  // D50 replaced the 24 Nov sizes (h2 1.8rem, h3 1.4rem) with one stepped scale
+  it("sizes page titles at 36px, section titles at 30px, card titles at 25px", () => {
     expect(remOf(appCss, ".card h1", "font-size")).toBeCloseTo(1.8, 5);
-    expect(remOf(appCss, ".card h2", "font-size")).toBeCloseTo(1.8, 5);
-    expect(remOf(appCss, ".card h3", "font-size")).toBeCloseTo(1.4, 5);
+    expect(remOf(appCss, ".card h2", "font-size")).toBeCloseTo(1.5, 5);
+    expect(remOf(appCss, ".card h3", "font-size")).toBeCloseTo(1.25, 5);
   });
 
   it("makes inputs and buttons 52px tall (2.6rem)", () => {
@@ -49,8 +50,9 @@ describe("type and layout for a lecture room", () => {
     expect(remOf(appCss, "button", "min-height")).toBeGreaterThanOrEqual(2.6);
   });
 
-  it("sets the comment body at 22px (1.1rem)", () => {
-    expect(remOf(appCss, ".comment-body", "font-size")).toBeCloseTo(1.1, 5);
+  // D50: a comment is body text, one size with the rest of the page
+  it("sets the comment body at the body size, 20px (1rem)", () => {
+    expect(remOf(appCss, ".comment-body", "font-size")).toBeCloseTo(1, 5);
   });
 
   it("sizes no text in app.css with a fixed pixel value below the root", () => {

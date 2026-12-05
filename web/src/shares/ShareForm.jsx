@@ -98,10 +98,10 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
               </option>
             ))}
           </select>
-          <span id={hintId} className="hint">
-            {ROLE_HINT}
-          </span>
         </label>
+        <p id={hintId} className="hint role-hint">
+          {ROLE_HINT}
+        </p>
         {problem && <p role="alert">{problem}</p>}
         {done && <p className="success">{done}</p>}
         <button type="submit" disabled={busy}>
