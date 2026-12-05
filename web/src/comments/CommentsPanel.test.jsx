@@ -384,4 +384,12 @@ describe("CommentsPanel", () => {
     expect(alert).toMatch(/not allowed/i);
     expect(alert).not.toMatch(/role/i);
   });
+
+  it("shows the live line and No comments yet in the same small hint style (D50)", async () => {
+    mount({ comments: [] });
+    const empty = await screen.findByText("No comments yet.");
+    const live = document.querySelector(".live");
+    expect(empty.className.split(" ")).toContain("hint");
+    expect(live.className.split(" ")).toContain("hint");
+  });
 });

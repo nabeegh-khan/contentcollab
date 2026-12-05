@@ -67,4 +67,48 @@ describe("app.css", () => {
     expect(declarationsOf(".ops-workloads")["overflow-x"]).toBe("auto");
     expect(declarationsOf(".ops-workloads td")["vertical-align"]).toBe("top");
   });
+
+  // D50: one body size, one small size, one heading scale, consistent gaps
+  it("uses one small-text size for hints, small text and comment meta", () => {
+    for (const selector of [".hint", ".card small", ".comment-meta"]) {
+      expect(declarationsOf(selector)["font-size"], selector).toBe("0.9rem");
+    }
+  });
+
+  it("keeps comment bodies at the body size", () => {
+    expect(declarationsOf(".comment-body")["font-size"]).toBe("1rem");
+  });
+
+  it("steps the card headings down: h1 1.8rem, h2 1.5rem, h3 1.25rem", () => {
+    expect(declarationsOf(".card h1")["font-size"]).toBe("1.8rem");
+    expect(declarationsOf(".card h2")["font-size"]).toBe("1.5rem");
+    expect(declarationsOf(".card h3")["font-size"]).toBe("1.25rem");
+  });
+
+  it("leaves space below a primary button before the next line", () => {
+    expect(declarationsOf("button.primary")["margin-bottom"]).toBe("1rem");
+  });
+
+  it("spaces the header links and the signed-in line with one gap", () => {
+    expect(declarationsOf(".who")["gap"]).toBe("1.5rem");
+    expect(declarationsOf(".who nav")["gap"]).toBe("1.5rem");
+    expect(declarationsOf(".who nav")["display"]).toBe("flex");
+  });
+
+  it("defines .hint once, so a later rule cannot override part of it", () => {
+    for (const selector of [".hint"]) {
+      const count = [...css.matchAll(/([^{}]+)\{/g)].filter(([, list]) =>
+        list
+          .split(",")
+          .map((s) => s.trim())
+          .includes(selector),
+      ).length;
+      expect(count, selector).toBe(1);
+    }
+  });
+
+  it("ties the role meaning line to its field by a modifier, not a negative margin", () => {
+    expect(declarationsOf(".field.with-hint")["margin-bottom"]).toBe("0.25rem");
+    expect(declarationsOf(".role-hint")["margin"]).toBe("0 0 1rem");
+  });
 });
