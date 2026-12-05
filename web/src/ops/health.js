@@ -88,7 +88,12 @@ function replicasLine(data) {
     "replicas",
     "Replicas",
     healthy ? "ok" : "check",
-    rows.map((w) => `${w.component} ${w.ready}/${w.desired}`).join(", "),
+    rows
+      .map(
+        (w) =>
+          `${w.cluster ? `${w.component} cluster ${w.cluster}` : w.component} ${w.ready}/${w.desired}`,
+      )
+      .join(", "),
   );
 }
 

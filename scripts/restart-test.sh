@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The restart test (#68; DB-2, TST-4): write a marker row to PostgreSQL, then show it is still there after
-# each event that must not lose data:
+# each event that must not lose data. It tests the single StatefulSet pod postgres-0: on DOKS that pod no
+# longer runs since D45 C (4 Dec 2026, the app is on the CloudNativePG cluster pg), so run it there only
+# after scaling the StatefulSet back to 1; the cluster's own failover is tested by db-failover-kind.sh.
 #   1. the postgres pod is deleted and the StatefulSet replaces it
 #   2. the api Deployment is restarted, and an API pod reads the row through its own connection
 #   3. PostgreSQL is scaled to 0 and back to 1
