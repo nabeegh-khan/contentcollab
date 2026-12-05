@@ -56,6 +56,40 @@ describe("workloadsFrom", () => {
     expect(out).toEqual([{ component: "api", desired: PAIR, ready: 0 }]);
   });
 
+  // D45 B: the database is the CloudNativePG Cluster, not the old StatefulSet
+  const cluster = (instances: number, ready?: number) => ({
+    kind: "Cluster",
+    metadata: { name: "pg" },
+    spec: { instances },
+    status: ready === undefined ? {} : { readyInstances: ready },
+  });
+
+  it("reads the database's copies from the Cluster and leaves the old StatefulSet out", () => {
+    const sets = { items: [workload({ app: "postgres" }, 0, 0)] };
+    expect(workloadsFrom({ items: [] }, sets, cluster(PAIR, PAIR))).toEqual([
+      { component: "postgres", desired: PAIR, ready: PAIR, cluster: "pg" },
+    ]);
+  });
+
+  it("counts a cluster with no ready instance as zero ready", () => {
+    expect(workloadsFrom({ items: [] }, { items: [] }, cluster(PAIR))).toEqual([
+      { component: "postgres", desired: PAIR, ready: 0, cluster: "pg" },
+    ]);
+  });
+
+  it("keeps the StatefulSet as the database where there is no Cluster", () => {
+    const sets = { items: [workload({ app: "postgres" }, 1, 1)] };
+    expect(workloadsFrom({ items: [] }, sets, null)).toEqual([
+      { component: "postgres", desired: 1, ready: 1 },
+    ]);
+  });
+
+  it("is an error when the Cluster reply is not a Cluster", () => {
+    expect(() => workloadsFrom({ items: [] }, { items: [] }, { kind: "Status" })).toThrow(
+      "not the Cluster",
+    );
+  });
+
   it("is an error, not an empty list, when a reply is not a list", () => {
     expect(() => workloadsFrom({}, { items: [] })).toThrow("not a list");
     expect(() => workloadsFrom({ items: [] }, null)).toThrow("not a list");

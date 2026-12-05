@@ -1,5 +1,5 @@
 // The real reads behind the operations panel (D31): Kubernetes, Prometheus and PostgreSQL, behind small functions.
-import { cachedFor, type KubeGet } from "../replicas.js";
+import { cachedFor, KubeApiError, type KubeGet } from "../replicas.js";
 import { alertsFrom } from "./alerts.js";
 import { backupFrom } from "./backup.js";
 import { containersFrom, databaseOf } from "./containers.js";
@@ -18,6 +18,9 @@ import { workloadsFrom } from "./workloads.js";
 const NS = "/api/v1/namespaces/contentcollab";
 const APPS = "/apis/apps/v1/namespaces/contentcollab";
 const BATCH = "/apis/batch/v1/namespaces/contentcollab";
+// The CloudNativePG Cluster that serves the app (D43, D45 B)
+const CLUSTER = "/apis/postgresql.cnpg.io/v1/namespaces/contentcollab/clusters/pg";
+const NOT_FOUND = 404;
 // A longer tail than the lines shown: the panel's own polling, filtered out afterwards, filled a
 // 100-line tail within minutes (D35)
 const LOG_QUERY = "container=api&tailLines=300&limitBytes=131072";
@@ -128,11 +131,16 @@ export function liveSources(deps: LiveDeps): OpsSources {
     claim: kubeGet ? readClaim : null,
     workloads: kubeGet
       ? async () => {
-          const [deployments, statefulSets] = await Promise.all([
+          const [deployments, statefulSets, cluster] = await Promise.all([
             kubeGet(`${APPS}/deployments`),
             kubeGet(`${APPS}/statefulsets`),
+            // No Cluster (an overlay without the operator) is not a fault: the StatefulSet is the database
+            kubeGet(CLUSTER).catch((error: unknown) => {
+              if (error instanceof KubeApiError && error.status === NOT_FOUND) return null;
+              throw error;
+            }),
           ]);
-          return workloadsFrom(deployments, statefulSets);
+          return workloadsFrom(deployments, statefulSets, cluster);
         }
       : null,
     volume: kubeGet

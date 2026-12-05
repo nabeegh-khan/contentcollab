@@ -122,6 +122,13 @@ class StatusReadAccess(unittest.TestCase):
                 # D35: the nightly backup, by name; its Jobs carry a timestamp in their names, so they are listed
                 {"apiGroups": ["batch"], "resources": ["cronjobs"], "resourceNames": ["db-backup"], "verbs": ["get"]},
                 {"apiGroups": ["batch"], "resources": ["jobs"], "verbs": ["list"]},
+                # D45 B: the database's desired and ready instances, from the CloudNativePG Cluster, by name
+                {
+                    "apiGroups": ["postgresql.cnpg.io"],
+                    "resources": ["clusters"],
+                    "resourceNames": ["pg"],
+                    "verbs": ["get"],
+                },
             ],
         )
         binding = one(self.docs, "RoleBinding", "api-ops")
