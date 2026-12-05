@@ -7,6 +7,8 @@ import AuthPage from "./pages/AuthPage.jsx";
 import DocumentPage from "./pages/DocumentPage.jsx";
 import DocumentsPage from "./pages/DocumentsPage.jsx";
 import OpsPage from "./ops/OpsPage.jsx";
+import LinkRedeemPage from "./shares/LinkRedeemPage.jsx";
+import LinkSharePanel from "./shares/LinkSharePanel.jsx";
 import { clearToken, loadToken, saveToken } from "./session.js";
 import { ToastProvider } from "./toasts/ToastProvider.jsx";
 import { useRoute } from "./useRoute.js";
@@ -56,15 +58,25 @@ function useSession() {
 function SignedInPage({ route, token, user }) {
   // key: a new token starts a clean page, with no refusal or data of the old one
   if (route.name === "ops") return <OpsPage key={token} token={token} />;
+  if (route.name === "link")
+    return <LinkRedeemPage key={route.token} token={token} linkToken={route.token} />;
   if (route.name === "version") {
+    // The link card (D46) sits beside the document page, which stays as its authors left it
     return (
-      <DocumentPage
-        key={route.versionId}
-        token={token}
-        user={user}
-        documentId={route.documentId}
-        versionId={route.versionId}
-      />
+      <>
+        <DocumentPage
+          key={route.versionId}
+          token={token}
+          user={user}
+          documentId={route.documentId}
+          versionId={route.versionId}
+        />
+        <LinkSharePanel
+          key={`links-${route.documentId}`}
+          token={token}
+          documentId={route.documentId}
+        />
+      </>
     );
   }
   return <DocumentsPage key={token} token={token} />;
@@ -93,6 +105,9 @@ export default function Root() {
         </header>
         <main>
           {session.status === "checking" && <p>Checking your sign-in...</p>}
+          {session.status === "signedOut" && route.name === "link" && (
+            <p className="card">Sign in, and the shared link opens right after.</p>
+          )}
           {session.status === "signedOut" && <AuthPage onSignedIn={signIn} />}
           {session.status === "signedIn" && (
             <SignedInPage route={route} token={session.token} user={session.user} />

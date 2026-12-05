@@ -28,6 +28,7 @@ import { realtimeServer } from "./lib/realtime.js";
 import { countSessions, replicaName } from "./lib/ops/sessions.js";
 import sharesRoutes from "./routes/shares.js";
 import linksRoutes from "./routes/links.js";
+import linkRedeemRoutes from "./routes/linkRedeem.js";
 import { opsRoutes } from "./routes/ops.js";
 import { liveSources } from "./lib/ops/live.js";
 import { databaseSource } from "./lib/ops/database.js";
@@ -145,6 +146,8 @@ app.use("/api/v1/documents", compareRoutes);
 app.use("/api/v1", commentsRoutes);
 
 app.use("/api/v1/documents/:documentId/shares", sharesRoutes);
+// POST /links/redeem (D46) beside the link read; the two routers share the literal mount path
+app.use("/api/v1/links", linkRedeemRoutes);
 app.use("/api/v1/links", linksRoutes);
 
 app.use("/api/v1/documents", documentRoutes);
