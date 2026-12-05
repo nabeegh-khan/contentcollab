@@ -59,17 +59,26 @@ describe.each(["signin", "register"])("Show/Hide password on %s", (mode) => {
     button.focus();
 
     fireEvent.click(button);
+    expect(passwordInput()).toBe(input);
     expect(input.selectionStart).toBe(3);
     expect(input.selectionEnd).toBe(3);
     expect(document.activeElement).toBe(hideButton());
   });
 
   it("sends no request when pressed", () => {
-    const { fetchMock } = renderPage(mode);
+    const { container, fetchMock } = renderPage(mode);
+    // Every required field filled, so a submit-type button here would submit the form
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.co" } });
     fireEvent.change(passwordInput(), { target: { value: "pass1234" } });
+    if (mode === "register") {
+      fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ann" } });
+    }
+    const submitted = vi.fn((event) => event.preventDefault());
+    container.querySelector("form").addEventListener("submit", submitted);
 
     fireEvent.click(showButton());
     fireEvent.click(hideButton());
+    expect(submitted).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

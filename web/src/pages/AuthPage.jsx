@@ -38,7 +38,7 @@ export default function AuthPage({ onSignedIn }) {
 
   async function submit(event) {
     event.preventDefault();
-    // Hidden again before the request, so the browser never keeps a shown password as plain text (D49)
+    // Hidden again in the same event as the submit, so the browser never keeps a shown password as plain text (D49)
     setPasswordShown(false);
     setBusy(true);
     setErrors([]);

@@ -152,6 +152,7 @@ main {
 .password-row .password-toggle {
   flex: none;
   min-width: 4.5rem;
+  font-weight: 400;
 }
 
 a {
