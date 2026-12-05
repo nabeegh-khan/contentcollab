@@ -1,0 +1,3 @@
+# web/src/ops
+
+The Operations page (`#/ops`, operators only, ARCHITECTURE D31). `OpsPage.jsx` polls the snapshot from `api.js` and lays out the cards: `HealthSummary`, `WorkloadsCard` (D44), `DatabaseCard` (D41, D45), `SeriesCard` (CPU and memory per pod), `SessionsCard` (D38), `FunctionCard` (D39), `DrillCard` (restart drill), `GrafanaEmbed` and the smaller cards in `cards.jsx`. The helpers (`health.js`, `workloads.js`, `databaseInstances.js`, `drillTarget.js`, `grafanaEmbed.js`, `format.js`) turn the snapshot into what a card shows; a value that cannot be read shows "not available", never an error page. Server side: `api/src/lib/ops/`. Tests: `*.test.jsx` and `*.test.js` beside each file.
