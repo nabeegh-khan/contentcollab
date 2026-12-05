@@ -1,6 +1,8 @@
 // The replication lines of the PostgreSQL card (D45 A): one row per standby streaming from the primary, read
 // from pg_stat_replication in the card's read-only pg_read_all_stats transaction. The app connects through
-// pg-rw, so the session is on the primary, where pg_current_wal_lsn() is defined. No query text is selected.
+// pg-rw, so the session is on the primary; pg_current_wal_lsn() errors on a server in recovery, so it is only
+// called on a primary. A base backup (a replica being cloned) is not a standby yet and is left out. No query
+// text is selected. A value that cannot be read becomes "unknown" or null, never a failed card.
 
 export interface Standby {
   /** The standby's application_name: CloudNativePG sets it to the instance's pod name (pg-2). */
@@ -11,7 +13,7 @@ export interface Standby {
   syncState: string;
   /** WAL bytes the primary has written that the standby has not replayed yet. */
   lagBytes: number | null;
-  /** Seconds of replay lag; PostgreSQL sets it to null while the standby is idle. */
+  /** Seconds of replay lag; null while the standby is idle and before its first sample. */
   replayLagSeconds: number | null;
 }
 
@@ -19,9 +21,11 @@ export const REPLICATION_SQL = `SELECT
   r.application_name,
   r.state,
   r.sync_state,
-  pg_wal_lsn_diff(pg_current_wal_lsn(), r.replay_lsn)::bigint AS lag_bytes,
+  CASE WHEN pg_is_in_recovery() THEN NULL
+    ELSE pg_wal_lsn_diff(pg_current_wal_lsn(), r.replay_lsn)::bigint END AS lag_bytes,
   extract(epoch FROM r.replay_lag)::float8 AS replay_lag_seconds
-FROM pg_stat_replication r`;
+FROM pg_stat_replication r
+WHERE r.state IS DISTINCT FROM 'backup'`;
 
 const UNKNOWN = "unknown";
 
@@ -37,20 +41,20 @@ function text(value: unknown): string {
   return value;
 }
 
-// A count or a bigint (pg returns bigint as a string), or null when it cannot be read
+// A count or a bigint (pg returns bigint as a string), or null when it cannot be read. A negative lag comes
+// from the two LSNs being read a moment apart and is not a measurement
 function amount(value: unknown): number | null {
   if (value === null || value === undefined) return null;
   const number = typeof value === "string" ? Number(value) : value;
-  if (typeof number !== "number" || !Number.isFinite(number) || number < 0) throw new BadRow();
-  return number;
+  if (typeof number !== "number" || !Number.isFinite(number)) throw new BadRow();
+  return number < 0 ? null : number;
 }
 
 function standbyFrom(row: unknown): Standby {
   if (typeof row !== "object" || row === null) throw new BadRow();
   const r = row as Record<string, unknown>;
-  if (typeof r.application_name !== "string") throw new BadRow();
   return {
-    name: r.application_name,
+    name: text(r.application_name),
     state: text(r.state),
     syncState: text(r.sync_state),
     lagBytes: amount(r.lag_bytes),

@@ -82,7 +82,7 @@ describe("DatabaseCard", () => {
   });
 
   // D45 A: which instance is primary and which is replica, where each runs, and how far behind the replica is
-  const instance = (pod, role, node) => ({ component: "postgres", pod, role, node });
+  const instance = (pod, role, node) => ({ component: "postgres", pod, role, node, ready: true });
   const instances = [
     instance("pg-1", "primary", "default-368do2"),
     instance("pg-2", "replica", "default-3aodxs"),
@@ -145,6 +145,67 @@ describe("DatabaseCard", () => {
       ),
     ).toBeTruthy();
     expect(region().getByText("Primary: not available")).toBeTruthy();
+  });
+
+  it("says the replay lag is not measured when the replica is not idle but PostgreSQL gives none", () => {
+    const standbys = [streaming({ state: "catchup", lagBytes: 5_242_880 })];
+    render(<DatabaseCard data={snapshot(card({ standbys }), { containers: instances })} />);
+    expect(
+      region().getByText(
+        "Replica: pg-2 on node default-3aodxs, catchup (asynchronous), 5.0 MB behind, replay lag: not measured",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("names the other modes, an unknown lag and gigabytes", () => {
+    const standbys = [
+      streaming({ name: "pg-2", syncState: "sync", lagBytes: null }),
+      streaming({
+        name: "pg-3",
+        syncState: "quorum",
+        lagBytes: 3 * 1024 ** 3,
+        replayLagSeconds: 2,
+      }),
+    ];
+    render(<DatabaseCard data={snapshot(card({ standbys }), { containers: instances })} />);
+    expect(
+      region().getByText(
+        "Replica: pg-2 on node default-3aodxs, streaming (synchronous), lag unknown, replay lag: not measured",
+      ),
+    ).toBeTruthy();
+    expect(
+      region().getByText(
+        "Replica: pg-3 on node not available, streaming (quorum), 3.0 GB behind, replay lag: 2 s",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("names the old primary during a failover instead of hiding it", () => {
+    const failing = [
+      instance("pg-1", "unhealthy", "default-368do2"),
+      instance("pg-2", "replica", "default-3aodxs"),
+    ];
+    render(<DatabaseCard data={snapshot(card({ standbys: [] }), { containers: failing })} />);
+    expect(
+      region().getByText(
+        "Primary: none ready right now (pg-1 on node default-368do2 is unhealthy)",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says a primary-labelled pod that is not ready is not ready", () => {
+    const starting = [
+      { ...instance("pg-1", "primary", "default-368do2"), ready: false },
+      instance("pg-2", "replica", "default-3aodxs"),
+    ];
+    render(<DatabaseCard data={snapshot(card({ standbys: [] }), { containers: starting })} />);
+    expect(region().getByText("Primary: pg-1 on node default-368do2, not ready")).toBeTruthy();
+  });
+
+  it("still shows standbys when the pod list has no labelled instance", () => {
+    render(<DatabaseCard data={snapshot(card({ standbys: [streaming()] }), { containers: [] })} />);
+    expect(region().getByText("Primary: not available")).toBeTruthy();
+    expect(region().getByText(/^Replica: pg-2 on node not available, streaming/)).toBeTruthy();
   });
 
   it("adds no instance lines for a database that is not a CloudNativePG cluster", () => {

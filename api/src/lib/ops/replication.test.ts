@@ -54,14 +54,27 @@ describe("standbysFrom", () => {
     });
   });
 
+  // A bad value must not take the whole card down: the connection and size lines still matter
+  it("reads a name the session may not see as unknown", () => {
+    expect(standbysFrom([row({ application_name: null })])[0]?.name).toBe("unknown");
+  });
+
+  it("reads a negative lag (a race between the two LSN reads) as not measured", () => {
+    expect(standbysFrom([row({ lag_bytes: "-1" })])[0]?.lagBytes).toBeNull();
+  });
+
   it("refuses a row that is not the expected shape", () => {
     expect(() => standbysFrom([row({ application_name: NOT_A_NAME })])).toThrow(SHAPE);
-    expect(() => standbysFrom([row({ lag_bytes: "-1" })])).toThrow(SHAPE);
     expect(() => standbysFrom([null])).toThrow(SHAPE);
   });
 });
 
 describe("REPLICATION_SQL", () => {
+  it("never calls pg_current_wal_lsn on a server in recovery, and leaves out base backups", () => {
+    expect(REPLICATION_SQL).toContain("WHEN pg_is_in_recovery() THEN NULL");
+    expect(REPLICATION_SQL).toContain("r.state IS DISTINCT FROM 'backup'");
+  });
+
   it("reads pg_stat_replication and selects no query text", () => {
     expect(REPLICATION_SQL).toContain("FROM pg_stat_replication");
     expect(REPLICATION_SQL).not.toContain("query");

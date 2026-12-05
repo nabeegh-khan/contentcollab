@@ -28,8 +28,8 @@ function volumeText(storage) {
 function Body({ card, storage, containers }) {
   return (
     <>
-      {instanceLines(containers, card.standbys).map((text) => (
-        <p key={text}>{text}</p>
+      {instanceLines(containers, card.standbys).map(({ key, text }) => (
+        <p key={key}>{text}</p>
       ))}
       <p>{connectionsText(card.connections)}</p>
       <p>{`Commits: ${rateText(card.commitsPerMinute)}`}</p>
