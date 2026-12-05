@@ -1,5 +1,5 @@
-# Prometheus configuration (ARCHITECTURE D19, #109). Five jobs scrape
-# the API's /metrics, the kubelet's resource, cAdvisor and own /metrics
+# Prometheus configuration (ARCHITECTURE D19, #109). Besides Prometheus
+# itself, five jobs scrape the API's /metrics, the kubelet's resource, cAdvisor and own /metrics
 # endpoints, and kube-state-metrics. Series are kept few: only the metric
 # names the dashboard and the Operations page use are stored from the kubelet,
 # and cAdvisor and volume series only for the namespaces they describe.
@@ -76,8 +76,8 @@ scrape_configs:
         action: keep
 
   # The kubelet's own /metrics, for the database disk's used space on the
-  # Operations page (D47, #202): the volume statistics the CSI driver reports
-  # for each mounted claim. /metrics is authorized as nodes/metrics too. Only
+  # Operations page (D47, #202): the kubelet's statistics for each mounted
+  # claim, which it reads from the CSI driver (NodeGetVolumeStats). /metrics is authorized as nodes/metrics too. Only
   # the two series the API divides are kept, and only for the app's claims.
   - job_name: kubelet
     scheme: https
