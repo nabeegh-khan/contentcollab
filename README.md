@@ -135,6 +135,8 @@ API only, no page yet: title search and tag filter (#116); tags and a JSON or CS
    ![The Share a document form naming the document, with the email of the user and the role list open on Viewer, Commenter and Editor](docs/img/share-display.png)
 
 6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and Recent events shows the drill. "Restart the database pod" now answers that the disruption budget allows no stop right now, and nothing is stopped (D43). The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
+
+   ![Operations page: Health summary with four OK badges, Kubernetes workloads and pods on two nodes, all Healthy](docs/img/screens/operations.png)
 7. **Compare two versions** of a text or Markdown document. In the versions panel, under "Compare versions", choose a "From version" and a "To version" and press Compare. Each changed line is marked Added or Removed, under a count of each. A file over 2 MiB, or a type other than text or Markdown, shows the two versions by name instead of a diff.
 
 ## Development Guide
