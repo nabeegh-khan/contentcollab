@@ -6,6 +6,7 @@ import { z } from "zod";
 import { validate } from "../lib/validate.js";
 import { pool } from "../lib/db.js";
 import { HttpError } from "../lib/httpError.js";
+import { enqueueEmail } from "../lib/emailQueue.js";
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth, requireRole("owner"));
@@ -61,8 +62,8 @@ router.post("/", validate(createShareSchema), async (req, res) => {
   const documentId = req.params.documentId;
 
   if ("email" in req.body) {
-    const user = await pool.query<{ id: string }>(
-      "SELECT id FROM users WHERE LOWER(email) = LOWER($1)",
+    const user = await pool.query<{ id: string; email: string }>(
+      "SELECT id, email FROM users WHERE LOWER(email) = LOWER($1)",
       [req.body.email],
     );
     if (!user.rows[0]) {
@@ -77,7 +78,19 @@ router.post("/", validate(createShareSchema), async (req, res) => {
           role, expires_at, created_at`,
         [documentId, user.rows[0].id, req.body.role],
       );
-      res.status(201).json(toShare(result.rows[0]));
+
+      const share = result.rows[0] as ShareRow;
+      try {
+        await enqueueEmail({
+          kind: "share",
+          to: user.rows[0].email,
+          documentId: share.document_id,
+          shareId: share.id,
+        });
+      } catch (error) {
+        console.error("Could not queue share email", error);
+      }
+      res.status(201).json(toShare(share));
       return;
     } catch (error) {
       if (

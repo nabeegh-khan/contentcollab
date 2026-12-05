@@ -15,6 +15,9 @@
 # left out is kept from the existing Secret, else generated (DB_PASSWORD, JWT_SECRET), defaulted
 # (DB_USER) or left empty (the Spaces keys). A new DB_PASSWORD would not match the one PostgreSQL
 # stored when its volume was first initialised, so an existing one is never regenerated.
+# Optional values (email notifications, #44): BREVO_API_KEY and BREVO_SENDER_EMAIL (a sender verified
+# in Brevo). Written only when given or already in the cluster; without them the worker skips email
+# jobs and the rest of the app is unaffected.
 set -euo pipefail
 
 : "${NAMESPACE:=contentcollab}"
@@ -42,6 +45,12 @@ for spec in DB_USER:1 DB_PASSWORD:16 JWT_SECRET:32 SPACES_KEY:1 SPACES_SECRET:1;
   key=${spec%%:*}
   [ -z "${!key:-}" ] || check "$key" "${!key}" "${spec##*:}"
 done
+
+[ -z "${BREVO_API_KEY:-}" ] || check BREVO_API_KEY "$BREVO_API_KEY" 1
+if [ -n "${BREVO_SENDER_EMAIL:-}" ]; then
+  [[ "$BREVO_SENDER_EMAIL" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "BREVO_SENDER_EMAIL is not an email address"; exit 1; }
+fi
+OPTIONAL_KEYS="BREVO_API_KEY BREVO_SENDER_EMAIL"
 
 # 2. The target, shown before anything changes
 context=${KUBE_CONTEXT:-$(kc config current-context)}
@@ -102,14 +111,34 @@ resolve DB_PASSWORD 16 random24
 resolve JWT_SECRET 32 random32
 resolve SPACES_KEY 1 prompt
 resolve SPACES_SECRET 1 prompt
+resolve_optional() { # resolve_optional <KEY>: the environment, else the cluster, else left out
+  local key=$1 value="${!1:-}" source="from the environment"
+  if [ -z "$value" ] && [ "$exists" = true ]; then
+    source="kept (already in the cluster)"
+    value=$(kc -n "$NAMESPACE" get secret "$SECRET_NAME" -o "jsonpath={.data.$key}" | base64 -d)
+    [ "$value" != "REPLACE_ME" ] || { echo "$key in the existing Secret is still the template placeholder (the template was applied unedited): set $key in the environment to replace it"; exit 1; }
+    [[ -z "$value" || "$value" =~ ^[A-Za-z0-9+/=._@+-]+$ ]] || { echo "$key in the existing Secret has characters other than letters, digits and + / = . _ @ - : set $key in the environment to replace it"; exit 1; }
+  fi
+  [ -n "$value" ] || source="not set"
+  printf -v "V_$key" '%s' "$value"
+  printf -v "S_$key" '%s' "$source"
+}
+for key in $OPTIONAL_KEYS; do resolve_optional "$key"; done
 # The earlier kubectl reads ran with these in their environment; from here on (the apply, the
 # restart) no kubectl call or plugin it starts inherits them; they are in V_* now
-unset DB_USER DB_PASSWORD JWT_SECRET SPACES_KEY SPACES_SECRET
+unset DB_USER DB_PASSWORD JWT_SECRET SPACES_KEY SPACES_SECRET BREVO_API_KEY BREVO_SENDER_EMAIL
 
 # 4. Over stdin (printf is a shell builtin), so no value is in a process argument list
-printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: %s\n  namespace: %s\ntype: Opaque\nstringData:\n  DB_USER: "%s"\n  DB_PASSWORD: "%s"\n  JWT_SECRET: "%s"\n  SPACES_KEY: "%s"\n  SPACES_SECRET: "%s"\n' \
-  "$SECRET_NAME" "$NAMESPACE" "$V_DB_USER" "$V_DB_PASSWORD" "$V_JWT_SECRET" "$V_SPACES_KEY" "$V_SPACES_SECRET" \
-  | kc apply --server-side --force-conflicts --field-manager=app-secret -f - >/dev/null
+manifest=$(
+  printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: %s\n  namespace: %s\ntype: Opaque\nstringData:\n  DB_USER: "%s"\n  DB_PASSWORD: "%s"\n  JWT_SECRET: "%s"\n  SPACES_KEY: "%s"\n  SPACES_SECRET: "%s"\n' \
+    "$SECRET_NAME" "$NAMESPACE" "$V_DB_USER" "$V_DB_PASSWORD" "$V_JWT_SECRET" "$V_SPACES_KEY" "$V_SPACES_SECRET"
+  for key in $OPTIONAL_KEYS; do
+    value_var="V_$key"
+    [ -z "${!value_var}" ] || printf '  %s: "%s"\n' "$key" "${!value_var}"
+  done
+)
+printf '%s\n' "$manifest" | kc apply --server-side --force-conflicts --field-manager=app-secret -f - >/dev/null
+unset manifest
 # A Secret first made with client-side apply carries the plain-text copy; remove it
 if [ "$exists" = true ]; then
   # The apply has succeeded; a failure here must not stop the restart below
@@ -118,7 +147,7 @@ if [ "$exists" = true ]; then
   fi
 fi
 
-for key in DB_USER DB_PASSWORD JWT_SECRET SPACES_KEY SPACES_SECRET; do
+for key in DB_USER DB_PASSWORD JWT_SECRET SPACES_KEY SPACES_SECRET $OPTIONAL_KEYS; do
   source_var="S_$key"; echo "  $key: ${!source_var}"
 done
 echo "Applied $SECRET_NAME in $NAMESPACE."
