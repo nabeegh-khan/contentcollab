@@ -1,6 +1,6 @@
 # ContentCollab
 
-Video demo: [watch on Google Drive](https://drive.google.com/file/d/1-FppIXu-eKAmgoYikZxsQzAKc7cK6JiM/view?usp=sharing) | Live site: https://contentcollab.app
+Video demo: [watch on Google Drive](https://drive.google.com/file/d/1mC_KA_8J24k234IqPfi_7mr-bCGsvVyD/view?usp=sharing) | Live site: https://contentcollab.app
 
 ![Two people review the same document: a comment typed in one window appears in the other](docs/img/demo.gif)
 
@@ -253,7 +253,7 @@ Finally, tools have to fit the cluster they run on. The Datadog agent did not fi
 
 ## Video Demo
 
-[ContentCollab demo video (Google Drive)](https://drive.google.com/file/d/1-FppIXu-eKAmgoYikZxsQzAKc7cK6JiM/view?usp=sharing)
+[ContentCollab demo video (Google Drive)](https://drive.google.com/file/d/1mC_KA_8J24k234IqPfi_7mr-bCGsvVyD/view?usp=sharing)
 
 ## Repository layout
 
