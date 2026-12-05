@@ -1,6 +1,6 @@
 // Tests for the hash address parser: which page `location.hash` asks for (D28).
 import { describe, expect, it } from "vitest";
-import { documentHash, isId, parseHash } from "./route.js";
+import { documentHash, isId, linkHash, parseHash } from "./route.js";
 
 const DOC = "11111111-1111-4111-8111-111111111111";
 const VER = "22222222-2222-4222-8222-222222222222";
@@ -55,5 +55,24 @@ describe("the operations page address", () => {
   it("reads #/ops as the operations page, with or without a trailing slash", () => {
     expect(parseHash("#/ops")).toEqual({ name: "ops" });
     expect(parseHash("#/ops/")).toEqual({ name: "ops" });
+  });
+});
+
+describe("the share link address", () => {
+  const TOKEN = "Ab3_-xYz0123456789abcdefghijklmnopqrstuvwx";
+
+  it("reads #/link/<token> as the link page, keeping the token as it is", () => {
+    expect(parseHash(`#/link/${TOKEN}`)).toEqual({ name: "link", token: TOKEN });
+  });
+
+  it("falls back to the documents page for an empty or odd token", () => {
+    expect(parseHash("#/link/")).toEqual({ name: "documents" });
+    expect(parseHash("#/link/has space")).toEqual({ name: "documents" });
+    expect(parseHash(`#/link/${TOKEN}/extra`)).toEqual({ name: "documents" });
+  });
+
+  it("builds the link address parseHash reads back", () => {
+    expect(linkHash(TOKEN)).toBe(`#/link/${TOKEN}`);
+    expect(parseHash(linkHash(TOKEN))).toEqual({ name: "link", token: TOKEN });
   });
 });
