@@ -622,6 +622,12 @@ form > button[type="submit"] + button:not(.link) {
   white-space: nowrap;
 }
 
+/* A badge in the summary grid hugs its word instead of filling the column */
+.ops-health-word.ops-badge {
+  justify-self: start;
+  align-self: start;
+}
+
 @media (max-width: 900px) {
   .ops-health li {
     grid-template-columns: 1fr;
