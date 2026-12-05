@@ -7,12 +7,7 @@ import app from "../server.js";
 import { pool } from "../lib/db.js";
 import { requireDatabase } from "../lib/dbReady.js";
 import { requireServices } from "../lib/reachable.js";
-import {
-  HTTP_BAD_REQUEST,
-  HTTP_NOT_FOUND,
-  HTTP_OK,
-  HTTP_UNAUTHORIZED,
-} from "../lib/httpStatus.js";
+import { HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_OK, HTTP_UNAUTHORIZED } from "../lib/httpStatus.js";
 
 const secret = "link-redeem-test-secret-not-used-outside-tests";
 const previousSecret = process.env.JWT_SECRET;

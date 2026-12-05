@@ -25,7 +25,9 @@ describe("LinkRedeemPage", () => {
 
     render(<LinkRedeemPage token="t0k" linkToken={LINK_TOKEN} navigate={navigate} />);
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith(`#/documents/${DOC}/versions/${VER}`));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(`#/documents/${DOC}/versions/${VER}`),
+    );
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/links/redeem");
     expect(JSON.parse(init.body)).toEqual({ token: LINK_TOKEN });

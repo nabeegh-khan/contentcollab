@@ -90,8 +90,9 @@ Upload streams to Spaces; the row is written only after the object is stored. Th
 | PATCH | `/documents/:documentId/shares/:shareId` | `{ role?, expiresAt? }` | `200 Share` |
 | DELETE | `/documents/:documentId/shares/:shareId` | | `204` |
 | GET | `/links/:linkToken` | | `200 { document, version }` for a valid, unexpired link; `404` otherwise |
+| POST | `/links/redeem` (token) | `{ token }` | `200 { documentId, versionId }`: the caller now holds a share with the link's role and expiry (a live share they already hold is kept); `404` unknown, expired or revoked link (ARCHITECTURE D46) |
 
-A link share grants its role to anyone with the token until `expiresAt`. Writes through a link (comments) still require sign-in, so every comment has an author.
+A link share grants its role to anyone with the token until `expiresAt`. Redeeming it gives the signed-in caller their own share, removed with the link when the owner deletes the link share. Writes through a link (comments) still require sign-in, so every comment has an author.
 
 ### Comments
 

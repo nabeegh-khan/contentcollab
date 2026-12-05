@@ -82,7 +82,9 @@ describe("LinkSharePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
 
     const address = await screen.findByLabelText("Link address");
-    expect(address.value).toBe(`${window.location.origin}${window.location.pathname}#/link/${LINK_TOKEN}`);
+    expect(address.value).toBe(
+      `${window.location.origin}${window.location.pathname}#/link/${LINK_TOKEN}`,
+    );
     const [url, init] = calls(fetchMock, "POST")[0];
     expect(url).toBe(`/api/v1/documents/${DOC}/shares`);
     const body = JSON.parse(init.body);
