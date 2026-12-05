@@ -1087,7 +1087,7 @@ The audience reads `kubectl get` output more easily than the cards, and the card
 - *A custom confirm dialog*: more code and focus handling for the same question; `window.confirm` is modal and keyboard accessible.
 - *Approve as a reply on each thread (an earlier D50 draft)*: the request was one button beside "Add comment".
 
-**Limits.** The mark says that a comment was edited, not what it said before. Approve is a plain comment, not a separate state. Editing a reply does not change its thread's resolved state.
+**Limits.** The mark says that a comment was edited, not what it said before. Approve is a plain comment, not a separate state. Editing a reply does not change its thread's resolved state. An edit is last writer wins: if another tab changes the same comment while the edit box is open, Save replaces that text. The API still accepts a body of only spaces (`min(1)` before this change); the page never sends one. The edit box takes the focus when it opens and gives it back to Edit when it closes.
 
 **Sources, checked 5 December 2026.** The code: `api/src/routes/comments.ts` (PATCH body author-only, DELETE author or owner, both emit to the version room), `web/src/comments/thread.js` (`applyEvent`), `docs/API.md` (Document has `role`). MDN, Element: keydown event, "keydown events with IME" (check `isComposing` or `keyCode === 229`), https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event.
 
