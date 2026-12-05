@@ -70,7 +70,7 @@ describe("app.css", () => {
 
   // D50: one body size, one small size, one heading scale, consistent gaps
   it("uses one small-text size for hints, small text and comment meta", () => {
-    for (const selector of [".hint", "small", ".comment-meta"]) {
+    for (const selector of [".hint", ".card small", ".comment-meta"]) {
       expect(declarationsOf(selector)["font-size"], selector).toBe("0.9rem");
     }
   });
@@ -93,5 +93,22 @@ describe("app.css", () => {
     expect(declarationsOf(".who")["gap"]).toBe("1.5rem");
     expect(declarationsOf(".who nav")["gap"]).toBe("1.5rem");
     expect(declarationsOf(".who nav")["display"]).toBe("flex");
+  });
+
+  it("defines .hint and button.primary once each, so a later rule cannot override part of them", () => {
+    for (const selector of [".hint", "button.primary"]) {
+      const count = [...css.matchAll(/([^{}]+)\{/g)].filter(([, list]) =>
+        list
+          .split(",")
+          .map((s) => s.trim())
+          .includes(selector),
+      ).length;
+      expect(count, selector).toBe(1);
+    }
+  });
+
+  it("ties the role meaning line to its field by a modifier, not a negative margin", () => {
+    expect(declarationsOf(".field.with-hint")["margin-bottom"]).toBe("0.25rem");
+    expect(declarationsOf(".role-hint")["margin"]).toBe("0 0 1rem");
   });
 });
