@@ -30,22 +30,6 @@ The Gateway and HTTPRoute were in `default`: a kustomization's `namespace` field
 - Checked against the sources: Kustomize's `namespace` reference, the GitHub runner image list (yq preinstalled) and the NGINX Gateway Fabric v2.8.0 chart values, which is also where product telemetry, failing on every run, was turned off. The first two are cited with the date checked in the incident entry in `docs/BUILD_LOG.md`.
 - Tested: CI failed on the check alone, naming `Gateway/contentcollab` (run 41903297929), and passed with the fix (run 41903563958). Recorded in `docs/BUILD_LOG.md`.
 
-## The autoscaler that could not read CPU (#69), 6 November 2026
-
-### Prompt
-
-Before running the load test on DigitalOcean I checked the HPA, and it showed `cpu: <unknown>`. My approach: record the cause and the fix in the architecture first, put the install in a pinned script rather than a dashboard click, and make the load test refuse to run while the autoscaler is blind, with a test written before the code. How should metrics-server be installed on DOKS, and how do we tell from the HPA's status that it is really reading CPU?
-
-### AI Response
-
-Install the upstream metrics-server chart at a pinned version, with the same two replicas and verified kubelet TLS that DigitalOcean's own Marketplace stack uses. Treat the HPA as ready only when its AbleToScale and ScalingActive conditions are True and a CPU utilization is reported. Build the test fixture from the live status, and have the load test stop on a real kubectl error but continue with a warning when no cluster is reachable.
-
-### What Your Team Did With It
-
-- Checked against the sources: DigitalOcean's HPA guide, the chart's Chart.yaml at tag 3.14.0 and DigitalOcean's Marketplace stack, which installs the same chart unpinned. They are cited with the date checked in the entry "The autoscaler could not read CPU (#69, PR #72)" in `docs/BUILD_LOG.md`.
-- Tested: the readiness test failed in CI before the module existed (run 42296688552) and passed after it (run 42297775626); the module is `scripts/hpa-ready.mjs` and the install is `scripts/metrics-server.sh`. Before the install, the check reported `FailedGetResourceMetric` on the live cluster and the load test refused to start; after it the autoscaler read `cpu: 10%/70%` (entry "metrics-server installed; first stepped load test (#69, PR #72)" in `docs/BUILD_LOG.md`).
-- An independent review caught that `--atomic` is deprecated in Helm 4, that PowerShell's `bash` is WSL rather than Git Bash, and that any kubectl failure let the load test continue. All three were fixed in PR #72. Once installed, kubelet TLS worked on DOKS without the insecure flag (same `docs/BUILD_LOG.md` entry).
-
 ## Spreading the API replicas across nodes (#69), 6 November 2026
 
 ### Prompt
@@ -74,9 +58,6 @@ AI explained how a nullable self-referencing foreign key could link a reverted v
 
 ### What Your Team Did With It
 
-- Used the suggestions as a starting point and adapted the migration to fit the existing database schema and project requirements.
-- Added a nullable `reverted_from` column with a self-referencing foreign key to `document_versions(id)`.
-- Replaced the original full checksum uniqueness constraint with a partial unique index on `(document_id, checksum)` where `reverted_from IS NULL`, allowing reverted versions to reuse an existing checksum.
-- Added a down migration to restore the original constraint and updated the schema contract and regression tests.
-- Verified the migration by running `up → down → up` against PostgreSQL and ran `npm test` successfully.
-- Review identified two limitations: the rollback could fail if reverted rows already existed, and the foreign key did not prevent a version from referencing a version belonging to another document. These remained non-blocking review notes.
+- Adapted the suggestions to the existing schema: a nullable `reverted_from` column with a self-referencing foreign key to `document_versions(id)`, and a partial unique index on `(document_id, checksum)` where `reverted_from IS NULL` in place of the full checksum constraint, so a reverted version can reuse a checksum. A down migration restores the original constraint.
+- Verified the migration by running `up → down → up` against PostgreSQL, updated the schema contract and regression tests, and ran `npm test` successfully.
+- Review found two limitations that stayed as non-blocking notes: the rollback can fail if reverted rows already exist, and the foreign key does not stop a version from referencing a version of another document.

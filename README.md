@@ -232,7 +232,6 @@ Milton did not use AI tools for code, and occasionally used Google's AI Mode to 
 
 Jyotiraditya used AI to understand Socket.IO syntax and debug issues involving PostgreSQL migrations and real-time comments.
 
-
 ## Individual Contributions
 
 From merged pull requests and the issue board on 4 December (`gh pr list --state merged`: 83 by Nabeegh, 7 by Jyotiraditya, 7 by Milton, 6 by Eyrika).
@@ -249,6 +248,8 @@ A failure that is quiet is worse than one that is loud. The Operations page's re
 We learned to click through the page as a user does, and not only call the API. A browser run of the demo found nine layout and wording faults that the API checks had passed.
 
 We also learned to measure before claiming. After spreading the pods, the drain and the disruption budget needed several attempts before an in-cluster rolling restart lost no requests. Sixteen requests still failed at 150 requests per second while pods were added, so the claim is less loss, not none (D14).
+
+Real-time events must reach every API replica, which the Socket.IO Redis adapter does.
 
 Finally, tools have to fit the cluster they run on. The Datadog agent did not fit the first 2 GB nodes, while Prometheus and Grafana did once the nodes grew (D18, D19). A single database pod limited our availability, so we added a second PostgreSQL instance (#205, D43).
 
