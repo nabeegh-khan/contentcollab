@@ -63,6 +63,28 @@ describe("listLinks", () => {
   });
 });
 
+describe("listLinks paging", () => {
+  it("follows nextCursor so links past the first page can still be revoked", async () => {
+    const pages = [
+      { items: [{ id: "a", linkToken: "one", expiresAt: null }], nextCursor: "c2" },
+      { items: [{ id: "b", linkToken: "two", expiresAt: null }], nextCursor: null },
+    ];
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(pages.shift()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const links = await listLinks("t0k", DOC, { now: NOW });
+
+    expect(links.map((l) => l.id)).toEqual(["a", "b"]);
+    expect(fetchMock.mock.calls[1][0]).toBe(`/api/v1/documents/${DOC}/shares?limit=100&cursor=c2`);
+  });
+});
+
 describe("revokeLink", () => {
   it("deletes the link share", async () => {
     const fetchMock = answer(204);

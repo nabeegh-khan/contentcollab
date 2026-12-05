@@ -3,7 +3,7 @@
 import { request } from "./client.js";
 
 const MS_PER_SECOND = 1000;
-// The largest page GET /shares allows (docs/API.md); a document has far fewer links than that
+// The largest page GET /shares allows (docs/API.md); redeemed user shares are listed too, so every page is read
 const LIST_LIMIT = 100;
 
 function sharesPath(documentId) {
@@ -24,10 +24,19 @@ function isLive(share, now) {
   return share.expiresAt === null || Date.parse(share.expiresAt) > now;
 }
 
-// The document's link shares that still open, newest first as the API orders them
+// The document's link shares that still open, newest first as the API orders them, over every page
 export async function listLinks(token, documentId, { now = Date.now() } = {}) {
-  const page = await request(`${sharesPath(documentId)}?limit=${LIST_LIMIT}`, { token });
-  return page.items.filter((share) => share.linkToken !== null && isLive(share, now));
+  const links = [];
+  let cursor = null;
+  do {
+    const cursorPart = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const page = await request(`${sharesPath(documentId)}?limit=${LIST_LIMIT}${cursorPart}`, {
+      token,
+    });
+    links.push(...page.items.filter((share) => share.linkToken !== null && isLive(share, now)));
+    cursor = page.nextCursor;
+  } while (cursor);
+  return links;
 }
 
 // Deleting the link share also removes every share redeemed from it (D46)

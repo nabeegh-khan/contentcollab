@@ -137,6 +137,31 @@ describe("LinkSharePanel", () => {
     expect(url).toBe(`/api/v1/documents/${DOC}/shares/s9`);
   });
 
+  it("stops showing the address of a link once it is revoked", async () => {
+    const created = { id: "s1", linkToken: LINK_TOKEN, role: "viewer", expiresAt: LATER };
+    let listed = [];
+    const fetchMock = vi.fn(async (url, init = {}) => {
+      const method = init.method ?? "GET";
+      if (method === "GET" && url === `/api/v1/documents/${DOC}`)
+        return json(200, { id: DOC, role: "owner" });
+      if (method === "GET") return json(200, { items: listed, nextCursor: null });
+      if (method === "POST") {
+        listed = [created];
+        return json(201, created);
+      }
+      listed = [];
+      return json(204);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<LinkSharePanel token="t0k" documentId={DOC} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Create link" }));
+    await screen.findByLabelText("Link address");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke viewer link" }));
+
+    await waitFor(() => expect(screen.queryByLabelText("Link address")).toBeNull());
+  });
+
   it("shows the API's refusal when a link cannot be created", async () => {
     stubApi({ create: () => json(403, { error: "Forbidden", code: "FORBIDDEN" }) });
     render(<LinkSharePanel token="t0k" documentId={DOC} />);

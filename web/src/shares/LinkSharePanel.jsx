@@ -82,7 +82,8 @@ export default function LinkSharePanel({ token, documentId }) {
   const isOwner = useIsOwner(token, documentId);
   const [role, setRole] = useState(ROLES[0]);
   const [seconds, setSeconds] = useState(EXPIRIES[0].seconds);
-  const [address, setAddress] = useState(null);
+  // The link just created: its share id, so a revoke of it also clears its address
+  const [created, setCreated] = useState(null);
   const [links, setLinks] = useState([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
@@ -108,7 +109,7 @@ export default function LinkSharePanel({ token, documentId }) {
     setBusy(true);
     try {
       const share = await createLink(token, documentId, { role, seconds });
-      setAddress(addressFor(share.linkToken));
+      setCreated({ id: share.id, address: addressFor(share.linkToken) });
       refresh();
     } catch (error) {
       setProblem(refusal(error));
@@ -121,7 +122,7 @@ export default function LinkSharePanel({ token, documentId }) {
     setProblem(null);
     setCopied(false);
     try {
-      await navigator.clipboard.writeText(address);
+      await navigator.clipboard.writeText(created.address);
       setCopied(true);
     } catch {
       setProblem(COPY_REFUSED);
@@ -134,6 +135,7 @@ export default function LinkSharePanel({ token, documentId }) {
     try {
       await revokeLink(token, documentId, shareId);
       setLinks((current) => current.filter((link) => link.id !== shareId));
+      setCreated((current) => (current?.id === shareId ? null : current));
     } catch (error) {
       setProblem(refusal(error));
     }
@@ -167,11 +169,11 @@ export default function LinkSharePanel({ token, documentId }) {
           Create link
         </button>
       </form>
-      {address && (
+      {created && (
         <div className="link-address">
           <label className="field">
             <span>Link address</span>
-            <input ref={addressField} type="text" readOnly value={address} />
+            <input ref={addressField} type="text" readOnly value={created.address} />
           </label>
           <button type="button" onClick={copy}>
             Copy

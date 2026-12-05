@@ -160,6 +160,7 @@ describe("POST /links/redeem", () => {
     const response = await redeem(guest, { token: link.token });
 
     expect(response.status).toBe(HTTP_NOT_FOUND);
+    expect(response.body.error).toBe("Link Not Found");
     expect(response.body.code).toBe("NOT_FOUND");
     expect(await shareOf(documentId, guest)).toBeNull();
   });
@@ -170,6 +171,7 @@ describe("POST /links/redeem", () => {
     const response = await redeem(guest, { token: randomBytes(TOKEN_BYTES).toString("base64url") });
 
     expect(response.status).toBe(HTTP_NOT_FOUND);
+    expect(response.body.error).toBe("Link Not Found");
   });
 
   it("answers 404 for a revoked link", async () => {
@@ -182,6 +184,7 @@ describe("POST /links/redeem", () => {
     const response = await redeem(guest, { token: link.token });
 
     expect(response.status).toBe(HTTP_NOT_FOUND);
+    expect(response.body.error).toBe("Link Not Found");
   });
 
   it("removes the redeemed share when the owner revokes the link", async () => {
@@ -249,5 +252,55 @@ describe("POST /links/redeem", () => {
 
     expect(response.status).toBe(HTTP_BAD_REQUEST);
     expect(response.body.code).toBe("VALIDATION");
+  });
+  it("keeps the owner's own share when the owner opens their link", async () => {
+    const owner = await createUser();
+    const { documentId } = await createDocument(owner);
+    const link = await createLink(documentId, "viewer", new Date(Date.now() + HOUR_MS));
+
+    const response = await redeem(owner, { token: link.token });
+
+    expect(response.status).toBe(HTTP_OK);
+    const share = await shareOf(documentId, owner);
+    expect(share?.role).toBe("owner");
+    expect(share?.expires_at).toBeNull();
+  });
+
+  it("stops the redeemed share working once its expiry has passed", async () => {
+    const owner = await createUser();
+    const guest = await createUser();
+    const { documentId } = await createDocument(owner);
+    const link = await createLink(documentId, "viewer", new Date(Date.now() + HOUR_MS));
+    await redeem(guest, { token: link.token });
+    await pool.query(
+      "UPDATE shares SET expires_at = NOW() - INTERVAL '1 second' WHERE document_id = $1 AND user_id = $2",
+      [documentId, guest],
+    );
+
+    const response = await request(app)
+      .get(`/api/v1/documents/${documentId}`)
+      .set("Authorization", bearer(guest));
+
+    expect(response.status).toBe(HTTP_NOT_FOUND);
+  });
+
+  it("never grants owner, even from a link row that says owner", async () => {
+    const owner = await createUser();
+    const guest = await createUser();
+    const { documentId } = await createDocument(owner);
+    const link = await createLink(documentId, "owner", new Date(Date.now() + HOUR_MS));
+
+    const response = await redeem(guest, { token: link.token });
+
+    expect(response.status).toBe(HTTP_NOT_FOUND);
+    expect(await shareOf(documentId, guest)).toBeNull();
+  });
+
+  it("answers 400 for a body with an extra key", async () => {
+    const guest = await createUser();
+
+    const response = await redeem(guest, { token: "abc", role: "owner" });
+
+    expect(response.status).toBe(HTTP_BAD_REQUEST);
   });
 });

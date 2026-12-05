@@ -15,8 +15,8 @@ const redeemSchema = z.strictObject({ token: z.string().min(1).max(MAX_TOKEN_LEN
 
 type RedeemRow = { document_id: string; current_version_id: string | null };
 
-// One statement: find the live link, give the caller its role and expiry, remember which link it came
-// from (revoking the link cascades). A caller with a live share keeps it as it is; an expired share of
+// One statement: find the live link (never an owner one, whatever a row says), give the caller its
+// role and expiry, remember which link it came from (revoking the link cascades). A caller with a live share keeps it as it is; an expired share of
 // theirs is replaced. ON CONFLICT DO UPDATE is atomic under concurrency (PostgreSQL 18, INSERT).
 const REDEEM_SQL = `
   WITH link AS (
@@ -24,6 +24,7 @@ const REDEEM_SQL = `
     FROM shares
     WHERE link_token = $1
       AND (expires_at IS NULL OR expires_at > NOW())
+      AND role <> 'owner'
   ),
   granted AS (
     INSERT INTO shares (document_id, user_id, role, expires_at, granted_by_link_id)
