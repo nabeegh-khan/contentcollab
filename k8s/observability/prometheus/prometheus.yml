@@ -7,6 +7,10 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# Alerting rules (ARCHITECTURE D48), in the same ConfigMap; relative to this file
+rule_files:
+  - alert-rules.yml
+
 scrape_configs:
   - job_name: prometheus
     static_configs:

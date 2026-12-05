@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { liveSources, type LiveDeps } from "./live.js";
-import { ALERT_QUERIES } from "./alerts.js";
+import { ALERT_QUERIES, FIRING_RULES_QUERY } from "./alerts.js";
 import { DISK_QUERY } from "./disk.js";
 import { KubeApiError } from "../replicas.js";
 
@@ -365,7 +365,12 @@ describe("liveSources", () => {
     const s = liveSources(d);
     expect(await s.diskUsed?.()).toBe(DISK_PERCENT);
     await s.alerts?.();
-    expect(asked).toEqual([DISK_QUERY, ALERT_QUERIES.cpu, ALERT_QUERIES.memory]);
+    expect(asked).toEqual([
+      DISK_QUERY,
+      ALERT_QUERIES.cpu,
+      ALERT_QUERIES.memory,
+      FIRING_RULES_QUERY,
+    ]);
   });
 
   it("leaves the new sources null without a cluster or without Prometheus", () => {

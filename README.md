@@ -50,7 +50,7 @@ The objectives follow D5:
 | Scaling and availability | HorizontalPodAutoscaler (2 to 5 API pods at 70% CPU), a PodDisruptionBudget, rolling updates with no unavailable pod, a 10 s pre-stop drain, a spread rule across nodes | D5, D14 |
 | Serverless | One DigitalOcean Function, `compare/diff`, with the in-API diff as the fallback | D39 |
 | CI/CD | GitHub Actions: checks on every pull request; on merge, images, a migration Job, the rollout, a smoke check, and an undo of what the run changed if it fails | D20, D24, D25 |
-| Monitoring | Prometheus, kube-state-metrics and Grafana in an `observability` namespace; `/metrics` and JSON request logs; the Operations page; DigitalOcean metrics and three alert policies | D16, D19, D31, D35 |
+| Monitoring | Prometheus, kube-state-metrics and Grafana in an `observability` namespace; `/metrics` and JSON request logs; the Operations page; DigitalOcean metrics and three alert policies; four Prometheus alert rules | D16, D19, D31, D35, D48 |
 
 **Why Kubernetes and not Docker Swarm (D1).** Auto-scaling needs an autoscaler, which Swarm lacks (D1, lecture 6). The database needs a volume that follows its pod: a PersistentVolumeClaim reattaches the block volume on whichever node runs PostgreSQL, while a Swarm named volume pins the service to one node. Both were measured: the autoscaler took the API from 2 to 5 pods ([`2026-11-21-hpa-watch.txt`](docs/evidence/2026-11-21-hpa-watch.txt)), and a node drain moved the then single PostgreSQL pod with its data ([`2026-11-20-restart-test-drain.txt`](docs/evidence/2026-11-20-restart-test-drain.txt)). The cost is more objects to get right, so CI renders both overlays and checks them against the Kubernetes schemas.
 
@@ -115,7 +115,7 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 - **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)). Tested, not drilled in production.
 
-API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, and database disk used on the Operations page (#202).
+API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, database disk used on the Operations page (#202), and idempotency keys and optimistic locking on writes (D48).
 
 ## User Guide
 
