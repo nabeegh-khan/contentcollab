@@ -81,6 +81,79 @@ describe("DatabaseCard", () => {
     expect(region().getByRole("status").textContent).toBe("Not available: unavailable");
   });
 
+  // D45 A: which instance is primary and which is replica, where each runs, and how far behind the replica is
+  const instance = (pod, role, node) => ({ component: "postgres", pod, role, node });
+  const instances = [
+    instance("pg-1", "primary", "default-368do2"),
+    instance("pg-2", "replica", "default-3aodxs"),
+  ];
+  const streaming = (over = {}) => ({
+    name: "pg-2",
+    state: "streaming",
+    syncState: "async",
+    lagBytes: 0,
+    replayLagSeconds: null,
+    ...over,
+  });
+
+  it("names the primary and its node", () => {
+    render(
+      <DatabaseCard
+        data={snapshot(card({ standbys: [streaming()] }), { containers: instances })}
+      />,
+    );
+    expect(region().getByText("Primary: pg-1 on node default-368do2")).toBeTruthy();
+  });
+
+  it("names the replica, its node, its replication state and its lag", () => {
+    render(
+      <DatabaseCard
+        data={snapshot(card({ standbys: [streaming()] }), { containers: instances })}
+      />,
+    );
+    expect(
+      region().getByText(
+        "Replica: pg-2 on node default-3aodxs, streaming (asynchronous), 0 B behind, replay lag: none, idle",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows a measured lag in bytes and seconds", () => {
+    const standbys = [streaming({ lagBytes: 2_621_440, replayLagSeconds: 0.04 })];
+    render(<DatabaseCard data={snapshot(card({ standbys }), { containers: instances })} />);
+    expect(
+      region().getByText(
+        "Replica: pg-2 on node default-3aodxs, streaming (asynchronous), 2.5 MB behind, replay lag: 0.04 s",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("says when a replica pod is not streaming", () => {
+    render(<DatabaseCard data={snapshot(card({ standbys: [] }), { containers: instances })} />);
+    expect(
+      region().getByText("Replica: pg-2 on node default-3aodxs, not streaming from the primary"),
+    ).toBeTruthy();
+  });
+
+  it("still shows a standby when the pod list could not be read", () => {
+    render(
+      <DatabaseCard data={snapshot(card({ standbys: [streaming()] }), { containers: null })} />,
+    );
+    expect(
+      region().getByText(
+        "Replica: pg-2 on node not available, streaming (asynchronous), 0 B behind, replay lag: none, idle",
+      ),
+    ).toBeTruthy();
+    expect(region().getByText("Primary: not available")).toBeTruthy();
+  });
+
+  it("adds no instance lines for a database that is not a CloudNativePG cluster", () => {
+    const old = [{ component: "postgres", pod: "postgres-0", role: null, node: "n1" }];
+    render(<DatabaseCard data={snapshot(card({ standbys: [] }), { containers: old })} />);
+    expect(region().queryByText(/^Primary:/)).toBeNull();
+    expect(region().queryByText(/^Replica:/)).toBeNull();
+  });
+
   it("says not available where the snapshot has no database card", () => {
     render(<DatabaseCard data={{ errors: {}, storage: {} }} />);
     expect(region().getByRole("status").textContent).toBe("Not available: no data");
