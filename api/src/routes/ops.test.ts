@@ -514,6 +514,7 @@ describe("GET /api/v1/ops core health (D35)", () => {
       thresholdPercent: POLICY_THRESHOLD,
       windowMinutes: POLICY_WINDOW,
       rows: [{ metric: "CPU", thresholdPercent: POLICY_THRESHOLD, valuePercent: 31 }],
+      firingRules: 0,
     }),
   };
 

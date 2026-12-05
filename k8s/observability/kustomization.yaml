@@ -18,6 +18,7 @@ configMapGenerator:
   - name: prometheus-config
     files:
       - prometheus/prometheus.yml
+      - prometheus/alert-rules.yml
   - name: grafana-datasources
     files:
       - grafana/datasources.yaml
