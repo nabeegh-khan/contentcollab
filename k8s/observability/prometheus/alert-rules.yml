@@ -1,0 +1,57 @@
+# Alerting rules (ARCHITECTURE D46), loaded by prometheus.yml and tested by
+# alert-rules.test.yml in CI. There is no Alertmanager: a firing rule shows on
+# Prometheus's /alerts page and in the Operations page's Alerts card, and
+# sends no email (the DigitalOcean policies of scripts/alerts.sh do that).
+# The API rules use the Traffic card's selector (api/src/lib/ops/traffic.ts):
+# the scrape of /metrics and the Operations page's own polling are not traffic.
+groups:
+  - name: contentcollab
+    rules:
+      - alert: ApiErrorRatioHigh
+        expr: |
+          (sum(rate(http_requests_total{job="api",route!~"/metrics|/api/v1/ops(/.*)?",status_class="5xx"}[5m])) or vector(0))
+            / sum(rate(http_requests_total{job="api",route!~"/metrics|/api/v1/ops(/.*)?"}[5m]))
+            > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of API requests answered 5xx for 5 minutes"
+
+      # 1 s is a bucket bound of the API's histogram (api/src/lib/metrics.ts)
+      - alert: ApiLatencyP95High
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="api",route!~"/metrics|/api/v1/ops(/.*)?"}[5m])))
+            > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency above 1 s for 5 minutes"
+
+      # kube-state-metrics, pods in contentcollab only (--resources, --namespaces)
+      - alert: ContainerRestartsHigh
+        expr: |
+          sum by (namespace, pod, container) (
+            increase(kube_pod_container_status_restarts_total{namespace="contentcollab"}[15m]))
+            > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.container }} in pod {{ $labels.pod }} restarted more than 3 times in 15 minutes"
+
+      # The claims of the Operations page's disk figure (api/src/lib/ops/disk.ts).
+      # No series until the kubelet's volume statistics are scraped (#202);
+      # until then the rule cannot fire
+      - alert: DatabaseDiskHigh
+        expr: |
+          max by (persistentvolumeclaim) (
+            kubelet_volume_stats_used_bytes{namespace="contentcollab",persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"}
+              / kubelet_volume_stats_capacity_bytes{namespace="contentcollab",persistentvolumeclaim=~"data-postgres-0|pg-[0-9]+"})
+            > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database disk {{ $labels.persistentvolumeclaim }} is more than 80% full"

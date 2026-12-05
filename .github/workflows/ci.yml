@@ -183,6 +183,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD/k8s/observability/prometheus:/cfg:ro" -w /cfg \
             --entrypoint promtool prom/prometheus:v3.16.0 test rules dashboard.test.yml
+      - name: promtool test rules (the alerting rules, D46)
+        run: |
+          docker run --rm -v "$PWD/k8s/observability/prometheus:/cfg:ro" -w /cfg \
+            --entrypoint promtool prom/prometheus:v3.16.0 test rules alert-rules.test.yml
       - name: Rendered objects and dashboard
         # yq 4 is preinstalled on the Ubuntu runner
         run: node --test k8s/observability/*.test.mjs
