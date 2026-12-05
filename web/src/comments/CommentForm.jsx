@@ -55,9 +55,9 @@ export default function CommentForm({
   }
 
   function handleKeyDown(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.repeat || partOfComposition(event)) return;
-    event.preventDefault();
-    send(text, true);
+    if (event.key !== "Enter" || event.shiftKey || partOfComposition(event)) return;
+    event.preventDefault(); // a plain Enter never types a new line, held or not
+    if (!event.repeat) send(text, true);
   }
 
   return (
