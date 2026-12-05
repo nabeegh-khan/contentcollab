@@ -107,4 +107,16 @@ describe("DocumentPage", () => {
     await screen.findByText("No comments yet.");
     expect(screen.getByRole("heading", { name: "Document" })).toBeTruthy();
   });
+
+  it("passes the caller's role from the document to the comments, so Approve shows only to those who may comment (D51)", async () => {
+    renderPage({ document: { id: DOC, title: "Draft", role: "commenter" } });
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("shows no Approve to a viewer", async () => {
+    renderPage({ document: { id: DOC, title: "Draft", role: "viewer" } });
+    await screen.findByRole("heading", { name: "Draft" });
+    await screen.findByText("No comments yet.");
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  });
 });

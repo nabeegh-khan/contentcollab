@@ -99,6 +99,7 @@ router.patch(
           `UPDATE comments
            SET body = $2,
                resolved = $3,
+               edited_at = CASE WHEN body IS DISTINCT FROM $2 THEN NOW() ELSE edited_at END,
                updated_at = NOW(),
                row_version = row_version + 1
            WHERE id = $1`,
@@ -109,6 +110,7 @@ router.patch(
           await client.query(
             `UPDATE comments
              SET body = $2,
+                 edited_at = CASE WHEN body IS DISTINCT FROM $2 THEN NOW() ELSE edited_at END,
                  updated_at = NOW(),
                  row_version = row_version + 1
              WHERE id = $1`,
@@ -141,7 +143,8 @@ router.patch(
            c.anchor,
            c.resolved,
            c.created_at AS "createdAt",
-           c.updated_at AS "updatedAt"
+           c.updated_at AS "updatedAt",
+           c.edited_at AS "editedAt"
          FROM comments c
          LEFT JOIN users u ON u.id = c.author_id
          WHERE c.id = $1`,
@@ -221,7 +224,8 @@ router.post(
            i.anchor,
            i.resolved,
            i.created_at AS "createdAt",
-           i.updated_at AS "updatedAt"
+           i.updated_at AS "updatedAt",
+           i.edited_at AS "editedAt"
          FROM inserted i
          LEFT JOIN users u ON u.id = i.author_id`,
         [versionId, authorId, parentId ?? null, body, JSON.stringify(anchor ?? null)],
@@ -381,6 +385,7 @@ router.get(
         root.resolved AS resolved,
         c.created_at AS "createdAt",
         c.updated_at AS "updatedAt",
+        c.edited_at AS "editedAt",
         c.sequence_number::text AS "sequenceNumber"
       FROM comments c
       JOIN comment_roots roots ON roots.id = c.id
