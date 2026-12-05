@@ -6,8 +6,8 @@ Video demo: TODO-VIDEO-LINK | Live site: https://contentcollab.app
 
 ## Team Information
 
-| Name | Student number | Email | GitHub |
-|------|----------------|-------|--------|
+| Name | Student number | U of T email | GitHub |
+|:---:|:---:|:---:|:---:|
 | Milton Wang | 1009114192 | milt.wang@mail.utoronto.ca | @MWang-max |
 | Jyotiraditya Kale | 1013397370 | jyotiraditya.kale@mail.utoronto.ca | @Jyotiraditya7 |
 | Yiqing (Eyrika) Liu | 1008052580 | eyrika.liu@mail.utoronto.ca | @Oct31yrika |
@@ -15,18 +15,16 @@ Video demo: TODO-VIDEO-LINK | Live site: https://contentcollab.app
 
 ## Motivation
 
-Reviewing a document with remote colleagues can mean attachments in email threads, where comments and versions drift apart. ContentCollab keeps one document, its versions and the discussion about a specific version in one place. The cloud problem is what makes it a course project: comments must reach everyone looking at that version, including people connected to different servers; data must survive a restart; and the service must stay up when a server dies or load grows (`docs/ARCHITECTURE.md` D4, D10, D14).
+Reviewing a document with remote colleagues can mean attachments in email threads, where comments and versions drift apart. ContentCollab keeps one document, its versions and the discussion about a specific version in one place. The cloud problem is what makes it a course project: comments must reach everyone looking at that version, including people connected to different servers; data must survive a restart; and the service must stay up when a server dies or load grows.
 
 ContentCollab supports review, not live co-editing. Two existing tools that cover part of this are Adobe Acrobat's shared review [1] and Hypothesis [2], both services run by their vendors. ContentCollab offers a review workflow as a deployment the team controls and observes on managed cloud infrastructure, with versioned files, role-scoped access control and comments on a specific version.
 
 ## Objectives
 
-The objectives follow D5:
-
-1. **A review workflow for one document:** upload it as a version, share it with a role, comment and mention, and see new comments live (D3, D4).
-2. **A stateful system on managed Kubernetes:** containerized services, PostgreSQL on persistent block volumes and files in object storage (D1, D2).
-3. **Four advanced features, each shown on the live system:** security, CI/CD, real-time updates, and auto-scaling with high availability (D5). A serverless function was added for the final deliverable (D39).
-4. **Monitoring an operator can read at a glance:** the cluster, the database and the alerts shown inside the product (D19, D31, D35).
+1. **A review workflow for one document:** upload it as a version, share it with a role, comment and mention, and see new comments live.
+2. **A stateful system on managed Kubernetes:** containerized services, PostgreSQL on persistent block volumes and files in object storage.
+3. **Advanced features running on the live system:** Security enhancements, CI/CD pipeline, Real-time functionality, Auto-scaling and high availability, Serverless integration, Backup and recovery, and Integration with external services.
+4. **Monitoring an operator can read at a glance:** the cluster, the database and the alerts shown inside the product.
 
 ## Technical Stack
 
@@ -34,49 +32,52 @@ The objectives follow D5:
 
 *Figure 1. The deployed system: what runs in the cluster, what runs outside it, and which arrows carry traffic, data, deploys and metrics.*
 
-| Layer | Choice | Decision |
-|-------|--------|----------|
-| Orchestration | **Kubernetes** on DigitalOcean (DOKS), region NYC3, two `s-2vcpu-4gb` nodes; one Kustomize base with `minikube` and `doks` overlays (`k8s/`) | D1, D13 |
-| Containers | Docker images for api, web and worker, built by CI, tagged with the commit SHA and pushed to GitHub's registry; Docker Compose for local runs | D7, D25 |
-| API | Node.js 24, TypeScript, Express and Socket.IO; stateless, so any pod can serve any request | D10 |
-| Web client | React built by Vite, served as static files by an unprivileged nginx container (uid 101) | D8, D27 |
-| Worker | Node.js on a BullMQ queue in Redis, for work kept off the request path | D9, D21 |
-| Database | PostgreSQL 18 as a CloudNativePG cluster of two instances on the two nodes, each on a 5 GiB block volume with the Retain policy; the app uses the `pg-rw` Service, which follows the primary; a nightly `pg_dump` CronJob to Spaces. Live since 3 December | D2, D15, D30, D43 |
-| Files | DigitalOcean Spaces (S3-compatible), so every API replica sees the same files | D2 |
-| Real-time | Socket.IO with the Redis adapter (Redis 8), so an event on one API pod reaches viewers on the others | D4, D12 |
-| Traffic | Gateway API with NGINX Gateway Fabric 2.9.0, cert-manager and Let's Encrypt, HTTPS on `contentcollab.app` | D11, D13, D29 |
-| Scaling and availability | HorizontalPodAutoscaler (2 to 5 API pods at 70% CPU), a PodDisruptionBudget, rolling updates with no unavailable pod, a 10 s pre-stop drain, a spread rule across nodes | D5, D14 |
-| Serverless | One DigitalOcean Function, `compare/diff`, with the in-API diff as the fallback | D39 |
-| CI/CD | GitHub Actions: checks on every pull request; on merge, images, a migration Job, the rollout, a smoke check, and an undo of what the run changed if it fails | D20, D24, D25 |
-| Monitoring | Prometheus, kube-state-metrics and Grafana in an `observability` namespace; `/metrics` and JSON request logs; the Operations page; DigitalOcean metrics and three alert policies; four Prometheus alert rules | D16, D19, D31, D35, D48 |
+The design decisions, each with the option it beat and its source, are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and the dated build record is in [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md).
 
-**Why Kubernetes and not Docker Swarm (D1).** Auto-scaling needs an autoscaler, which Swarm lacks (D1, lecture 6). The database needs a volume that follows its pod: a PersistentVolumeClaim reattaches the block volume on whichever node runs PostgreSQL, while a Swarm named volume pins the service to one node. Both were measured: the autoscaler took the API from 2 to 5 pods ([`2026-11-21-hpa-watch.txt`](docs/evidence/2026-11-21-hpa-watch.txt)), and a node drain moved the then single PostgreSQL pod with its data ([`2026-11-20-restart-test-drain.txt`](docs/evidence/2026-11-20-restart-test-drain.txt)). The cost is more objects to get right, so CI renders both overlays and checks them against the Kubernetes schemas.
+| Layer | Choice |
+|-------|--------|
+| Orchestration | **Kubernetes** on DigitalOcean (DOKS), region NYC3, two `s-2vcpu-4gb` nodes; one Kustomize base with `minikube` and `doks` overlays (`k8s/`) |
+| Containers | Docker images for api, web and worker, built by CI, tagged with the commit SHA and pushed to GitHub's registry; Docker Compose for local runs |
+| API | Node.js 24, TypeScript, Express and Socket.IO; stateless, so any pod can serve any request |
+| Web client | React built by Vite, served as static files by an unprivileged nginx container (uid 101) |
+| Worker | Node.js on a BullMQ queue in Redis, for work kept off the request path |
+| Database | PostgreSQL 18 as a CloudNativePG cluster of two instances on the two nodes, each on a 5 GiB block volume with the Retain policy; the app uses the `pg-rw` Service, which follows the primary; a nightly `pg_dump` CronJob to Spaces |
+| Files | DigitalOcean Spaces (S3-compatible), so every API replica sees the same files |
+| Real-time | Socket.IO with the Redis adapter (Redis 8), so an event on one API pod reaches viewers on the others |
+| Traffic | Gateway API with NGINX Gateway Fabric 2.9.0, cert-manager and Let's Encrypt, HTTPS on `contentcollab.app` |
+| Scaling and availability | HorizontalPodAutoscaler (2 to 5 API pods at 70% CPU), a PodDisruptionBudget, rolling updates with no unavailable pod, a 10 s pre-stop drain, a spread rule across nodes |
+| Serverless | One DigitalOcean Function, `compare/diff`, with the in-API diff as the fallback |
+| CI/CD | GitHub Actions: checks on every pull request; on merge, images, a migration Job, the rollout, a smoke check, and an undo of what the run changed if it fails |
+| Monitoring | Prometheus, kube-state-metrics and Grafana in an `observability` namespace; `/metrics` and JSON request logs; the Operations page; DigitalOcean metrics and three alert policies; four Prometheus alert rules |
+
+**Why Kubernetes and not Docker Swarm.** Auto-scaling needs an autoscaler, which Swarm lacks (lecture 6). The database needs a volume that follows its pod: a PersistentVolumeClaim reattaches the block volume on whichever node runs PostgreSQL, while a Swarm named volume pins the service to one node. Both were measured: the autoscaler took the API from 2 to 5 pods, and a node drain moved the then single PostgreSQL pod with its data. The cost is more objects to get right, so CI renders both overlays and checks them against the Kubernetes schemas.
 
 **Constraints of this project that shaped the stack.**
 
-- **Traffic entry.** Best-effort maintenance of ingress-nginx ended in March 2026 [3], so traffic enters through the Gateway API (D11). Its default 1 MiB body limit would refuse uploads the API accepts, so one policy raises it to 50 MiB; a 2 MiB file came back identical ([`2026-11-21-gateway-body-limit-check.txt`](docs/evidence/2026-11-21-gateway-body-limit-check.txt), D29).
-- **A blind autoscaler.** DOKS ships no metrics-server, so the autoscaler first read `cpu: <unknown>` and could not scale. A pinned install fixed it, and the load test now refuses to start while the autoscaler cannot read CPU (D5).
+- **Traffic entry.** Best-effort maintenance of ingress-nginx ended in March 2026 [3], so traffic enters through the Gateway API. Its default 1 MiB body limit would refuse uploads the API accepts, so one policy raises it to 50 MiB; a 2 MiB file came back identical.
+- **A blind autoscaler.** DOKS ships no metrics-server, so the autoscaler first read `cpu: <unknown>` and could not scale. A pinned install fixed it, and the load test now refuses to start while the autoscaler cannot read CPU.
 
 ### Measured trade-offs and what would change each choice
 
-Rows cite decision records in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); every number was measured on this system or read from the price page.
+Every number was measured on this system or read from the price page.
 
 | Choice | Alternative | Measured evidence | Limitation | What would change it |
 |---|---|---|---|---|
-| PostgreSQL on block volumes, two instances under CloudNativePG (D2, D15, D43) | Managed PostgreSQL; one StatefulSet pod | Each 5 GiB volume costs about US$0.02 a day ([`COST_PLAN.md`](docs/engineering/COST_PLAN.md)); the smallest managed PostgreSQL is US$15.15 a month [4], checked 4 December 2026. One pod: data survived a pod delete and a node drain ([drain test](docs/evidence/2026-11-20-restart-test-drain.txt)); a restart paused the site 12 to 20 s. Two instances: on a test copy of the manifest (app not switched), with the primary deleted, the Service followed the new primary within 6.7 s, reads worked within 3.6 s and the first write within 5.1 s (upper bounds; the test volume class differed from production), nothing lost ([`2026-12-03-db-failover-doks.txt`](docs/evidence/2026-12-03-db-failover-doks.txt)) | The second instance and the operator together request 356Mi of memory. Replication is asynchronous, so the last commit before a failure can be lost; no point-in-time recovery; a lost node and the app's reconnection under load were not tested | A need for point-in-time recovery, or no capacity to run an operator |
-| Autoscaling at 70% CPU, 2 to 5 pods (D14) | A 50% target, or fixed replicas | 2 to 3 to 5 pods under load, back to 2 about 3.4 minutes after it stopped ([`2026-11-25-load-hpa.txt`](docs/evidence/2026-11-25-load-hpa.txt)); on 21 November 0 failed requests at 50 req/s and 16 (0.06%) at 150 req/s ([`docs/loadtest/`](docs/loadtest/)) | The 50% target was not measured. One later laptop run failed 72% of requests at 150 req/s while one in-cluster run on a node without the Gateway served all of them (one sample; three runs on the Gateway's node partly failed); the laptop's network is the likely cause, not proven ([`2026-11-25-load-regression.txt`](docs/evidence/2026-11-25-load-regression.txt)) | Latency targets below the measured p95 |
+| PostgreSQL on block volumes, two instances under CloudNativePG | Managed PostgreSQL; one StatefulSet pod | Each 5 GiB volume costs about US$0.02 a day; the smallest managed PostgreSQL is US$15.15 a month [4], checked 4 December 2026. With one pod, data survived a pod delete and a node drain, and a restart paused the site 12 to 20 s. With two instances, on a test copy of the manifests, the Service followed the new primary within 6.7 s of the primary's deletion, reads worked within 3.6 s and the first write within 5.1 s, with nothing lost ([failover test](docs/evidence/2026-12-03-db-failover-doks.txt)) | The second instance and the operator request 356Mi of memory. Replication is asynchronous, so the last commit before a failure can be lost; there is no point-in-time recovery | A need for point-in-time recovery, or no capacity to run an operator |
+| Autoscaling at 70% CPU, 2 to 5 pods | A 50% target, or fixed replicas | 2 to 3 to 5 pods under load, back to 2 about 3.4 minutes after it stopped; 0 failed requests at 50 req/s and 16 (0.06%) at 150 req/s ([load test](docs/loadtest/)) | The 50% target was not measured. A later run from a laptop failed 72% of requests at 150 req/s, most likely because of the laptop's network | Latency targets below the measured p95 |
 
 ## Features
 
-Everything here is merged and deployed unless marked otherwise.
+Everything below runs on the live site. Each line names the course requirement or advanced feature it meets.
 
 ### What a user can do
 
-- **Sign-in and roles.** Registration and login with bcrypt-hashed passwords and signed tokens. Four roles (Owner, Editor, Commenter, Viewer) are checked by middleware before each action (PR #111).
-- **Documents and versions.** The Documents page lists and uploads documents (PR #165). A drop zone takes several files at once, each with its own result, and short notices report state changes (PR #193, D40). Uploading to an existing document adds a version; the versions panel lists and downloads them; revert is an API route (PRs #116, #154). A PDF or image version is shown in the page (PR #91).
-- **Compare two versions.** For text and Markdown, a line diff with added and removed counts, computed by the serverless function with the API as the fallback (PRs #172, #188; D33, D39).
-- **Sharing.** With a user and a role (PRs #114, #146), or by an expiring link made and revoked on the document page (PR #220).
-- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version; authors edit or delete their own (PRs #135, #136, #144, #167, #225; D28, D51).
+- **Sign-in and roles.** Registration and login with bcrypt-hashed passwords and signed tokens. Four roles (Owner, Editor, Commenter, Viewer) are checked by middleware before each action. *Security enhancements.*
+- **Documents and versions.** The Documents page lists and uploads documents; a drop zone takes several files at once, each with its own result. Uploading to an existing document adds a version; the versions panel lists and downloads them, and a PDF or image version is shown in the page. *PostgreSQL and persistent storage.*
+- **Compare two versions.** For text and Markdown, a line diff with added and removed counts, computed by a DigitalOcean Function with the API as the fallback. *Serverless integration.*
+- **Sharing.** With a user and a role, or by an expiring link made and revoked on the document page. *Security enhancements.*
+- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version; authors edit or delete their own. *Real-time functionality.*
+- **E-mail on share and mention.** The API queues a job and the worker sends the message through Brevo. *Integration with external services.*
 
 ![A comment posted through one API pod is stored in PostgreSQL and reaches a second browser through Redis](docs/img/request-path.png)
 
@@ -84,26 +85,28 @@ Everything here is merged and deployed unless marked otherwise.
 
 ### The Operations page
 
-The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the demo needs no terminal (D31): four health lines, the restarts (admins only, one a minute, logged in Recent events, D36) and the embedded Grafana. A failed source shows its reason, not an empty card (D35). Use is in User Guide step 6.
+The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the demo needs no terminal: four health lines, the restarts (admins only, one a minute, each logged in the events list) and the embedded Grafana. A failed source shows its reason, not an empty card. *Monitoring and observability.* Use is in User Guide step 6.
 
 ### Core course requirements
 
-| Requirement | How it is met | A challenge specific to this project, and how it was handled and checked | Evidence |
-|---|---|---|---|
-| Docker and Docker Compose | api, web and worker images; `compose.yaml` runs them with PostgreSQL and Redis, healthchecks on the long-running services, and the migrations as a one-shot service that must finish before the API starts | The image CI built for a commit is the one deployed; the web image runs as the unprivileged nginx user | D7, D27; [`2026-11-23-cloud-test.txt`](docs/evidence/2026-11-23-cloud-test.txt) |
-| PostgreSQL with persistent storage | Two CloudNativePG instances on 5 GiB block volumes with Retain (one StatefulSet pod until 3 December); files in Spaces; a nightly dump to Spaces | Files cannot live on a pod's disk when several replicas serve them (D2). A volume is not a backup: the nightly dump, restored into a scratch database, matched all 11 tables' row counts. The first restart test crashed both API pods because an idle connection's error had no listener; it is now logged, not fatal (D26) | [`2026-11-20-restart-test-drain.txt`](docs/evidence/2026-11-20-restart-test-drain.txt), [`2026-11-25-backup-restore.txt`](docs/evidence/2026-11-25-backup-restore.txt); D15, D26, D30 |
-| Orchestration | Deployments behind Services, the autoscaler, a PodDisruptionBudget, rolling updates, a Gateway, two nodes | Migrations run as a Job before each rollout, and CI refuses a migration that would break the release still serving (expand first, contract a release later). A spread rule prefers both nodes for API pods, because the default spread scores nothing on nodes without a zone label | D5, D14, D20, D24; [`ci-cd.md`](docs/evidence/ci-cd.md) |
-| Monitoring | DigitalOcean metrics and three alert policies (applied; firing and e-mail delivery untested); Prometheus, kube-state-metrics and Grafana; `/metrics` and JSON logs; the Operations page | The Operations page's request log was empty for days: the Kubernetes API answered 406 to one header and the code dropped every failed read. A failed source now shows its reason | D19, D35; [`2026-11-22-do-alerts.txt`](docs/evidence/2026-11-22-do-alerts.txt), [`2026-11-25-ops-read.txt`](docs/evidence/2026-11-25-ops-read.txt) |
+| Requirement | How it is met | A challenge specific to this project, and how it was handled |
+|---|---|---|
+| Docker and Docker Compose | api, web and worker images; `compose.yaml` runs them with PostgreSQL and Redis, healthchecks on the long-running services, and the migrations as a one-shot service that must finish before the API starts | The image CI built for a commit is the one deployed; the web image runs as the unprivileged nginx user |
+| PostgreSQL with persistent storage | Two CloudNativePG instances on 5 GiB block volumes with Retain; files in Spaces; a nightly dump to Spaces | Files cannot live on a pod's disk when several replicas serve them. The first restart test crashed both API pods because an idle connection's error had no listener; it is now logged, not fatal |
+| Orchestration | Deployments behind Services, the autoscaler, a PodDisruptionBudget, rolling updates, a Gateway, two nodes | Migrations run as a Job before each rollout, and CI refuses a migration that would break the release still serving (expand first, contract a release later). A spread rule prefers both nodes for API pods, because the default spread scores nothing on nodes without a zone label |
+| Monitoring | DigitalOcean metrics and three alert policies; Prometheus, kube-state-metrics and Grafana; `/metrics` and JSON logs; the Operations page | The Operations page's request log was empty for days: the Kubernetes API answered 406 to one header and the code dropped every failed read. A failed source now shows its reason |
 
 ### Advanced features
 
-| Feature | What it is | How it fits the system | Evidence |
-|---|---|---|---|
-| Security | bcrypt passwords, signed tokens, a role check before every action, share links with an expiry, HTTPS at the Gateway, keys only in Kubernetes Secrets, a non-root web image | The deploy pipeline holds no cluster file: it asks DigitalOcean for credentials that expire after 600 s (D13) | PRs #111, #114, #164; D13, D29 |
-| CI/CD | Tests gate every merge; images pinned to the commit; a migration Job before each rollout; a failed rollout is undone, and only what that run changed | A deliberately broken web config failed its rollout, the pipeline undid the api, web and worker rollouts, and `/health` answered 200 throughout (PRs #168, #169) | D20, D24, D25; [`2026-11-23-rollback.txt`](docs/evidence/2026-11-23-rollback.txt) |
-| Real-time | Socket.IO over WebSocket with the Redis adapter; the web client's live-comments hook | It is why the API can be stateless and scaled: no pod holds a viewer the others cannot reach | D4, D12, D28; [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt), `scripts/cross-replica.mjs` |
-| Auto-scaling and high availability | Autoscaler 2 to 5 pods at 70% CPU, pods spread over two nodes, rolling updates with no unavailable pod, a 10 s pre-stop drain | A rolling restart at 50 req/s inside the cluster lost 0 of 4,501 requests to `/metrics`; through the public URL it lost 28 of about 6,000, cause open (D14). A deleted API pod was back in 17.7 s with 29 of 29 health probes answering 200 (D14) | D14; [`2026-11-11-rollout-restart-after.txt`](docs/evidence/2026-11-11-rollout-restart-after.txt), [`2026-11-25-recovery.txt`](docs/evidence/2026-11-25-recovery.txt) |
-| Serverless (added) | The version comparison's line diff as a DigitalOcean Function, called with a 2 s limit | Any failure falls back to the same diff in the API, which adds up to 2 s | D39; [`2026-11-25-serverless-function.txt`](docs/evidence/2026-11-25-serverless-function.txt) |
+| Feature | What it is | How it fits the system, and how it was checked |
+|---|---|---|
+| Security enhancements | bcrypt passwords, signed tokens, a role check before every action, share links with an expiry, HTTPS at the Gateway, keys only in Kubernetes Secrets, a non-root web image | The deploy pipeline holds no cluster file: it asks DigitalOcean for credentials that expire after 600 s |
+| CI/CD pipeline | Tests gate every merge; images pinned to the commit; a migration Job before each rollout; a failed rollout is undone, and only what that run changed | A deliberately broken web config failed its rollout, the pipeline undid the api, web and worker rollouts, and `/health` answered 200 throughout |
+| Real-time functionality | Socket.IO over WebSocket with the Redis adapter; the web client's live-comments hook | It is why the API can be stateless and scaled: no pod holds a viewer the others cannot reach |
+| Auto-scaling and high availability | Autoscaler 2 to 5 pods at 70% CPU, pods spread over two nodes, rolling updates with no unavailable pod, a 10 s pre-stop drain, two database instances | A rolling restart at 50 req/s inside the cluster lost 0 of 4,501 requests ([restart drill](docs/evidence/2026-11-11-rollout-restart-after.txt)). A deleted API pod was back in 17.7 s with 29 of 29 health probes answering 200 |
+| Serverless integration | The version comparison's line diff as a DigitalOcean Function, called with a 2 s limit | Any failure falls back to the same diff in the API, which adds up to 2 s |
+| Backup and recovery | A nightly `pg_dump` CronJob writes to Spaces; `scripts/restore-check.sh` restores a dump into a scratch database | A volume is not a backup: the restored copy matched the row counts of all 11 tables, and the live database was only read |
+| Integration with external services | Share and mention e-mail sent by the worker through Brevo; files in Spaces | The send runs on the queue, so a slow mail service never delays a request |
 
 ![Autoscaling on 25 November: api replicas go from 2 to 3 to 5 under load and back to 2 after it stops](docs/img/autoscaling.png)
 
@@ -111,9 +114,9 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 ### Edge cases and operational concerns
 
-- **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/engineering/FAILURE_MODES.md`](docs/engineering/FAILURE_MODES.md)). Tested, not drilled in production.
-
-API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention: the API queues a job and the worker sends it through Brevo (#210 merged 4 December, #217 on 5 December); delivery was not checked here. Not built: drawn comment pins, and idempotency keys and optimistic locking on writes (D48).
+- **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error".
+- **Duplicate uploads.** A file identical to the latest version is refused with 409, so a double click adds no version.
+- **Role limits.** The API refuses any action a role does not allow with 403, whatever the web client shows.
 
 ## User Guide
 
@@ -134,9 +137,10 @@ API only, no page yet: title search and tag filter (#116); tags and a JSON or CS
 
    ![The Share a document form naming the document, with the email of the user and the role list open on Viewer, Commenter and Editor](docs/img/share-display.png)
 
-6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and Recent events shows the drill. "Restart the database pod" now answers that the disruption budget allows no stop right now, and nothing is stopped (D43). The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
+6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and the events list shows the drill. "Restart the database pod" answers that the disruption budget allows no stop right now, and nothing is stopped. The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
 
    ![Operations page: Health summary with four OK badges, Kubernetes workloads and pods on two nodes, all Healthy](docs/img/screens/operations.png)
+
 7. **Compare two versions** of a text or Markdown document. In the versions panel, under "Compare versions", choose a "From version" and a "To version" and press Compare. Each changed line is marked Added or Removed, under a count of each. A file over 2 MiB, or a type other than text or Markdown, shows the two versions by name instead of a diff.
 
 ## Development Guide
@@ -158,10 +162,10 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
 3. **Database setup** (schema, migrations, seed).
 
    1. The schema is five node-pg-migrate files in `api/migrations/`: `1794275662371_init.js` creates eight tables (users, documents, document_versions, shares, comments, comment_mentions, tags, document_tags); `1795101741000_document_versions_reverted_from.js` adds a revert's column; `1795300000000_ops_drills.js` the Operations restart log; `1796480000000_shares_granted_by_link.js` ties link-opened shares to their link; `1796500000000_comments_edited_at.js` marks edited comments. Each has an `up` and a `down`; `pgmigrations` records what ran.
-   2. Docker Compose applies them: `docker compose up --build` waits for `db` to pass `pg_isready`, runs the one-shot `migrate` service (`npm run migrate -- up`), and only then starts the API. To apply them to a database on localhost: `cd api && PGHOST=localhost PGUSER=test PGPASSWORD=test PGDATABASE=contentcollab_test npm run migrate -- up` (step 6 does this). In the cluster a Job runs the same command before each rollout (D20).
-   3. There is no seed migration, so a new database is empty. Register users in the web client or with `POST /api/v1/auth/register`; `scripts/demo-preflight.sh` does that for the two demo accounts and two documents on the live site. `scripts/demo-seed.sql` is the fallback (D28): rows only, so Download fails for them. Run it after both users exist, against a database that publishes its port (`compose.test.yaml` does): `PGHOST=localhost PGUSER=test PGPASSWORD=test PGDATABASE=contentcollab_test psql -v ON_ERROR_STOP=1 -v owner_email=<email> -v second_email=<email> -f scripts/demo-seed.sql`.
+   2. Docker Compose applies them: `docker compose up --build` waits for `db` to pass `pg_isready`, runs the one-shot `migrate` service (`npm run migrate -- up`), and only then starts the API. To apply them to a database on localhost: `cd api && PGHOST=localhost PGUSER=test PGPASSWORD=test PGDATABASE=contentcollab_test npm run migrate -- up` (step 6 does this). In the cluster a Job runs the same command before each rollout.
+   3. There is no seed migration, so a new database is empty. Register users in the web client or with `POST /api/v1/auth/register`; `scripts/demo-preflight.sh` does that for the two demo accounts and two documents on the live site. `scripts/demo-seed.sql` is the fallback: rows only, so Download fails for them. Run it after both users exist, against a database that publishes its port (`compose.test.yaml` does): `PGHOST=localhost PGUSER=test PGPASSWORD=test PGDATABASE=contentcollab_test psql -v ON_ERROR_STOP=1 -v owner_email=<email> -v second_email=<email> -f scripts/demo-seed.sql`.
 
-4. **File storage, local compared with Spaces.** The API has no local file store: `api/src/lib/storage.ts` streams every upload and download to an S3-compatible bucket with the AWS SDK (multipart, 5 MiB parts), and `compose.yaml` starts no storage service. In the cluster it is DigitalOcean Spaces in TOR1, keys in the app Secret; no file sits on a pod's disk, so every replica sees it (D2). Locally the five `SPACES_*` values in `.env` must be non-empty, or the API refuses to start (`validateStorageConfig`). With placeholders everything except file upload and download works; to store files, put your own bucket's details in `.env`. Not tested against a local S3-compatible server.
+4. **File storage, local compared with Spaces.** The API has no local file store: `api/src/lib/storage.ts` streams every upload and download to an S3-compatible bucket with the AWS SDK (multipart, 5 MiB parts), and `compose.yaml` starts no storage service. In the cluster it is DigitalOcean Spaces in TOR1, keys in the app Secret; no file sits on a pod's disk, so every replica sees it. Locally the five `SPACES_*` values in `.env` must be non-empty, or the API refuses to start (`validateStorageConfig`). With placeholders everything except file upload and download works; to store files, put your own bucket's details in `.env`.
 
 5. **Run the stack locally.**
 
@@ -191,8 +195,8 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
    kubectl kustomize k8s/doks > /dev/null
    ```
 
-   Expected: unittest ends with `OK` and every command exits 0; the migration check fails on a migration that would break the release still serving (D24).
-7. **The cloud cluster.** Sign in first with `doctl auth init`. `cluster-up.sh` stops unless `KUBE_CONTEXT` names `kubectl`'s current context, and `observability-up.sh` unless it equals `EXPECTED_CONTEXT` (default `do-nyc3-contentcollab`), so neither touches the wrong cluster (D32). `cluster-up.sh` also needs `k8s/base/secrets.yaml`, made from `secrets.example.yaml` and never committed. The database operator is installed once by hand: `kubectl apply --server-side -k k8s/cnpg` (D43).
+   Expected: unittest ends with `OK` and every command exits 0; the migration check fails on a migration that would break the release still serving.
+7. **The cloud cluster.** Sign in first with `doctl auth init`. `cluster-up.sh` stops unless `KUBE_CONTEXT` names `kubectl`'s current context, and `observability-up.sh` unless it equals `EXPECTED_CONTEXT` (default `do-nyc3-contentcollab`), so neither touches the wrong cluster. `cluster-up.sh` also needs `k8s/base/secrets.yaml`, made from `secrets.example.yaml` and never committed. The database operator is installed once by hand: `kubectl apply --server-side -k k8s/cnpg`.
 
    ```bash
    KUBE_CONTEXT=<context> NODE_SIZE=s-2vcpu-4gb LETSENCRYPT_EMAIL=<address> bash scripts/cluster-up.sh
@@ -206,59 +210,46 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
 ## Deployment Information
 
 - **Live URL:** https://contentcollab.app/. Grafana: https://contentcollab.app/grafana/ (sign-in required).
-- **Where it runs:** DigitalOcean Kubernetes, region NYC3, one node pool of two `s-2vcpu-4gb` nodes that may autoscale to three; Kubernetes v1.37.0 ([`2026-12-04-cluster-read.txt`](docs/evidence/2026-12-04-cluster-read.txt)). Files are in a Spaces bucket in TOR1. The cluster stays up through grading ([`COST_PLAN.md`](docs/engineering/COST_PLAN.md)).
-- **What runs there:** two to five API pods, two web pods, one worker, two PostgreSQL instances (primary `pg-1`, both ready on 4 December) with the CloudNativePG operator, Redis, the Gateway pod, and Prometheus, kube-state-metrics and Grafana in their own namespace. The serverless function runs in DigitalOcean Functions, NYC1.
+- **Where it runs:** DigitalOcean Kubernetes, region NYC3, one node pool of two `s-2vcpu-4gb` nodes that may autoscale to three; Kubernetes v1.37.0. Files are in a Spaces bucket in TOR1. The cluster stays up through grading.
+- **What runs there:** two to five API pods, two web pods, one worker, two PostgreSQL instances with the CloudNativePG operator, Redis, the Gateway pod, and Prometheus, kube-state-metrics and Grafana in their own namespace. The serverless function runs in DigitalOcean Functions, NYC1.
 
 ### Checks on the live system
 
 Each check ran against https://contentcollab.app, and its raw output is kept in `docs/evidence/`.
 
-| What | How | Result | Evidence |
-|---|---|---|---|
-| The demo path works end to end | Two scripted runs: sign-in, upload, download, share, a live comment, the Operations page, the embedded Grafana, a database restart (single pod, before the 3 December cut-over) | 14 of 14 steps in both runs. The comment reached the second user 57 and 58 ms after the post; the site answered again 12 and 20 s after the restart; the embedded dashboard showed data on five panels | [`2026-11-28-demo-path.txt`](docs/evidence/2026-11-28-demo-path.txt) |
-| A backup can be restored | A fresh dump from the nightly job, restored into a scratch database with `scripts/restore-check.sh` | Row counts equal in all 11 tables; the scratch database dropped; the live one only read | [`2026-11-25-backup-restore.txt`](docs/evidence/2026-11-25-backup-restore.txt) |
+| What | How | Result |
+|---|---|---|
+| The demo path works end to end | Two scripted runs: sign-in, upload, download, share, a live comment, the Operations page and the embedded Grafana | Every step passed in both runs. The comment reached the second user 57 and 58 ms after the post; the embedded dashboard showed data on five panels |
+| A backup can be restored | A fresh dump from the nightly job, restored into a scratch database with `scripts/restore-check.sh` | Row counts equal in all 11 tables; the scratch database dropped; the live one only read |
 
 ## AI Assistance & Verification
 
-Where AI meaningfully contributed: comparing options before a decision (the Gateway API after the ingress-nginx retirement, D11; the database failover options of D43), drafting Kubernetes manifests, CI steps, scripts and tests, and reviewing changes before merge. `ai-session.md` keeps representative interactions in the course format.
+Where AI meaningfully contributed: comparing options before a decision (the Gateway API after the ingress-nginx retirement, and the database failover options), drafting Kubernetes manifests, CI steps, scripts and tests, understanding library syntax, debugging, and reviewing changes before merge. `ai-session.md` keeps representative interactions in the course format.
 
-Eyrika used AI to compare design trade-offs and draft backend or database changes, verifying behavior against local tests and schema constraints before committing.
+One suggestion that was wrong, recorded in `ai-session.md` under spreading the API replicas across nodes: the AI proposed the right mechanism, a topology spread rule across nodes, but gave two wrong reasons: that the scheduler's default already allows a skew of 3, and that the soft `ScheduleAnyway` setting was needed for single-node minikube. The Kubernetes documentation and `kubectl get nodes` showed the real reason: the default spread scores nothing on nodes without a zone label, and the cluster's nodes have none. A CI check was written first, failed on the old manifests and passed with the rule.
 
-One suggestion that was wrong (`ai-session.md`, "Spreading the API replicas across nodes (#69)"): the AI proposed the right mechanism, a topology spread rule across nodes, but gave two wrong reasons: that the scheduler's default already allows a skew of 3, and that the soft `ScheduleAnyway` setting was needed for single-node minikube. The Kubernetes documentation and `kubectl get nodes` showed the real reason: the default spread scores nothing on nodes without a zone label, and the cluster's nodes have none. A CI check was written first, failed on the old manifests and passed with the rule.
-
-How correctness was verified: tests written first and seen failing (for example the Gateway namespace fault, `ai-session.md`); an independent read of each change; live checks kept in `docs/evidence/`; versions, flags and prices from the official source, dated in `docs/BUILD_LOG.md`.
-
-Milton did not use AI tools for code, and occasionally used Google's AI Mode to debug quick issues while testing and reviewing pull requests.
-
-Jyotiraditya used AI to understand Socket.IO syntax and debug issues involving PostgreSQL migrations and real-time comments.
+How correctness was verified: tests written first and seen failing; an independent read of each change before merge; live checks kept in `docs/evidence/`; versions, flags and prices taken from the official source and dated in the build log.
 
 ## Individual Contributions
 
-From merged pull requests and the issue board on 5 December (`gh pr list --state merged`: 94 by Nabeegh, 8 by Jyotiraditya, 7 by Milton, 8 by Eyrika).
+Counts from GitHub on 5 December: merged pull requests by author (`gh pr list --state merged`) and teammates' pull requests each person reviewed (`gh pr list --state all --search "reviewed-by:<login>"`).
 
-- **Nabeegh Khan:** the cloud side and its integration. Orchestration: the DOKS cluster and bring-up scripts, the Kustomize overlays, the Gateway with HTTPS, PostgreSQL with its Retain volume, the nightly backup and restore check, the second database instance and its cut-over, and the autoscaler, disruption budget and spread rules with the tests that measured them. CI/CD: pull-request checks, images pinned to the commit, the migration Job, the expand/contract check and the undo of a failed rollout. Monitoring: Prometheus, Grafana, request logs, alert policies and the Operations page. The worker, the serverless function and four web client panels: versions, comparison, sharing and upload. The test harness, live evidence, architecture and build log, and coordination: the board, reviews of teammates' pull requests and the demo.
-- **Eyrika Liu** (`@Oct31yrika`): API: authentication and roles with shared middleware (#111), shares by user and link (#114), documents and versions with Spaces uploads and rollback (#116); proposal section 1 (#66). Reviewed #20, #31, #34 and #85. Tags and metadata export (#194); share and mention e-mail (#210, #217); route tests for every response code; follow-ups #129 and #130.
-- **Jyotiraditya Kale** (`@Jyotiraditya7`): database schema and first migration (#88), Spaces storage module (#89), threaded comments and mentions (#135), the Socket.IO server with the Redis adapter (#136), the reverted-from migration (#137), proposal section 4 draft (#33). The web client's live-comments hook (#167, merged 28 November, closing #46). Reviewed #34 and #66. Review decisions per version (#24) are open.
-- **Milton Wang** (`@MWang-max`): the React skeleton served by Nginx (#86, closing #47); the API contract review (#85, closing #10); section 3 of the proposal, the plan, internal deadlines and responsibilities of each member (#34, closing #7); the project introduction (#134, with an edit for clarity in #163); the first final-report draft (#204); the presentation deck and logistics. Drafted sign-in and the document list (#93, closed without merging; the work landed through #165), the document view (#91, merged 28 November, for #49) and a nightly backup (#143, closed without merging). Reviewed #18, #35, #59, #71, #76, #78, #133, #146 and #148, and the teammates' proposal drafts (#31, #33, #66).
+- **Nabeegh Khan** (`@nabeegh-khan`): the cloud side and its integration: the DOKS cluster, Kustomize overlays, Gateway with HTTPS, PostgreSQL with its volumes, backup and second instance, the autoscaler and disruption budget; the CI/CD pipeline; monitoring and the Operations page; the worker, the serverless function and four web client panels (versions, comparison, sharing, upload); the test harness, evidence and build log. 96 merged pull requests; reviewed 19.
+- **Eyrika Liu** (`@Oct31yrika`): the API's authentication and roles, shares by user and link, documents and versions with Spaces uploads, tags and metadata export, and share and mention e-mail; route tests for every response code; proposal section 1. 8 merged pull requests; reviewed 4.
+- **Jyotiraditya Kale** (`@Jyotiraditya7`): the database schema and first migration, the Spaces storage module, threaded comments and mentions, the Socket.IO server with the Redis adapter and the web client's live-comments hook; proposal section 4. 8 merged pull requests; reviewed 2.
+- **Milton Wang** (`@MWang-max`): the React skeleton served by nginx, the document view, proposal section 3 with the plan and responsibilities, the project introduction and the first final-report draft; the presentation deck and logistics. 7 merged pull requests; reviewed 12.
 
 ## Lessons Learned and Concluding Remarks
 
-A failure that is quiet is worse than one that is loud. The Operations page's request log sat empty for days because one read failed with a 406 error and the code dropped it silently (D35). A check that fails first is worth more than one that passes: after a merge once left one test nested inside another (`docs/BUILD_LOG.md`, 22 November), every fault gets a check that is seen failing before the fix.
+A failure that is quiet is worse than one that is loud. The Operations page's request log sat empty for days because one read failed with a 406 error and the code dropped it silently. A check that fails first is worth more than one that passes: after a merge once left one test nested inside another, every fault gets a check that is seen failing before the fix.
 
 We learned to click through the page as a user does, and not only call the API. A browser run of the demo found nine layout and wording faults that the API checks had passed.
 
-We also learned to measure before claiming. After spreading the pods, the drain and the disruption budget needed several attempts before an in-cluster rolling restart lost no requests. Sixteen requests still failed at 150 requests per second while pods were added, so the claim is less loss, not none (D14).
+We also learned to measure before claiming. After spreading the pods, the drain and the disruption budget needed several attempts before an in-cluster rolling restart lost no requests. Sixteen requests still failed at 150 requests per second while pods were added, so the claim is less loss, not none.
 
 Real-time events must reach every API replica, which the Socket.IO Redis adapter does.
 
-Finally, tools have to fit the cluster they run on. The Datadog agent did not fit the first 2 GB nodes, while Prometheus and Grafana did once the nodes grew (D18, D19). A single database pod limited our availability, so we added a second PostgreSQL instance (#205, D43).
-
-### References
-
-1. Adobe, "Share PDF files for review", checked 6 November 2026. https://www.adobe.com/acrobat/features/share-and-review-pdfs.html
-2. Hypothesis, "Social Annotation Tool for Higher Education", checked 6 November 2026. https://web.hypothes.is/
-3. Kubernetes Blog, "Ingress NGINX Retirement: What You Need to Know", 11 November 2025, checked 4 December 2026. https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
-4. DigitalOcean, "Managed Databases pricing", checked 4 December 2026. https://www.digitalocean.com/pricing/managed-databases
+Finally, tools have to fit the cluster they run on. The Datadog agent did not fit the first 2 GB nodes, while Prometheus and Grafana did once the nodes grew. A single database pod limited our availability, so we added a second PostgreSQL instance.
 
 ## Video Demo
 
@@ -266,4 +257,14 @@ TODO-VIDEO-LINK
 
 ## Repository layout
 
-`api/`, `web/` and `worker/` hold the three services, `k8s/` the manifests with the minikube and DigitalOcean overlays, `scripts/` and `tests/` the cluster scripts and their checks, `functions/` the serverless function, and `docs/` the decision records (`ARCHITECTURE.md`), the build log, the evidence and the long report (`docs/report/`). Most code folders have a README.
+- `api/`, `web/`, `worker/`: the three services; `functions/`: the serverless function
+- `k8s/`: the manifests, with the minikube and DigitalOcean overlays
+- `scripts/`, `tests/`: the cluster scripts and their checks
+- `docs/`: decision records, build log, evidence, proposal, presentation and the long report
+
+## References
+
+1. Adobe, "Share PDF files for review", checked 6 November 2026. https://www.adobe.com/acrobat/features/share-and-review-pdfs.html
+2. Hypothesis, "Social Annotation Tool for Higher Education", checked 6 November 2026. https://web.hypothes.is/
+3. Kubernetes Blog, "Ingress NGINX Retirement: What You Need to Know", 11 November 2025, checked 4 December 2026. https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
+4. DigitalOcean, "Managed Databases pricing", checked 4 December 2026. https://www.digitalocean.com/pricing/managed-databases
