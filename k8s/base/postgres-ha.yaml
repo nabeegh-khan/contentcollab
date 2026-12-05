@@ -46,6 +46,17 @@ spec:
           - contentcollab
         source:
           externalCluster: old-postgres
+  # The owner may read the statistics views: the Operations card runs SET LOCAL ROLE
+  # pg_read_all_stats (D41), and `user` is not a superuser here (D45 A). Adopting the existing
+  # role sets every attribute to this list, the omitted ones to their defaults, which are its
+  # values today. No passwordSecret, so the operator leaves the app's password as it is.
+  managed:
+    roles:
+      - name: user
+        ensure: present
+        login: true
+        inRoles:
+          - pg_read_all_stats
   externalClusters:
     - name: old-postgres
       connectionParameters:

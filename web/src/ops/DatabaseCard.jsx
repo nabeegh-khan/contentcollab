@@ -1,5 +1,7 @@
 // The PostgreSQL card (D41): connections against the limit, transactions a minute, size, the longest running
-// statement and the volume line. Every value is text (SEC-7); no query text ever reaches this card.
+// statement and the volume line. Every value is text (SEC-7); no query text ever reaches this card. Above them,
+// the primary and the replica with their nodes and the replica's lag (D45 A).
+import { instanceLines } from "./databaseInstances.js";
 const BYTES_PER_MB = 1024 * 1024;
 const ONE_DECIMAL = 10;
 
@@ -23,9 +25,12 @@ function volumeText(storage) {
   return `Volume: ${capacity} claim, ${share}`;
 }
 
-function Body({ card, storage }) {
+function Body({ card, storage, containers }) {
   return (
     <>
+      {instanceLines(containers, card.standbys).map(({ key, text }) => (
+        <p key={key}>{text}</p>
+      ))}
       <p>{connectionsText(card.connections)}</p>
       <p>{`Commits: ${rateText(card.commitsPerMinute)}`}</p>
       <p>{`Rollbacks: ${rateText(card.rollbacksPerMinute)}`}</p>
@@ -46,7 +51,7 @@ export default function DatabaseCard({ data }) {
       {problem ? (
         <p role="status">Not available: {problem}</p>
       ) : (
-        <Body card={card} storage={data.storage} />
+        <Body card={card} storage={data.storage} containers={data.containers} />
       )}
     </section>
   );

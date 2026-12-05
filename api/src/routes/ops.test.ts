@@ -239,6 +239,15 @@ describe("GET /api/v1/ops document", () => {
       rollbacksPerMinute: 0,
       sizeBytes: 9_000_000,
       longestQuerySeconds: null,
+      standbys: [
+        {
+          name: "pg-2",
+          state: "streaming",
+          syncState: "async",
+          lagBytes: 0,
+          replayLagSeconds: null,
+        },
+      ],
     };
     const ok = await get(appWith(sources({ database: async () => card })));
     expect(ok.body.database).toEqual(card);
