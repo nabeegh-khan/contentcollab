@@ -114,6 +114,16 @@ class DatabaseCluster(unittest.TestCase):
                 labels = self.cluster(o)["spec"].get("inheritedMetadata", {}).get("labels", {})
                 self.assertNotEqual(labels.get("app"), "postgres")
 
+    def test_old_statefulset_stopped_on_doks_and_kept(self):
+        # D45 C: on DOKS nothing reads postgres-0 since the cut-over, so it runs no pod; the
+        # StatefulSet, its claim template and so the claim data-postgres-0 and its volume stay, to
+        # bring it back with one scale. minikube keeps one copy: the kind failover test imports from it
+        sts = one(self.docs["doks"], "StatefulSet", "postgres")
+        self.assertEqual(sts["spec"]["replicas"], 0)
+        [claim] = sts["spec"]["volumeClaimTemplates"]
+        self.assertEqual(claim["metadata"]["name"], "data")
+        self.assertEqual(one(self.docs["minikube"], "StatefulSet", "postgres")["spec"]["replicas"], 1)
+
     def test_owner_may_read_statistics(self):
         # The Operations card runs SET LOCAL ROLE pg_read_all_stats (D41); the owner is not a
         # superuser in the cluster, so it must be a member (D45 A). Login stays on, and no password
