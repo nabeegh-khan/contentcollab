@@ -1,8 +1,9 @@
 // A small form to share a document with a user by email and a role (#114's POST /documents/:id/shares).
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { createShare } from "../api/shares.js";
 import { ApiError } from "../api/client.js";
 import { useToasts } from "../toasts/ToastProvider.jsx";
+import { ROLE_HINT, roleLabel } from "./roles.js";
 
 const ROLES = ["viewer", "commenter", "editor"];
 
@@ -29,6 +30,7 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
   const [done, setDone] = useState(null);
   const [problem, setProblem] = useState(null);
   const { notify } = useToasts();
+  const hintId = useId();
 
   useEffect(() => {
     if (!chosen) return;
@@ -57,7 +59,7 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
     setBusy(true);
     try {
       await createShare(token, doc, { email: who, role });
-      const sent = `Shared with ${who} as ${role}.`;
+      const sent = `Shared with ${who} as ${roleLabel(role)}.`;
       setDone(sent);
       notify({ kind: "success", text: sent });
     } catch (error) {
@@ -85,13 +87,20 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
         </label>
         <label className="field">
           <span>Role</span>
-          <select value={role} onChange={(e) => edit(setRole, e.target.value)}>
+          <select
+            value={role}
+            aria-describedby={hintId}
+            onChange={(e) => edit(setRole, e.target.value)}
+          >
             {ROLES.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {roleLabel(name)}
               </option>
             ))}
           </select>
+          <span id={hintId} className="hint">
+            {ROLE_HINT}
+          </span>
         </label>
         {problem && <p role="alert">{problem}</p>}
         {done && <p className="success">{done}</p>}

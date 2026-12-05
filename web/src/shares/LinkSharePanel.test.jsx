@@ -59,6 +59,10 @@ describe("LinkSharePanel", () => {
       "viewer",
       "commenter",
     ]);
+    expect([...role.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "Viewer",
+      "Commenter",
+    ]);
     const expiry = screen.getByLabelText("Link expires after");
     expect([...expiry.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
       "1 hour",
@@ -128,10 +132,10 @@ describe("LinkSharePanel", () => {
     });
     render(<LinkSharePanel token="t0k" documentId={DOC} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke viewer link" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke Viewer link" }));
 
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Revoke viewer link" })).toBeNull(),
+      expect(screen.queryByRole("button", { name: "Revoke Viewer link" })).toBeNull(),
     );
     const [url] = calls(fetchMock, "DELETE")[0];
     expect(url).toBe(`/api/v1/documents/${DOC}/shares/s9`);
@@ -157,7 +161,7 @@ describe("LinkSharePanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Create link" }));
     await screen.findByLabelText("Link address");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke viewer link" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Revoke Viewer link" }));
 
     await waitFor(() => expect(screen.queryByLabelText("Link address")).toBeNull());
   });

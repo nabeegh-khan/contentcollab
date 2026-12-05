@@ -59,7 +59,7 @@ describe("DocumentsPage list", () => {
     expect(link.getAttribute("href")).toBe(`#/documents/${D1}/versions/${V1}`);
     const row = link.closest("li");
     expect(within(row).getByText("Q4 report")).toBeTruthy();
-    expect(within(row).getByText(/owner/i)).toBeTruthy();
+    expect(within(row).getByText("Role: Owner")).toBeTruthy();
     expect(within(row).getByText(/Updated/)).toBeTruthy();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/documents?limit=20");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer t0k");
