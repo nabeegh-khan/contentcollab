@@ -112,6 +112,10 @@ A link share grants its role to anyone with the token until `expiresAt`. Writes 
 | GET | `/documents` | `?q=&tag=` | see Documents |
 | GET | `/export?format=json\|csv` | | `200` metadata of the caller's documents and versions, `Content-Disposition: attachment` |
 
+The export contains documents owned by the caller (`ownerId` is the signed-in user). JSON downloads as `contentcollab-export.json` with `{ documents: Document[], versions: Version[] }`; version `size` is a number of bytes. The `Document` objects in this export omit `role` because the caller owns every exported document.
+
+CSV downloads as `contentcollab-export.csv`, with one row per document version and one row with empty version fields for a document without versions. Its 15 columns, in order, are `documentId`, `title`, `ownerId`, `currentVersionId`, `tags`, `documentCreatedAt`, `documentUpdatedAt`, `versionId`, `versionNumber`, `filename`, `contentType`, `size`, `checksum`, `uploadedBy`, and `versionCreatedAt`. Tags within a cell are separated by `; `. A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet reads it as text, which also changes a value such as a filename `-notes.txt`. A missing or other `format` returns `400 VALIDATION`. The response carries `Cache-Control: no-store`. The export is not paginated: it returns every document the caller owns in one response.
+
 ### Operations
 
 | Method | Path | Responses |
