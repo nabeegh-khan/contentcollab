@@ -34,7 +34,7 @@ User       { id, email, displayName, createdAt }
 Document   { id, title, ownerId, currentVersionId, role, tags: [string], createdAt, updatedAt }
 Version    { id, documentId, number, filename, contentType, size, checksum, uploadedBy, createdAt }
 Share      { id, documentId, userId | null, linkToken | null, role, expiresAt | null, createdAt }
-Comment    { id, versionId, authorId, authorDisplayName | null, parentId | null, body, anchor | null, resolved, createdAt, updatedAt }
+Comment    { id, versionId, authorId, authorDisplayName | null, parentId | null, body, anchor | null, resolved, createdAt, updatedAt, editedAt | null }
 Anchor     { page: number, x: number, y: number }      (0 to 1, relative to the page; null for a general comment)
 Tag        { name, count }
 ```
@@ -90,8 +90,9 @@ Upload streams to Spaces; the row is written only after the object is stored. Th
 | PATCH | `/documents/:documentId/shares/:shareId` | `{ role?, expiresAt? }` | `200 Share` |
 | DELETE | `/documents/:documentId/shares/:shareId` | | `204` |
 | GET | `/links/:linkToken` | | `200 { document, version }` for a valid, unexpired link; `404` otherwise |
+| POST | `/links/redeem` (token) | `{ token }` | `200 { documentId, versionId }`: the caller now holds a share with the link's role and expiry (a live share they already hold is kept); `404` unknown, expired or revoked link (ARCHITECTURE D46) |
 
-A link share grants its role to anyone with the token until `expiresAt`. Writes through a link (comments) still require sign-in, so every comment has an author.
+A link share grants its role to anyone with the token until `expiresAt`. Redeeming it gives the signed-in caller their own share, removed with the link when the owner deletes the link share; a later `PATCH` of the link does not change shares already redeemed. Writes through a link (comments) still require sign-in, so every comment has an author.
 
 ### Comments
 
@@ -99,8 +100,8 @@ A link share grants its role to anyone with the token until `expiresAt`. Writes 
 |---|---|---|---|
 | GET | `/documents/:documentId/versions/:versionId/comments` | `?resolved=` | `200` page of `Comment`, oldest first, threads flattened with `parentId` |
 | POST | `/documents/:documentId/versions/:versionId/comments` | `{ body, anchor?, parentId? }` | `201 Comment` |
-| PATCH | `/documents/:documentId/comments/:commentId` | `{ body?, resolved? }` | `200 Comment`; `resolved` is stored on thread root; PATCH w/a `resolved` reply sets it on the root and returns the root `Comment`; `comment:updated` carries the root. Allowed for author of thread root; `body` can only be changed by the comment's author. |
-| DELETE | `/documents/:documentId/comments/:commentId` | | `204`; author or owner |
+| PATCH | `/documents/:documentId/comments/:commentId` | `{ body?, resolved? }` | `200 Comment`; `resolved` is stored on thread root; PATCH w/a `resolved` reply sets it on the root and returns the root `Comment`; `comment:updated` carries the root. Allowed for author of thread root; `body` can only be changed by the comment's author; a new text sets `editedAt` (a resolve never does). 404 for a missing comment. |
+| DELETE | `/documents/:documentId/comments/:commentId` | | `204`; author or owner; 404 for a missing comment |
 
 `@displayName` in a body is a mention; the API resolves it to users who have a share on the document and emits a notification event.
 
@@ -124,6 +125,7 @@ CSV downloads as `contentcollab-export.csv`, with one row per document version a
 | GET | `/metrics` (no prefix) | `200` Prometheus text; cluster-internal only |
 | GET | `/status` (public, no token) | `200 { generatedAt, replicas: { api }, queue: { waiting }, latency: { requests, p50Seconds, p95Seconds, overTopBucket, scope } }`, `Cache-Control: no-store`; always `200`: a source that fails is `null` with `error` (`"unavailable"` or the time limit), and `replicas.api` is `null` with no `error` outside a cluster (ARCHITECTURE D23) |
 | GET | `/ops` (token, and the user's id listed in `OPS_ADMIN_USER_IDS`) | `200 { generatedAt, cachedForSeconds, namespace, errors, containers, hpa, nodes, traffic, storage: { claim, documents, versions }, events, logs: { lines, hidden }, drills, links }`, `Cache-Control: no-store`; a section that cannot be read is `null` (`[]` for `events`, empty for `logs`) with its reason in `errors` (`"unavailable"`, `"no answer within 1000 ms"` or `"not configured"`); `401` no token, `403` not an admin or nobody is listed; the snapshot is rebuilt at most every 5 s per API pod (ARCHITECTURE D31) |
+| GET | `/ops/access` (token, and the user's id listed in `OPS_ADMIN_USER_IDS`) | `200 { operator: true }`, `Cache-Control: no-store`, reads no data source; `401` no token, `403` not an operator. The web client asks once after sign-in and shows the Operations link only on a `200` (ARCHITECTURE D50) |
 
 ## Real-time events (Socket.IO)
 

@@ -84,18 +84,35 @@ async function chooseApiPod(deps: DrillDeps): Promise<string> {
   return chosen.pod;
 }
 
-// The pod to stop for the database: the current CloudNativePG primary, or the StatefulSet's pod while there is no cluster
+// The pod to stop for the database (D45 D): the ready CloudNativePG replica, never the primary (its
+// PodDisruptionBudget allows no eviction, and the app writes to it); only while a ready primary exists, so a
+// failover in progress keeps the copy it would promote. The StatefulSet's pod while there is no cluster
 async function choosePostgresPod(deps: DrillDeps): Promise<string> {
-  const { instances, primary } = databaseOf(await deps.listPods());
+  const { instances, primary, replica, settled } = databaseOf(await deps.listPods());
   if (instances === 0) return LEGACY_POSTGRES_POD;
+  // The role labels can lag a switchover: then a pod labelled replica may already be the primary
+  if (!settled) {
+    throw new HttpError(
+      HTTP_CONFLICT,
+      "CONFLICT",
+      "The database is changing roles right now, so nothing is restarted: try again shortly",
+    );
+  }
   if (!primary) {
     throw new HttpError(
       HTTP_CONFLICT,
       "CONFLICT",
-      "The database has no ready primary right now, so there is nothing to restart: try again shortly",
+      "The database has no ready primary right now, so its replica is not restarted: try again shortly",
     );
   }
-  return primary;
+  if (!replica) {
+    throw new HttpError(
+      HTTP_CONFLICT,
+      "CONFLICT",
+      "The database has no ready replica right now, and the primary is never restarted: try again shortly",
+    );
+  }
+  return replica;
 }
 
 const statusOf = (error: unknown): number | null => {

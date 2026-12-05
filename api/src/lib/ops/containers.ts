@@ -112,14 +112,36 @@ export function containersFrom(list: unknown, servingPod: string, nowMs: number)
  * the cut-over, when the database is still the StatefulSet's postgres-0; `primary` is null while there is no
  * ready primary, as in the seconds of a failover.
  */
-export function databaseOf(list: unknown): { instances: number; primary: string | null } {
+export function databaseOf(list: unknown): {
+  instances: number;
+  primary: string | null;
+  /** A ready, running replica (the first by name), or null (D45 D). */
+  replica: string | null;
+  /** Every instance is running as primary or replica: no switchover or stop under way (D45 D). */
+  settled: boolean;
+} {
   const rows = containersFrom(list, "", 0);
   const items = (list as { items: Pod[] }).items;
   const names = new Set(
     items.filter((pod) => isInstance(pod.metadata.labels)).map((pod) => pod.metadata.name),
   );
-  const primary = rows.find(
-    (row) => names.has(row.pod) && row.role === "primary" && row.ready && row.status === "Running",
-  );
-  return { instances: names.size, primary: primary?.pod ?? null };
+  const readyAs = (role: string) =>
+    rows
+      .filter(
+        (row) => names.has(row.pod) && row.role === role && row.ready && row.status === "Running",
+      )
+      .map((row) => row.pod)
+      .sort()[0] ?? null;
+  const instanceRows = rows.filter((row) => names.has(row.pod));
+  const settled =
+    instanceRows.length === names.size &&
+    instanceRows.every(
+      (row) => (row.role === "primary" || row.role === "replica") && row.status === "Running",
+    );
+  return {
+    instances: names.size,
+    primary: readyAs("primary"),
+    replica: readyAs("replica"),
+    settled,
+  };
 }

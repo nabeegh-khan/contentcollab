@@ -33,3 +33,7 @@ doctl serverless functions get compare/diff --url
 ## Measure
 
 `scripts/measure-function.mjs` times ten parallel calls (each needs its own container), ten sequential calls and the same diff in-process. Its results are in ARCHITECTURE D39.
+
+## Folder layout
+
+`packages/<package>/<function>/` is the layout `doctl serverless deploy` reads (`project.yml` lists the packages), so no README sits inside `packages/`: any extra file there would be read as a function or bundled into one. `packages/compare/diff/index.js` is a secure web function (the platform checks the `X-Require-Whisk-Auth` header, `webSecure` in `project.yml`, before the code runs; it answers 200, 400 for bad input, 413 for input too large, and its errors never carry the texts); `diff.js` beside it is the copy of `lineDiff`. Tests are in `test/`.

@@ -132,11 +132,14 @@ test("Prometheus may read nodes' metrics, but not proxy to them or read Secrets"
   }
 });
 
-test("kube-state-metrics watches only HPAs (app namespace) and nodes", () => {
+// Pods are watched for the restart alert (D48); still the app namespace only, still read-only
+test("kube-state-metrics watches only HPAs, pods (app namespace) and nodes", () => {
   const c = find("Deployment", "kube-state-metrics").spec.template.spec.containers[0];
-  assert.ok(c.args.includes("--resources=horizontalpodautoscalers,nodes"), "--resources");
-  const kinds = find("ClusterRole", "kube-state-metrics").rules.flatMap((r) => r.resources);
-  assert.deepEqual(kinds.sort(), ["horizontalpodautoscalers", "nodes"]);
+  assert.ok(c.args.includes("--resources=horizontalpodautoscalers,nodes,pods"), "--resources");
+  const role = find("ClusterRole", "kube-state-metrics");
+  const kinds = role.rules.flatMap((r) => r.resources);
+  assert.deepEqual(kinds.sort(), ["horizontalpodautoscalers", "nodes", "pods"]);
+  for (const r of role.rules) assert.deepEqual([...r.verbs].sort(), ["list", "watch"], `verbs on ${r.resources}`);
   assert.ok(c.args.includes("--namespaces=contentcollab"), "--namespaces");
 });
 
@@ -194,6 +197,66 @@ test("the Prometheus config scrapes the api, the kubelet and kube-state-metrics"
   assert.doesNotMatch(text, /insecure_skip_verify: true/, "kubelet TLS stays verified");
   // EndpointSlices also list not-ready and terminating pods; only ready ones are scraped
   assert.match(text, /__meta_kubernetes_endpointslice_endpoint_conditions_ready\][\s\S]*?regex: "?true"?/);
+});
+
+// D47 (#202): the kubelet's /metrics, for the database disk's used space. Only the
+// two volume series of the app's namespace are kept, so the job adds a few series,
+// not the kubelet's hundreds. /metrics is authorized as nodes/metrics, as above.
+test("the kubelet job keeps only the app's volume statistics", () => {
+  const cm = byKind("ConfigMap").find((m) => Object.keys(m.data ?? {}).includes("prometheus.yml"));
+  const config = JSON.parse(
+    execFileSync("yq", ["-o=json", "-I=0", "."], { input: cm.data["prometheus.yml"], encoding: "utf8" }),
+  );
+  const job = config.scrape_configs.find((j) => j.job_name === "kubelet");
+  assert.ok(job, "job kubelet missing");
+  assert.equal(job.scheme, "https");
+  assert.equal(job.metrics_path, "/metrics");
+  assert.equal(job.tls_config?.ca_file, "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt");
+  assert.ok(!job.tls_config?.insecure_skip_verify, "kubelet TLS stays verified");
+  assert.equal(job.authorization?.credentials_file, "/var/run/secrets/kubernetes.io/serviceaccount/token");
+  assert.deepEqual(job.kubernetes_sd_configs, [{ role: "node" }]);
+  const keeps = (job.metric_relabel_configs ?? []).filter((r) => r.action === "keep");
+  const keepOn = (label) => keeps.find((r) => (r.source_labels ?? []).join(",") === label);
+  assert.ok(keepOn("__name__"), "no keep rule on the metric name");
+  const names = new RegExp(`^(?:${keepOn("__name__").regex})$`);
+  for (const kept of ["kubelet_volume_stats_used_bytes", "kubelet_volume_stats_capacity_bytes"]) {
+    assert.match(kept, names, `${kept} is kept`);
+  }
+  for (const dropped of ["kubelet_volume_stats_available_bytes", "kubelet_volume_stats_inodes", "kubelet_running_pods"]) {
+    assert.doesNotMatch(dropped, names, `${dropped} is dropped`);
+  }
+  assert.equal(keepOn("namespace")?.regex, "contentcollab");
+});
+
+// The API's disk query (api/src/lib/ops/disk.ts) is tested by promtool against
+// the series the kubelet job keeps; this keeps the two strings identical.
+test("the API's disk query is covered by the promtool expression tests", () => {
+  const src = readFileSync(join(here, "..", "..", "api", "src", "lib", "ops", "disk.ts"), "utf8");
+  const percent = /const PERCENT = (\d+);/.exec(src)?.[1];
+  const select = /const SELECT = '([^']+)';/.exec(src)?.[1];
+  const template = /export const DISK_QUERY = `([^`]+)`;/.exec(src)?.[1];
+  assert.ok(percent && select && template, "disk.ts no longer has PERCENT, SELECT and DISK_QUERY");
+  const query = template.replaceAll("${PERCENT}", percent).replaceAll("${SELECT}", select);
+  assert.ok(!query.includes("${"), `unresolved placeholder in ${query}`);
+  const tested = JSON.parse(
+    execFileSync("yq", ["-o=json", "-I=0", "[.tests[].promql_expr_test[].expr]"], {
+      input: readFileSync(join(here, "prometheus", "dashboard.test.yml"), "utf8"),
+      encoding: "utf8",
+    }),
+  );
+  assert.ok(tested.includes(query), `untested disk query: ${query}`);
+});
+
+// The alert rules (D48) are evaluated only if prometheus.yml names their file
+// and the file sits next to it in the same ConfigMap, mounted at /etc/prometheus
+test("Prometheus loads the alert rules from its own ConfigMap", () => {
+  const cm = byKind("ConfigMap").find((m) => Object.keys(m.data ?? {}).includes("prometheus.yml"));
+  assert.ok(cm, "prometheus.yml ConfigMap missing");
+  assert.ok(cm.data["alert-rules.yml"], "alert-rules.yml is not in the Prometheus ConfigMap");
+  const yqJson = (expr, input) => JSON.parse(execFileSync("yq", ["-o=json", "-I=0", expr], { input, encoding: "utf8" }));
+  assert.deepEqual(yqJson(".rule_files", cm.data["prometheus.yml"]), ["alert-rules.yml"]);
+  const alerts = yqJson("[.groups[].rules[].alert]", cm.data["alert-rules.yml"]);
+  assert.deepEqual(alerts.sort(), ["ApiErrorRatioHigh", "ApiLatencyP95High", "ContainerRestartsHigh", "DatabaseDiskHigh"]);
 });
 
 // The dashboard is plain JSON, read straight from the repository
@@ -258,6 +321,7 @@ test("the CI job runs promtool on the config and on the dashboard tests", () => 
   const commands = runs.join("\n").replace(/\\\n\s*/g, " ");
   assert.match(commands, /docker run [^\n]*prom\/prometheus:v3\.16\.0 check config \/cfg\/prometheus\.yml/);
   assert.match(commands, /docker run [^\n]*prom\/prometheus:v3\.16\.0 test rules dashboard\.test\.yml/);
+  assert.match(commands, /docker run [^\n]*prom\/prometheus:v3\.16\.0 test rules alert-rules\.test\.yml/);
 });
 
 test("the dashboard is provisioned from the same file", () => {

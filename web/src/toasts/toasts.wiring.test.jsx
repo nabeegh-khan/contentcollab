@@ -241,7 +241,7 @@ describe("toasts for shares", () => {
     fill();
 
     await waitFor(() =>
-      expect(toasts()[0]?.textContent).toContain("Shared with bo@x.co as viewer."),
+      expect(toasts()[0]?.textContent).toContain("Shared with bo@x.co as Viewer."),
     );
     expect(toasts()[0].dataset.kind).toBe("success");
   });

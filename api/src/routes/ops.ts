@@ -47,6 +47,11 @@ export function opsRoutes(sources: OpsSources, options: OpsOptions): Router {
       }),
     options.now,
   );
+  // GET /ops/access (D50): the router's checks already ran, so reaching here means an operator. The web
+  // client asks once after sign-in to decide whether to show the Operations link; no source is read.
+  router.get("/access", (_req, res) => {
+    res.set("Cache-Control", "no-store").json({ operator: true });
+  });
   router.get("/", async (_req, res) => {
     res.set("Cache-Control", "no-store").json(await snapshot());
   });

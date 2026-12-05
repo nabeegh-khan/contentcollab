@@ -13,7 +13,12 @@ export type EmailJobData =
     };
 
 type Fetcher = typeof fetch;
-type EmailConfig = { apiKey: string; from: string; publicHost: string };
+type EmailConfig = {
+  apiKey: string;
+  senderEmail: string;
+  senderName: string;
+  publicHost: string;
+};
 
 // The web app routes on the hash (web/src/route.js): one version of a document is
 // #/documents/<id>/versions/<id>; any other address opens the documents page.
@@ -44,14 +49,22 @@ export function sendEmailWith(fetcher: Fetcher, config: EmailConfig) {
       throw new UnrecoverableError("Invalid email job kind");
     }
 
-    const response = await fetcher("https://api.resend.com/emails", {
+    const response = await fetcher("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${config.apiKey}`,
+        "api-key": config.apiKey,
         "Content-Type": "application/json",
-        "Idempotency-Key": job.id,
+        Accept: "application/json",
       },
-      body: JSON.stringify({ from: config.from, to: [data.to], subject, text: body }),
+      body: JSON.stringify({
+        sender: {
+          email: config.senderEmail,
+          name: config.senderName,
+        },
+        to: [{ email: data.to }],
+        subject,
+        textContent: body,
+      }),
       signal: AbortSignal.timeout(10_000),
     });
 
@@ -70,11 +83,18 @@ export function sendEmailWith(fetcher: Fetcher, config: EmailConfig) {
 
 // Null when any setting is missing: the cluster sets none of them until a provider key exists
 export function emailConfigFromEnv(env: NodeJS.ProcessEnv): EmailConfig | null {
-  const apiKey = env.RESEND_API_KEY;
-  const from = env.EMAIL_FROM;
+  const apiKey = env.BREVO_API_KEY;
+  const senderEmail = env.BREVO_SENDER_EMAIL;
   const publicHost = env.PUBLIC_HOST;
-  if (!apiKey || !from || !publicHost) return null;
-  return { apiKey, from, publicHost };
+
+  if (!apiKey || !senderEmail || !publicHost) return null;
+
+  return {
+    apiKey,
+    senderEmail,
+    senderName: env.BREVO_SENDER_NAME || "ContentCollab",
+    publicHost,
+  };
 }
 
 // Without settings a job is skipped, not failed, so an unconfigured cluster retries nothing
@@ -83,7 +103,7 @@ export function sendEmailFromEnv(env: NodeJS.ProcessEnv, fetcher: Fetcher) {
   if (!config) {
     return async (job: Job<EmailJobData>): Promise<void> => {
       console.log(
-        `send-email ${job.id} skipped: RESEND_API_KEY, EMAIL_FROM or PUBLIC_HOST not set`,
+        `send-email ${job.id} skipped: BREVO_API_KEY, BREVO_SENDER_EMAIL or PUBLIC_HOST not set`,
       );
     };
   }

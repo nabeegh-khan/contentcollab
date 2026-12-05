@@ -17,3 +17,13 @@ NAME                                                        READY   STATUS      
 pg-1                                                        1/1     Running     0          40h     10.109.0.192   default-368do2   <none>           <none>
 pg-2                                                        1/1     Running     0          40h     10.109.0.29    default-3aodxs   <none>           <none>
 # data-postgres-0 has no series: its StatefulSet runs no pod (D45 C), and the kubelet reports only mounted volumes.
+
+# After PR #219 (43bb78f) and kubectl apply -k k8s/observability at 10:52, read 2026-12-05 10:56 EST through the Prometheus API (read-only):
+== up{job="kubelet"}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"default-3aodxs","job":"kubelet","node":"default-3aodxs"},"value":[1796486201.712,"1"]},{"metric":{"__name__":"up","instance":"default-368do2","job":"kubelet","node":"default-368do2"},"value":[1796486201.712,"1"]}]}}
+== count by (__name__) ({job="kubelet"})  (series the job stores)
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"kubelet_volume_stats_capacity_bytes"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"kubelet_volume_stats_used_bytes"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"up"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"scrape_duration_seconds"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"scrape_samples_scraped"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"scrape_samples_post_metric_relabeling"},"value":[1796486202.319,"2"]},{"metric":{"__name__":"scrape_series_added"},"value":[1796486202.319,"2"]}]}}
+== the API's DISK_QUERY (api/src/lib/ops/disk.ts)
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1796486202.913,"4.5315958406114225"]}]}}
+== API pods: PROMETHUS_URL in app-config
+http://prometheus.observability.svc:9090
