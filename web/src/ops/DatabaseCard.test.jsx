@@ -19,7 +19,7 @@ const snapshot = (database, over = {}) => ({
   ...over,
 });
 
-const region = () => within(screen.getByRole("region", { name: "PostgreSQL" }));
+const region = () => within(screen.getByRole("region", { name: "PostgreSQL primary and standby" }));
 
 describe("DatabaseCard", () => {
   it("shows the connections by state against the limit", () => {

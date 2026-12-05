@@ -240,7 +240,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const card = screen.getByRole("region", { name: "Autoscaler" });
+    const card = screen.getByRole("region", { name: "Horizontal Pod Autoscaler" });
     expect(within(card).getByText("API copies: 2 of 2")).toBeTruthy();
     expect(
       within(card).getByText("autoscaler range 2 to 5, scales out above 70% CPU"),
@@ -253,7 +253,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const card = screen.getByRole("region", { name: "Nodes" });
+    const card = screen.getByRole("region", { name: "Cluster nodes" });
     expect(within(card).getByText("n1")).toBeTruthy();
     expect(
       within(card).getByRole("meter", { name: "n1 memory" }).getAttribute("aria-valuenow"),
@@ -267,7 +267,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const card = screen.getByRole("region", { name: "Storage" });
+    const card = screen.getByRole("region", { name: "Persistent volume and backups" });
     expect(within(card).getByText("Database disk: 5Gi, Bound (attached)")).toBeTruthy();
     expect(within(card).getByText("Documents stored: 12")).toBeTruthy();
     expect(within(card).getByText("Versions stored: 19")).toBeTruthy();
@@ -278,7 +278,7 @@ describe("OpsPage cards", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { unmount } = render(<OpsPage token="t" />);
     await flush();
-    const card = screen.getByRole("region", { name: "Traffic" });
+    const card = screen.getByRole("region", { name: "API traffic (Prometheus)" });
     expect(within(card).getByText("Requests per second: 0.4")).toBeTruthy();
     expect(within(card).getByText("Slowest 5% took under 12 ms")).toBeTruthy();
     expect(within(card).getByText("Errors in the last minute: 0%")).toBeTruthy();
@@ -312,7 +312,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const list = screen.getByRole("list", { name: "Recent events" });
+    const list = screen.getByRole("list", { name: "Kubernetes events" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain("Kubernetes started a new pod (api-b)");
@@ -324,7 +324,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const card = screen.getByRole("region", { name: "Latest requests" });
+    const card = screen.getByRole("region", { name: "API request log" });
     expect(within(card).getByText(/POST \/api\/v1\/documents 201/)).toBeTruthy();
     expect(within(card).getByText("3 other log lines are not shown")).toBeTruthy();
   });
@@ -353,7 +353,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const card = screen.getByRole("region", { name: "Traffic" });
+    const card = screen.getByRole("region", { name: "API traffic (Prometheus)" });
     expect(within(card).getByText(/Not available: unavailable/)).toBeTruthy();
   });
 
@@ -561,7 +561,7 @@ describe("OpsPage failures and safety", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("list", { name: "Recent events" })).getAllByRole("listitem"),
+      within(screen.getByRole("list", { name: "Kubernetes events" })).getAllByRole("listitem"),
     ).toHaveLength(2);
     expect(spy.mock.calls.flat().join(" ")).not.toMatch(/same key/i);
     spy.mockRestore();
@@ -592,16 +592,16 @@ describe("OpsPage failures and safety", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Containers" })).getByText(/not configured/),
+      within(screen.getByRole("region", { name: "Kubernetes pods" })).getByText(/not configured/),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Autoscaler" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Horizontal Pod Autoscaler" })).getByText(/unavailable/),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Nodes" })).getByText(/no answer within 1000 ms/),
+      within(screen.getByRole("region", { name: "Cluster nodes" })).getByText(/no answer within 1000 ms/),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Storage" })).getByText(/not configured/),
+      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText(/not configured/),
     ).toBeTruthy();
   });
 });
@@ -614,7 +614,7 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Job queue" })).getByText("Jobs waiting: 3"),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText("Jobs waiting: 3"),
     ).toBeTruthy();
   });
 
@@ -624,7 +624,7 @@ describe("OpsPage job queue (#30)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, snap)));
     render(<OpsPage token="t" />);
     await flush();
-    const card = within(screen.getByRole("region", { name: "Job queue" }));
+    const card = within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" }));
     expect(card.getByText("Jobs waiting: 0")).toBeTruthy();
     expect(card.queryByText(/Not available/)).toBeNull();
   });
@@ -634,7 +634,7 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Job queue" })).getByText(/Not available: no data/),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(/Not available: no data/),
     ).toBeTruthy();
   });
 
@@ -644,7 +644,7 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Job queue" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(/unavailable/),
     ).toBeTruthy();
   });
 });
@@ -659,7 +659,7 @@ describe("OpsPage drill and comment count", () => {
 
     expect(screen.getByRole("button", { name: "Restart an API pod" })).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Storage" })).getByText("Comments stored: 7"),
+      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText("Comments stored: 7"),
     ).toBeTruthy();
   });
 
@@ -690,7 +690,7 @@ describe("OpsPage demo layout (24 Nov)", () => {
     expect(within(bar).getByRole("link", { name: "Open Grafana for the details" })).toBeTruthy();
     // The bar follows the heading, and comes before every card
     expect(heading.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const firstCard = screen.getByRole("region", { name: "Containers" });
+    const firstCard = screen.getByRole("region", { name: "Kubernetes pods" });
     expect(bar.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -741,7 +741,7 @@ describe("OpsPage demo layout (24 Nov)", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const list = screen.getByRole("list", { name: "Recent events" });
+    const list = screen.getByRole("list", { name: "Kubernetes events" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(8);
     expect(screen.getByText("3 older events are not shown")).toBeTruthy();
   });
@@ -750,13 +750,13 @@ describe("OpsPage demo layout (24 Nov)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, withGrafana())));
     const { unmount } = render(<OpsPage token="t" />);
     await flush();
-    expect(screen.queryByRole("region", { name: "Latest requests" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "API request log" })).toBeNull();
     unmount();
 
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, snapshot())));
     render(<OpsPage token="t" />);
     await flush();
-    expect(screen.getByRole("region", { name: "Latest requests" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "API request log" })).toBeTruthy();
   });
 
   it("still shows the Latest requests card, with its reason, when the log source failed", async () => {
@@ -774,7 +774,7 @@ describe("OpsPage demo layout (24 Nov)", () => {
     );
     render(<OpsPage token="t" />);
     await flush();
-    const card = screen.getByRole("region", { name: "Latest requests" });
+    const card = screen.getByRole("region", { name: "API request log" });
     expect(within(card).getByText(/no answer within 1000 ms/)).toBeTruthy();
   });
 
@@ -806,7 +806,7 @@ describe("OpsPage core health (D35)", () => {
     ).toBeTruthy();
     expect(summary.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
-      summary.compareDocumentPosition(screen.getByRole("region", { name: "Containers" })) &
+      summary.compareDocumentPosition(screen.getByRole("region", { name: "Kubernetes pods" })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -814,8 +814,8 @@ describe("OpsPage core health (D35)", () => {
   it("shows the Workloads card (D44) after the health summary and before Containers, from the snapshot's own values", async () => {
     await show();
     const summary = screen.getByRole("region", { name: "Health summary" });
-    const workloads = screen.getByRole("region", { name: "Workloads" });
-    const containers = screen.getByRole("region", { name: "Containers" });
+    const workloads = screen.getByRole("region", { name: "Kubernetes workloads" });
+    const containers = screen.getByRole("region", { name: "Kubernetes pods" });
     expect(
       summary.compareDocumentPosition(workloads) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -874,7 +874,7 @@ describe("OpsPage core health (D35)", () => {
 
   it("shows the reclaim policy of the volume, the storage class and the last backup on the Storage card", async () => {
     await show();
-    const card = screen.getByRole("region", { name: "Storage" });
+    const card = screen.getByRole("region", { name: "Persistent volume and backups" });
     expect(within(card).getByText("Database disk: 5Gi, Bound (attached)")).toBeTruthy();
     expect(
       within(card).getByText("Claim: data-postgres-0, storage class do-block-storage"),
@@ -898,7 +898,7 @@ describe("OpsPage core health (D35)", () => {
         },
       },
     });
-    const card = screen.getByRole("region", { name: "Storage" });
+    const card = screen.getByRole("region", { name: "Persistent volume and backups" });
     expect(within(card).getByText("Disk used: 12%")).toBeTruthy();
     expect(
       within(card).getByText(/^Last nightly backup: FAILED 30 min ago; last success/),
@@ -911,14 +911,14 @@ describe("OpsPage core health (D35)", () => {
       storage: { ...base, volume: null, backup: null },
       errors: { volume: "unavailable", backup: "unavailable" },
     });
-    const card = screen.getByRole("region", { name: "Storage" });
+    const card = screen.getByRole("region", { name: "Persistent volume and backups" });
     expect(within(card).getByText("Reclaim policy: not available (unavailable)")).toBeTruthy();
     expect(within(card).getByText("Last nightly backup: not available (unavailable)")).toBeTruthy();
   });
 
   it("shows the alerts as a table: metric, threshold, current value and a status in words", async () => {
     await show();
-    const card = screen.getByRole("region", { name: "Alerts" });
+    const card = screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
     const rows = within(card).getAllByRole("row").slice(1);
     expect(rows.map((r) => r.textContent)).toEqual([
       expect.stringMatching(/^CPU80%31%.*OK$/),
@@ -940,7 +940,7 @@ describe("OpsPage core health (D35)", () => {
         rows: [{ metric: "CPU", thresholdPercent: 80, valuePercent: 91 }],
       },
     });
-    const card = screen.getByRole("region", { name: "Alerts" });
+    const card = screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
     expect(within(card).getAllByRole("row")[1].textContent).toContain("Over");
     expect(card.textContent).toContain("Current values: Prometheus");
     expect(card.textContent).not.toMatch(/status (comes )?from DigitalOcean/i);
@@ -948,27 +948,27 @@ describe("OpsPage core health (D35)", () => {
 
   it("says how many Prometheus alert rules are firing, and where to see their names", async () => {
     await show();
-    const card = screen.getByRole("region", { name: "Alerts" });
+    const card = screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
     expect(within(card).getByText(/^Prometheus rules firing: 0/)).toBeTruthy();
     expect(card.textContent).toContain("Prometheus's alerts page");
   });
 
   it("counts the firing rules the snapshot carries", async () => {
     await show({ alerts: { ...snapshot().alerts, firingRules: 2 } });
-    const card = screen.getByRole("region", { name: "Alerts" });
+    const card = screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
     expect(within(card).getByText(/^Prometheus rules firing: 2/)).toBeTruthy();
   });
 
   it("says the firing count is not available when Prometheus gave none", async () => {
     await show({ alerts: { ...snapshot().alerts, firingRules: null } });
-    const card = screen.getByRole("region", { name: "Alerts" });
+    const card = screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" });
     expect(within(card).getByText(/^Prometheus rules firing: not available/)).toBeTruthy();
   });
 
   it("says the alerts are not available, with the reason, when their source failed", async () => {
     await show({ alerts: null, errors: { alerts: "unavailable" } });
     expect(
-      within(screen.getByRole("region", { name: "Alerts" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" })).getByText(/unavailable/),
     ).toBeTruthy();
   });
 
@@ -984,7 +984,7 @@ describe("OpsPage core health (D35)", () => {
       durationMs: 12.4,
     }));
     await show({ logs: { lines, hidden: 0 } });
-    const items = within(screen.getByRole("region", { name: "Latest requests" })).getAllByRole(
+    const items = within(screen.getByRole("region", { name: "API request log" })).getAllByRole(
       "listitem",
     );
     expect(items).toHaveLength(10);
@@ -1058,5 +1058,59 @@ describe("OpsPage active sessions (D38)", () => {
     expect(screen.getByRole("heading", { name: "Active sessions" })).toBeTruthy();
     expect(screen.getByText("3 sessions open across 2 API replicas")).toBeTruthy();
     expect(fetchMock.mock.calls.some(([url]) => url === "/api/v1/ops/sessions")).toBe(true);
+  });
+});
+
+// D52: every card names the cloud component it shows, says in one line what it is, and gives a status badge
+describe("cloud component cards", () => {
+  const BADGED = [
+    "Kubernetes workloads",
+    "Kubernetes pods",
+    "PostgreSQL primary and standby",
+    "Persistent volume and backups",
+    "Horizontal Pod Autoscaler",
+    "Cluster nodes",
+    "API traffic (Prometheus)",
+    "Serverless function (DigitalOcean Functions)",
+    "Prometheus and DigitalOcean alerts",
+    "Redis job queue (BullMQ)",
+  ];
+  const UNBADGED = ["Kubernetes events", "Pod CPU and memory (Prometheus), last 15 minutes"];
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respond(200, snapshot())));
+  });
+
+  it("titles each card with its cloud component and puts one plain sentence under the title", async () => {
+    render(<OpsPage token="t" />);
+    await flush();
+    for (const name of [...BADGED, ...UNBADGED]) {
+      const card = screen.getByRole("region", { name });
+      const description = card.querySelector(".ops-desc");
+      expect(description, name).not.toBeNull();
+      expect(description.textContent.length, name).toBeGreaterThan(20);
+    }
+  });
+
+  it("shows a badge with a word and a shape on every card that has one state", async () => {
+    render(<OpsPage token="t" />);
+    await flush();
+    for (const name of BADGED) {
+      const badge = screen.getByRole("region", { name }).querySelector(".ops-badge");
+      expect(badge, name).not.toBeNull();
+      expect(badge.textContent, name).toMatch(/^[●▲■○] (Healthy|Degraded|Down|No data)$/);
+    }
+    for (const name of UNBADGED) {
+      expect(screen.getByRole("region", { name }).querySelector(".ops-badge"), name).toBeNull();
+    }
+  });
+
+  it("marks the pods card degraded when a pod is not running", async () => {
+    render(<OpsPage token="t" />);
+    await flush();
+    const badge = screen.getByRole("region", { name: "Kubernetes pods" }).querySelector(".ops-badge");
+    // the fixture has api-b Starting
+    expect(badge.textContent).toBe("▲ Degraded");
+    expect(badge.className).toContain("ops-badge-degraded");
   });
 });
