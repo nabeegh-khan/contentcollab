@@ -195,6 +195,41 @@ describe("email notification jobs", () => {
     );
   });
 
+  it("still answers 201 for a share when the queue is down", async () => {
+    enqueueEmail.mockRejectedValueOnce(new Error("redis down"));
+    const owner = await user();
+    const invitee = await user();
+    const documentId = await document(owner.id);
+    const res = await request(app)
+      .post(`/api/v1/documents/${documentId}/shares`)
+      .set("Authorization", bearer(owner.id))
+      .send({ email: invitee.email, role: "viewer" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.id).toBeDefined();
+  });
+
+  it("still answers 201 for a comment when the queue is down, and links the version", async () => {
+    enqueueEmail.mockRejectedValueOnce(new Error("redis down"));
+    const owner = await user();
+    const recipient = await user("MentionQueueDown");
+    const documentId = await document(owner.id);
+    const versionId = await version(documentId, owner.id);
+    await pool.query(
+      "INSERT INTO shares (document_id, user_id, role) VALUES ($1, $2, 'commenter')",
+      [documentId, recipient.id],
+    );
+    const res = await request(app)
+      .post(`/api/v1/documents/${documentId}/versions/${versionId}/comments`)
+      .set("Authorization", bearer(owner.id))
+      .send({ body: "Hello @MentionQueueDown" });
+
+    expect(res.status).toBe(201);
+    expect(enqueueEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "mention", versionId }),
+    );
+  });
+
   it("does not queue when a comment transaction fails", async () => {
     const owner = await user();
     const recipient = await user("MentionOnFailure");

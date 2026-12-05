@@ -6,6 +6,7 @@ export type EmailJobData =
       kind: "mention";
       to: string;
       documentId: string;
+      versionId: string;
       commentId: string;
       recipientUserId: string;
     };
@@ -22,8 +23,11 @@ function emailQueue(): Queue<EmailJobData> {
       enableOfflineQueue: false,
       connectTimeout: 1000,
       maxRetriesPerRequest: 1,
+      commandTimeout: 2000,
     },
   });
+  // Without a listener a Redis error is an uncaught exception in the API process
+  queue.on("error", (error) => console.error("Email queue error", error));
   return queue;
 }
 

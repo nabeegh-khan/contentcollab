@@ -277,6 +277,7 @@ router.post(
             kind: "mention",
             to: recipient.email,
             documentId,
+            versionId,
             commentId: comment.id,
             recipientUserId: recipient.id,
           });
