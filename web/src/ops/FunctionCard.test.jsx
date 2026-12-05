@@ -13,7 +13,8 @@ const call = (over = {}) => ({
   ...over,
 });
 
-const region = () => within(screen.getByRole("region", { name: "Serverless function (DigitalOcean Functions)" }));
+const region = () =>
+  within(screen.getByRole("region", { name: "Serverless function (DigitalOcean Functions)" }));
 
 describe("FunctionCard", () => {
   it("lists the invocations with outcome, times and size", () => {

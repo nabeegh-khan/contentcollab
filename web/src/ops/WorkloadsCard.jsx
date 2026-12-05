@@ -1,11 +1,18 @@
 // The Workloads card (D44): a plain table that says in words what `kubectl get statefulset,deploy,hpa,cronjob` shows.
 import { workloadRows } from "./workloads.js";
+import CardHeader from "./CardHeader.jsx";
+import { workloadsStatus } from "./cardStatus.js";
 
 export default function WorkloadsCard({ data }) {
   const rows = workloadRows(data, Date.parse(data.generatedAt));
   return (
     <section className="ops-card ops-span-6 ops-workloads" aria-labelledby="ops-workloads">
-      <h2 id="ops-workloads">Workloads</h2>
+      <CardHeader
+        id="ops-workloads"
+        title="Kubernetes workloads"
+        description="Each Deployment, database cluster and CronJob in the cluster, and whether it has all its copies ready."
+        status={workloadsStatus(data)}
+      />
       <table>
         <thead>
           <tr>

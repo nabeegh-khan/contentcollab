@@ -64,6 +64,16 @@ header.bar {
   gap: 1.5rem;
 }
 
+/* Page links in the header read as navigation, not as body links (D52) */
+.who nav a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.who nav a:hover {
+  text-decoration: underline;
+}
+
 main {
   display: grid;
   flex: 1;
@@ -79,8 +89,9 @@ main {
 .card {
   box-sizing: border-box;
   width: 100%;
-  max-width: 40rem;
-  margin: 1rem auto;
+  /* One width for every card (D52): the whole 1200px column; only sign-in is narrower */
+  max-width: none;
+  margin: 0;
   padding: 1.75rem;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -189,11 +200,12 @@ a {
   outline-offset: 2px;
 }
 
+/* Three button styles (D52): secondary (this rule), primary (solid accent) and danger (red edge and text) */
 button {
   font: inherit;
   min-height: 2.6rem;
   padding: 0.4rem 1.1rem;
-  border: 2px solid var(--text-h);
+  border: 1px solid var(--control-edge);
   border-radius: 8px;
   background: var(--card);
   color: var(--text-h);
@@ -233,6 +245,22 @@ button[type="submit"]:disabled {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+
+button.danger,
+.ops-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+button[type="submit"]:hover:not(:disabled),
+button.primary:hover:not(:disabled) {
+  background: #1e40af;
 }
 
 button.link {
@@ -303,13 +331,43 @@ button.link {
 
 .threads,
 .replies,
-.versions {
+.versions,
+.documents {
   list-style: none;
   padding: 0;
 }
 
-.versions li {
-  margin: 0 0 0.5rem;
+/* The Documents and version lists are rows (D52): the name first, details after it, actions at the right */
+.versions li,
+.documents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.documents li > span:first-child {
+  flex: 1 1 14rem;
+  font-weight: 600;
+}
+
+.documents li small {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* A one-click reply (Approve) under the full-width submit button keeps a gap from it */
+form > button[type="submit"] + button {
+  margin-top: 0.5rem;
+}
+
+/* Right-aligned numbers with figures of one width, so a column of them lines up (D52) */
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .replies {
@@ -334,6 +392,7 @@ button.link {
 /* Operations page (D31): one screen at 1280 x 720, large numbers, readable from the back of a room */
 .ops h1 {
   margin: 0;
+  font-size: 1.8rem;
 }
 
 .ops-head {
@@ -378,16 +437,69 @@ button.link {
 }
 
 .ops-card {
-  padding: 16px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  font-size: 20px;
+  box-sizing: border-box;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
 }
 
 .ops-card h2 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 22px;
   color: var(--text-h);
+}
+
+/* The card head (D52): the cloud component as the title, the badge at the right, one sentence under it */
+.ops-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.ops-desc {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+/* The status badge: the word and the shape carry the state, the colour only repeats it */
+.ops-badge {
+  flex: none;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Text stays in the palette (D28); the tint and the edge carry the colour */
+.ops-badge-healthy {
+  color: var(--text-h);
+  border-color: #1b6b2a;
+  background: #e8f5ec;
+}
+
+.ops-badge-degraded {
+  color: var(--text-h);
+  border-color: #8a4b00;
+  background: #fff4e0;
+}
+
+.ops-badge-down {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: #fdecea;
+}
+
+.ops-badge-unknown {
+  color: var(--text-2);
+  border-color: var(--border);
+  background: var(--bg);
 }
 
 /* The Grafana dashboard under the cards (D37): full width, a fixed height, its own scroll inside the frame */
@@ -428,13 +540,30 @@ button.link {
   border-bottom: 1px solid var(--border);
 }
 
+.ops-card thead th {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ops-state {
+  white-space: nowrap;
+}
+
+.ops-card th.num,
+.ops-card td.num {
+  text-align: right;
+}
+
 /* The health summary (D35): four lines readable from the back of a room. The word and the shape carry the
    state; the left edge only repeats it. */
 .ops-health {
   margin-top: 12px;
   padding: 12px 16px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
   font-size: 22px;
 }
 
@@ -540,7 +669,7 @@ button.link {
 
 .ops-link {
   box-sizing: border-box;
-  border: 2px solid var(--text-h);
+  border: 1px solid var(--control-edge);
   border-radius: 8px;
   background: var(--card);
   color: var(--text-h);
@@ -556,11 +685,6 @@ button.link {
   border-radius: 8px;
   background: var(--bg);
   font-size: 22px;
-}
-
-.ops-danger {
-  border-width: 3px;
-  font-weight: 700;
 }
 
 /* Per-pod charts and the node tables (D31 follow-up) */
@@ -639,6 +763,7 @@ button.link {
 
 /* Drop zone and the per-file upload lines (#190, D40): a dashed frame, a firm border while files are over it */
 .dropzone {
+  margin-top: 0.8rem;
   border: 2px dashed var(--text-2);
   border-radius: 8px;
   padding: 0.8rem 1rem;

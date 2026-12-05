@@ -8,6 +8,16 @@ import {
   statusView,
 } from "./format.js";
 import { alertStatus, backupText } from "./health.js";
+import CardHeader from "./CardHeader.jsx";
+import {
+  alertsStatus,
+  hpaStatus,
+  nodesStatus,
+  podsStatus,
+  queueStatus,
+  storageStatus,
+  trafficStatus,
+} from "./cardStatus.js";
 
 const MS_ROUND = 10;
 // Newest request lines shown on the Latest requests card (the API sends up to 20)
@@ -15,12 +25,12 @@ const REQUESTS_SHOWN = 10;
 // Newest events shown: the list is a short strip beside Containers, not a scroll box that traps the wheel
 const EVENTS_SHOWN = 8;
 
-// A card with a heading as its name; a section that failed says so and why
-function Card({ title, problem, span, children }) {
-  const id = `ops-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+// A card named for its cloud component (D52); a section that failed says so and why. `id` stays the card's old
+// name, so links and checks that use it keep working.
+function Card({ id, title, description, status, problem, span, children }) {
   return (
     <section className={span ? `ops-card ops-span-${span}` : "ops-card"} aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+      <CardHeader id={id} title={title} description={description} status={status} />
       {problem ? <p role="status">Not available: {problem}</p> : children}
     </section>
   );
@@ -49,7 +59,10 @@ export function ContainersCard({ data }) {
   const nodes = [...new Set((rows ?? []).map((c) => c.node ?? "no node yet"))].sort();
   return (
     <Card
-      title="Containers"
+      id="ops-containers"
+      title="Kubernetes pods"
+      description="Every container of the app, grouped by the node (DigitalOcean droplet) it runs on."
+      status={podsStatus(data)}
       span={4}
       problem={rows ? null : (problemOf(data, "containers") ?? "no data")}
     >
@@ -61,8 +74,8 @@ export function ContainersCard({ data }) {
               <th>State</th>
               <th>Part</th>
               <th>Pod</th>
-              <th>Restarts</th>
-              <th>Age</th>
+              <th className="num">Restarts</th>
+              <th className="num">Age</th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +85,7 @@ export function ContainersCard({ data }) {
                 const view = statusView(c.status);
                 return (
                   <tr key={c.pod}>
-                    <td>
+                    <td className="ops-state">
                       <span aria-hidden="true">{view.shape}</span> {view.label}
                     </td>
                     <td>{c.component}</td>
@@ -81,8 +94,8 @@ export function ContainersCard({ data }) {
                       {c.servingThisRequest && <small> (answering this page)</small>}
                       {c.role && <small> ({c.role})</small>}
                     </td>
-                    <td>{c.restarts}</td>
-                    <td>{ageText(c.ageSeconds)}</td>
+                    <td className="num">{c.restarts}</td>
+                    <td className="num">{ageText(c.ageSeconds)}</td>
                   </tr>
                 );
               })}
@@ -96,7 +109,13 @@ export function ContainersCard({ data }) {
 export function HpaCard({ data }) {
   const hpa = data.hpa;
   return (
-    <Card title="Autoscaler" problem={hpa ? null : (problemOf(data, "hpa") ?? "no data")}>
+    <Card
+      id="ops-autoscaler"
+      title="Horizontal Pod Autoscaler"
+      description="Kubernetes adds API pods when their average CPU passes the target and removes them when load drops."
+      status={hpaStatus(data)}
+      problem={hpa ? null : (problemOf(data, "hpa") ?? "no data")}
+    >
       {hpa && (
         <>
           <p className="ops-big">
@@ -113,7 +132,13 @@ export function HpaCard({ data }) {
 export function NodesCard({ data }) {
   const nodes = data.nodes;
   return (
-    <Card title="Nodes" problem={nodes ? null : (problemOf(data, "nodes") ?? "no data")}>
+    <Card
+      id="ops-nodes"
+      title="Cluster nodes"
+      description="The DigitalOcean droplets that form the Kubernetes cluster, with the CPU and memory in use."
+      status={nodesStatus(data)}
+      problem={nodes ? null : (problemOf(data, "nodes") ?? "no data")}
+    >
       {(nodes ?? []).map((n) => (
         <div key={n.name} className="ops-node">
           <strong>{n.name}</strong>
@@ -139,7 +164,13 @@ export function StorageCard({ data }) {
   const failed = problemOf(data, "claim") && problemOf(data, "counts");
   const measured = diskUsedPercent !== null && diskUsedPercent !== undefined;
   return (
-    <Card title="Storage" problem={failed ? (problemOf(data, "claim") ?? "unavailable") : null}>
+    <Card
+      id="ops-storage"
+      title="Persistent volume and backups"
+      description="The database's DigitalOcean block storage volume, its reclaim policy and the nightly backup CronJob."
+      status={storageStatus(data)}
+      problem={failed ? (problemOf(data, "claim") ?? "unavailable") : null}
+    >
       <p>
         {claim
           ? `Database disk: ${claim.capacity ?? "size unknown"}, ${claim.phase}${claim.phase === "Bound" ? " (attached)" : ""}`
@@ -180,7 +211,13 @@ export function QueueCard({ data }) {
   const depth = data.queue?.depth;
   const hasDepth = depth !== null && depth !== undefined;
   return (
-    <Card title="Job queue" problem={hasDepth ? null : (problemOf(data, "queue") ?? "no data")}>
+    <Card
+      id="ops-job-queue"
+      title="Redis job queue (BullMQ)"
+      description="Background jobs waiting in Redis for the worker pod, such as version comparisons."
+      status={queueStatus(data)}
+      problem={hasDepth ? null : (problemOf(data, "queue") ?? "no data")}
+    >
       <p>Jobs waiting: {depth}</p>
     </Card>
   );
@@ -189,7 +226,13 @@ export function QueueCard({ data }) {
 export function TrafficCard({ data }) {
   const t = data.traffic;
   return (
-    <Card title="Traffic" problem={t ? null : (problemOf(data, "traffic") ?? "no data")}>
+    <Card
+      id="ops-traffic"
+      title="API traffic (Prometheus)"
+      description="Request rate, slowest requests and errors of the API pods, scraped by Prometheus."
+      status={trafficStatus(data)}
+      problem={t ? null : (problemOf(data, "traffic") ?? "no data")}
+    >
       {t && t.noTraffic && <p>No requests in the last minute</p>}
       {t && !t.noTraffic && (
         <>
@@ -210,7 +253,13 @@ export function EventsCard({ data }) {
   const events = data.events ?? [];
   const older = Math.max(0, events.length - EVENTS_SHOWN);
   return (
-    <Card title="Recent events" span={2} problem={problemOf(data, "events")}>
+    <Card
+      id="ops-recent-events"
+      title="Kubernetes events"
+      description="What the cluster did in the last hour: pods started, stopped and moved."
+      span={2}
+      problem={problemOf(data, "events")}
+    >
       {events.length === 0 ? (
         <p>No events in the last hour</p>
       ) : (
@@ -237,7 +286,10 @@ export function AlertsCard({ data }) {
   const alerts = data.alerts;
   return (
     <Card
-      title="Alerts"
+      id="ops-alerts"
+      title="Prometheus and DigitalOcean alerts"
+      description="DigitalOcean alert thresholds against the current values from Prometheus."
+      status={alertsStatus(data)}
       span={3}
       problem={alerts ? null : (problemOf(data, "alerts") ?? "no data")}
     >
@@ -247,8 +299,8 @@ export function AlertsCard({ data }) {
             <thead>
               <tr>
                 <th>Metric</th>
-                <th>Alert above</th>
-                <th>Now</th>
+                <th className="num">Alert above</th>
+                <th className="num">Now</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -259,8 +311,10 @@ export function AlertsCard({ data }) {
                 return (
                   <tr key={row.metric}>
                     <td>{row.metric}</td>
-                    <td>{row.thresholdPercent}%</td>
-                    <td>{measured ? `${Math.round(row.valuePercent)}%` : "not measured"}</td>
+                    <td className="num">{row.thresholdPercent}%</td>
+                    <td className="num">
+                      {measured ? `${Math.round(row.valuePercent)}%` : "not measured"}
+                    </td>
                     <td>
                       <span aria-hidden="true">{status.shape}</span> {status.word}
                     </td>
@@ -295,7 +349,13 @@ export function LogsCard({ data }) {
   const problem = problemOf(data, "logs");
   if (!problem && logs.lines.length === 0) return null;
   return (
-    <Card title="Latest requests" span={6} problem={problem}>
+    <Card
+      id="ops-latest-requests"
+      title="API request log"
+      description="The newest requests the API pods served, newest first, from their logs."
+      span={6}
+      problem={problem}
+    >
       <ul className="ops-capped">
         {/* The API sends the oldest first; the newest ten, newest on top, are what a room can read */}
         {logs.lines

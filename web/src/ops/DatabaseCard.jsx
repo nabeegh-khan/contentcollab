@@ -2,6 +2,8 @@
 // statement and the volume line. Every value is text (SEC-7); no query text ever reaches this card. Above them,
 // the primary and the replica with their nodes and the replica's lag (D45 A).
 import { instanceLines } from "./databaseInstances.js";
+import CardHeader from "./CardHeader.jsx";
+import { databaseStatus } from "./cardStatus.js";
 const BYTES_PER_MB = 1024 * 1024;
 const ONE_DECIMAL = 10;
 
@@ -47,7 +49,12 @@ export default function DatabaseCard({ data }) {
   const problem = card ? null : ((data.errors ?? {}).database ?? "no data");
   return (
     <section className="ops-card" aria-labelledby="ops-postgresql">
-      <h2 id="ops-postgresql">PostgreSQL</h2>
+      <CardHeader
+        id="ops-postgresql"
+        title="PostgreSQL primary and standby"
+        description="CloudNativePG runs the database as two pods: the primary takes every write, the standby streams a copy; each has its own DigitalOcean volume."
+        status={databaseStatus(data)}
+      />
       {problem ? (
         <p role="status">Not available: {problem}</p>
       ) : (

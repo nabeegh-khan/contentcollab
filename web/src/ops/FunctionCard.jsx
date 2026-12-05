@@ -1,5 +1,8 @@
 // The serverless function card (D39): the last comparisons and whether the function or the fallback answered.
 // Every value is rendered as text (SEC-7); the outcome is a word, not only a colour.
+import CardHeader from "./CardHeader.jsx";
+import { functionStatus } from "./cardStatus.js";
+
 const BYTES_PER_KB = 1024;
 const MS_ROUND = 10;
 const TIME_START = 11;
@@ -27,9 +30,15 @@ function Rows({ invocations }) {
         <tr>
           <th scope="col">Time</th>
           <th scope="col">Answered by</th>
-          <th scope="col">Call</th>
-          <th scope="col">Function compute</th>
-          <th scope="col">Input</th>
+          <th scope="col" className="num">
+            Call
+          </th>
+          <th scope="col" className="num">
+            Function compute
+          </th>
+          <th scope="col" className="num">
+            Input
+          </th>
           <th scope="col">Reason</th>
         </tr>
       </thead>
@@ -38,9 +47,9 @@ function Rows({ invocations }) {
           <tr key={`${index}-${i.at}`}>
             <td>{timeText(i.at)}</td>
             <td>{i.outcome}</td>
-            <td>{msText(i.ms)}</td>
-            <td>{msText(i.computeMs)}</td>
-            <td>{sizeText(i.inputBytes)}</td>
+            <td className="num">{msText(i.ms)}</td>
+            <td className="num">{msText(i.computeMs)}</td>
+            <td className="num">{sizeText(i.inputBytes)}</td>
             <td>{i.reason ?? ""}</td>
           </tr>
         ))}
@@ -69,7 +78,12 @@ export default function FunctionCard({ data }) {
   const problem = card ? null : ((data.errors ?? {}).functions ?? "no data");
   return (
     <section className="ops-card" aria-labelledby="ops-serverless-function">
-      <h2 id="ops-serverless-function">Serverless function</h2>
+      <CardHeader
+        id="ops-serverless-function"
+        title="Serverless function (DigitalOcean Functions)"
+        description="Comparing two versions runs as a DigitalOcean Function; if it fails, the API computes the comparison itself."
+        status={functionStatus(data)}
+      />
       {problem ? <p role="status">Not available: {problem}</p> : body(card)}
     </section>
   );

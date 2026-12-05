@@ -11,6 +11,7 @@
   --primary: #1d4ed8; /* primary buttons and links; white on it 6.7:1 */
   --focus: #0b57d0;
   --danger: #a31515;
+  --control-edge: #6b7280; /* the edge of a secondary button: 4.8:1 on white, over the 3:1 a control needs (D52) */
   --code-bg: #e5e7eb;
   --shadow:
     rgba(16, 24, 40, 0.08) 0 4px 12px -2px, rgba(16, 24, 40, 0.04) 0 2px 4px -2px;

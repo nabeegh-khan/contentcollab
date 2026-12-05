@@ -312,7 +312,7 @@ describe("OpsPage cards", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const list = screen.getByRole("list", { name: "Kubernetes events" });
+    const list = screen.getByRole("list", { name: "Recent events" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0].textContent).toContain("Kubernetes started a new pod (api-b)");
@@ -561,7 +561,7 @@ describe("OpsPage failures and safety", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("list", { name: "Kubernetes events" })).getAllByRole("listitem"),
+      within(screen.getByRole("list", { name: "Recent events" })).getAllByRole("listitem"),
     ).toHaveLength(2);
     expect(spy.mock.calls.flat().join(" ")).not.toMatch(/same key/i);
     spy.mockRestore();
@@ -595,13 +595,19 @@ describe("OpsPage failures and safety", () => {
       within(screen.getByRole("region", { name: "Kubernetes pods" })).getByText(/not configured/),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Horizontal Pod Autoscaler" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Horizontal Pod Autoscaler" })).getByText(
+        /unavailable/,
+      ),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Cluster nodes" })).getByText(/no answer within 1000 ms/),
+      within(screen.getByRole("region", { name: "Cluster nodes" })).getByText(
+        /no answer within 1000 ms/,
+      ),
     ).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText(/not configured/),
+      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText(
+        /not configured/,
+      ),
     ).toBeTruthy();
   });
 });
@@ -614,7 +620,9 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText("Jobs waiting: 3"),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(
+        "Jobs waiting: 3",
+      ),
     ).toBeTruthy();
   });
 
@@ -634,7 +642,9 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(/Not available: no data/),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(
+        /Not available: no data/,
+      ),
     ).toBeTruthy();
   });
 
@@ -644,7 +654,9 @@ describe("OpsPage job queue (#30)", () => {
     render(<OpsPage token="t" />);
     await flush();
     expect(
-      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Redis job queue (BullMQ)" })).getByText(
+        /unavailable/,
+      ),
     ).toBeTruthy();
   });
 });
@@ -659,7 +671,9 @@ describe("OpsPage drill and comment count", () => {
 
     expect(screen.getByRole("button", { name: "Restart an API pod" })).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText("Comments stored: 7"),
+      within(screen.getByRole("region", { name: "Persistent volume and backups" })).getByText(
+        "Comments stored: 7",
+      ),
     ).toBeTruthy();
   });
 
@@ -741,7 +755,7 @@ describe("OpsPage demo layout (24 Nov)", () => {
     render(<OpsPage token="t" />);
     await flush();
 
-    const list = screen.getByRole("list", { name: "Kubernetes events" });
+    const list = screen.getByRole("list", { name: "Recent events" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(8);
     expect(screen.getByText("3 older events are not shown")).toBeTruthy();
   });
@@ -968,7 +982,9 @@ describe("OpsPage core health (D35)", () => {
   it("says the alerts are not available, with the reason, when their source failed", async () => {
     await show({ alerts: null, errors: { alerts: "unavailable" } });
     expect(
-      within(screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" })).getByText(/unavailable/),
+      within(screen.getByRole("region", { name: "Prometheus and DigitalOcean alerts" })).getByText(
+        /unavailable/,
+      ),
     ).toBeTruthy();
   });
 
@@ -1011,7 +1027,9 @@ describe("OpsPage Grafana embed (D37)", () => {
     expect(frame.getAttribute("src")).toBe(
       "https://contentcollab.app/grafana/d/contentcollab/contentcollab?kiosk&theme=light&refresh=15s",
     );
-    const charts = screen.getByRole("region", { name: "Pod CPU and memory, last 15 minutes" });
+    const charts = screen.getByRole("region", {
+      name: "Pod CPU and memory (Prometheus), last 15 minutes",
+    });
     expect(charts.compareDocumentPosition(frame) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1108,7 +1126,9 @@ describe("cloud component cards", () => {
   it("marks the pods card degraded when a pod is not running", async () => {
     render(<OpsPage token="t" />);
     await flush();
-    const badge = screen.getByRole("region", { name: "Kubernetes pods" }).querySelector(".ops-badge");
+    const badge = screen
+      .getByRole("region", { name: "Kubernetes pods" })
+      .querySelector(".ops-badge");
     // the fixture has api-b Starting
     expect(badge.textContent).toBe("▲ Degraded");
     expect(badge.className).toContain("ops-badge-degraded");

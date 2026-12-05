@@ -84,7 +84,11 @@ describe("databaseStatus", () => {
 
 describe("storageStatus", () => {
   const ok = {
-    storage: { claim: { phase: "Bound" }, diskUsedPercent: 6, backup: { lastRun: { result: "Succeeded" } } },
+    storage: {
+      claim: { phase: "Bound" },
+      diskUsedPercent: 6,
+      backup: { lastRun: { result: "Succeeded" } },
+    },
     alerts: { thresholdPercent: 80 },
   };
   it("is healthy with a bound claim, room on the disk and a good backup", () => {
@@ -92,7 +96,10 @@ describe("storageStatus", () => {
   });
   it("is degraded when the last backup failed or the disk is past the alert line", () => {
     expect(
-      storageStatus({ ...ok, storage: { ...ok.storage, backup: { lastRun: { result: "Failed" } } } }),
+      storageStatus({
+        ...ok,
+        storage: { ...ok.storage, backup: { lastRun: { result: "Failed" } } },
+      }),
     ).toBe("degraded");
     expect(storageStatus({ ...ok, storage: { ...ok.storage, diskUsedPercent: 91 } })).toBe(
       "degraded",
@@ -175,7 +182,9 @@ describe("alertsStatus", () => {
   });
   it("is degraded when a value is over or a rule fires", () => {
     expect(
-      alertsStatus({ alerts: { rows: [{ valuePercent: 85, thresholdPercent: 80 }], firingRules: 0 } }),
+      alertsStatus({
+        alerts: { rows: [{ valuePercent: 85, thresholdPercent: 80 }], firingRules: 0 },
+      }),
     ).toBe("degraded");
     expect(alertsStatus({ alerts: { rows, firingRules: 1 } })).toBe("degraded");
   });
