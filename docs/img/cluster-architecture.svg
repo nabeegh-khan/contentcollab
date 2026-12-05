@@ -64,7 +64,7 @@
 
 <!-- ===== The cluster ===== -->
 <rect id="cluster" x="260" y="220" width="990" height="962" rx="16" fill="none" stroke="#14213d" stroke-width="3"/>
-<text x="1236" y="252" class="n" text-anchor="end">DOKS cluster · nyc3 · Kubernetes 1.37 · node pool 1 to 2</text>
+<text x="1236" y="252" class="n" text-anchor="end">DOKS cluster · nyc3 · Kubernetes 1.37 · node pool 2 to 3</text>
 
 <rect id="ns-app" x="275" y="268" width="960" height="590" rx="12" fill="#fbfbfb" stroke="#999" stroke-width="1.6" stroke-dasharray="4 4"/>
 <text x="292" y="294" class="ns">namespace contentcollab</text>
@@ -115,9 +115,9 @@
   <rect class="frame" x="865" y="360" width="340" height="150" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.2"/>
   <g class="icon" id="pg-icon"><use href="#cyl" x="877" y="370" width="36" height="40"/><rect x="901" y="396" width="16" height="13" rx="2" fill="#14213d"/><path d="M904,396 v-4 a5,5 0 0 1 10,0 v4" fill="none" stroke="#14213d" stroke-width="2.2"/></g>
   <text x="925" y="392" class="n">PostgreSQL 18</text>
-  <text x="925" y="428" class="d">StatefulSet postgres-0</text>
-  <text x="925" y="460" class="d">5 GiB block volume,</text>
-  <text x="925" y="492" class="d">Retain (live volume)</text>
+  <text x="925" y="428" class="d">CNPG: pg-1 and pg-2</text>
+  <text x="925" y="460" class="d">5 GiB volume each,</text>
+  <text x="925" y="492" class="d">Retain; app uses pg-rw</text>
 </g>
 <g id="redis" data-box="redis">
   <rect class="frame" x="865" y="522" width="340" height="182" rx="10" fill="#fff" stroke="#3d5bb8" stroke-width="2.2"/>
@@ -172,7 +172,7 @@
   <use class="icon" href="#hex" x="796" y="1124" width="30" height="30"/>
   <text x="836" y="1146" class="d">api pods</text>
 </g>
-<text x="290" y="1050" class="d" fill="#555">2 nodes when read (22 and 25 Nov); api replicas spread over both, at most 1 apart (preferred)</text>
+<text x="290" y="1050" class="d" fill="#555">2 nodes (read 4 Dec); api replicas spread over both, at most 1 apart (preferred)</text>
 
 <!-- ===== Legend ===== -->
 <g id="legend" data-box="legend">
