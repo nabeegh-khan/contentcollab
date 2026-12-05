@@ -277,9 +277,9 @@ A failure that is quiet is worse than one that is loud. The Operations page's re
 
 We learned to click through the page as a user does, and not only call the API. A browser run of the demo found nine layout and wording faults that the API checks had passed, among them a Grafana axis printed as 10,000%.
 
-Real-time features also need to work across API replicas, not just within one server process. The Socket.IO Redis adapter makes this possible by distributing events between instances.
-
 We also learned to measure before claiming. After spreading the pods, the drain and the disruption budget needed several attempts before a rollout dropped no requests. Sixteen requests still failed at 150 requests per second, so the claim is "reduced", not "none" (D14).
+
+Real-time features also need to work across API replicas, not just within one server process. The Socket.IO Redis adapter makes this possible by distributing events between instances.
 
 Finally, tools have to fit the cluster they run on. The Datadog agent did not fit the first 2 GB nodes, while Prometheus and Grafana did once the nodes grew. Our availability was limited by a single database pod, whose restart paused the site for about 12 to 20 seconds. We have since put a second PostgreSQL copy in place that takes over on a failure (#205, D43).
 
