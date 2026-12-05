@@ -145,6 +145,29 @@ describe("comment box keys", () => {
     expect(calls(fetchMock, "POST")).toHaveLength(0);
   });
 
+  it("links each box to the hint with aria-describedby: comment, reply and edit", async () => {
+    mount({ comments: [comment("c1"), comment("c2", { authorId: ME.id })] });
+    await screen.findByText("body c2");
+    const describedBy = (box) => document.getElementById(box.getAttribute("aria-describedby"));
+
+    expect(describedBy(screen.getByLabelText("Comment")).textContent).toBe(HINT);
+    fireEvent.click(screen.getAllByRole("button", { name: "Reply" })[0]);
+    expect(describedBy(screen.getByLabelText("Reply")).textContent).toBe(HINT);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(describedBy(screen.getByLabelText("Edit comment")).textContent).toBe(HINT);
+  });
+
+  it("does not send again on a held Enter (key repeat)", async () => {
+    const { fetchMock } = mount({ comments: [] });
+    await screen.findByText("No comments yet.");
+    const box = screen.getByLabelText("Comment");
+
+    fireEvent.change(box, { target: { value: "once" } });
+    pressEnter(box, { repeat: true });
+
+    expect(calls(fetchMock, "POST")).toHaveLength(0);
+  });
+
   it("shows the key hint under the comment box and the reply box", async () => {
     mount({ comments: [comment("c1")] });
     await screen.findByText("body c1");
@@ -209,6 +232,33 @@ describe("editing your own comment", () => {
 
     expect(await screen.findByText("second try")).toBeTruthy();
     expect(calls(fetchMock, "PATCH")).toHaveLength(1);
+  });
+
+  it("moves focus into the edit box with the caret at the end, and back to Edit on Cancel", async () => {
+    mount({ comments: [comment("c2", { authorId: ME.id })] });
+    await screen.findByText("body c2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getByLabelText("Edit comment");
+    expect(document.activeElement).toBe(box);
+    expect(box.selectionStart).toBe("body c2".length);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" }));
+  });
+
+  it("returns focus to Edit after Save", async () => {
+    mount({ comments: [comment("c2", { authorId: ME.id })] });
+    await screen.findByText("body c2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Edit comment"), { target: { value: "saved" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("saved");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" })),
+    );
   });
 
   it("sends nothing on Cancel and keeps the old text", async () => {
