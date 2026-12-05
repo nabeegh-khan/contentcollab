@@ -117,6 +117,8 @@ export function databaseOf(list: unknown): {
   primary: string | null;
   /** A ready, running replica (the first by name), or null (D45 D). */
   replica: string | null;
+  /** Every instance is running as primary or replica: no switchover or stop under way (D45 D). */
+  settled: boolean;
 } {
   const rows = containersFrom(list, "", 0);
   const items = (list as { items: Pod[] }).items;
@@ -130,5 +132,16 @@ export function databaseOf(list: unknown): {
       )
       .map((row) => row.pod)
       .sort()[0] ?? null;
-  return { instances: names.size, primary: readyAs("primary"), replica: readyAs("replica") };
+  const instanceRows = rows.filter((row) => names.has(row.pod));
+  const settled =
+    instanceRows.length === names.size &&
+    instanceRows.every(
+      (row) => (row.role === "primary" || row.role === "replica") && row.status === "Running",
+    );
+  return {
+    instances: names.size,
+    primary: readyAs("primary"),
+    replica: readyAs("replica"),
+    settled,
+  };
 }

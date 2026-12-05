@@ -199,6 +199,25 @@ describe("runDrill postgres", () => {
     await refusedWith([instance("pg-1", "unhealthy"), instance("pg-2", "replica")]);
   });
 
+  // Labels can lag a switchover: while any instance is stopping or has another role, nothing is evicted
+  it("refuses while an instance is stopping or has a role other than primary or replica", async () => {
+    const stopping = instance("pg-2", "replica");
+    const gone = {
+      ...stopping,
+      metadata: { ...stopping.metadata, deletionTimestamp: "2026-12-04T20:00:00Z" },
+    };
+    const third = instance("pg-3", "replica");
+    await refusedWith([instance("pg-1", "primary"), gone, third]);
+    const unlabelled = instance("pg-3", "replica");
+    delete (unlabelled.metadata.labels as Record<string, string>)["cnpg.io/instanceRole"];
+    const error = await refusedWith([
+      instance("pg-1", "primary"),
+      instance("pg-2", "replica"),
+      unlabelled,
+    ]);
+    expect(error.message).toContain("changing roles");
+  });
+
   it("does not take a replica that is not ready", async () => {
     await refusedWith([instance("pg-1", "primary"), instance("pg-2", "replica", false)]);
   });

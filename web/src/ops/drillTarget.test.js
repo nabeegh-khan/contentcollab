@@ -30,6 +30,18 @@ describe("databaseDrill", () => {
     });
   });
 
+  it("names no pod while an instance is stopping or has no role yet, as the API refuses then", () => {
+    const stopping = { ...row("pg-2", "replica"), status: "Stopping" };
+    expect(databaseDrill([row("pg-1", "primary"), stopping, row("pg-3", "replica")])).toEqual({
+      kind: "replica",
+      pod: null,
+    });
+    expect(databaseDrill([row("pg-1", "primary"), row("pg-2", null)])).toEqual({
+      kind: "replica",
+      pod: null,
+    });
+  });
+
   it("is the old single pod when there is no cluster, or when the pods are not known", () => {
     expect(databaseDrill([{ component: "postgres", pod: "postgres-0", role: null }])).toEqual({
       kind: "legacy",

@@ -88,8 +88,16 @@ async function chooseApiPod(deps: DrillDeps): Promise<string> {
 // PodDisruptionBudget allows no eviction, and the app writes to it); only while a ready primary exists, so a
 // failover in progress keeps the copy it would promote. The StatefulSet's pod while there is no cluster
 async function choosePostgresPod(deps: DrillDeps): Promise<string> {
-  const { instances, primary, replica } = databaseOf(await deps.listPods());
+  const { instances, primary, replica, settled } = databaseOf(await deps.listPods());
   if (instances === 0) return LEGACY_POSTGRES_POD;
+  // The role labels can lag a switchover: then a pod labelled replica may already be the primary
+  if (!settled) {
+    throw new HttpError(
+      HTTP_CONFLICT,
+      "CONFLICT",
+      "The database is changing roles right now, so nothing is restarted: try again shortly",
+    );
+  }
   if (!primary) {
     throw new HttpError(
       HTTP_CONFLICT,
