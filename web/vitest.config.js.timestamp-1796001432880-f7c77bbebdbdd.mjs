@@ -1,0 +1,16 @@
+import "node:module";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+var vitest_config_default = defineConfig({
+	plugins: [react()],
+	test: {
+		environment: "jsdom",
+		include: ["src/**/*.test.{js,jsx}"],
+		setupFiles: ["./src/test-setup.js"],
+		restoreMocks: true,
+		unstubGlobals: true
+	}
+});
+export { vitest_config_default as default };
+
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidml0ZXN0LmNvbmZpZy5qcyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyIvc2Vzc2lvbnMvcmN3LTAxeGd0Y2tkZG9tM2tqcHd1cDhwc3hybi9tbnQvUHJvamVjdHMvRmFsbDIwMjZfQ291cnNlcy9FQ0UxNzc5X0ludHJvX0Nsb3VkX0NvbXB1dGluZy9Qcm9qZWN0L2NvbnRlbnRjb2xsYWIvd2ViL3ZpdGVzdC5jb25maWcuanMiXSwic291cmNlc0NvbnRlbnQiOlsiLy8gVml0ZXN0IGZvciB0aGUgYnJvd3NlciBjbGllbnQ6IGpzZG9tIHN0YW5kcyBpbiBmb3IgdGhlIGJyb3dzZXIsIGZldGNoIGlzIG1vY2tlZCBwZXIgdGVzdCAoRDI3KS5cbmltcG9ydCByZWFjdCBmcm9tIFwiQHZpdGVqcy9wbHVnaW4tcmVhY3RcIjtcbmltcG9ydCB7IGRlZmluZUNvbmZpZyB9IGZyb20gXCJ2aXRlc3QvY29uZmlnXCI7XG5cbmV4cG9ydCBkZWZhdWx0IGRlZmluZUNvbmZpZyh7XG4gIHBsdWdpbnM6IFtyZWFjdCgpXSxcbiAgdGVzdDoge1xuICAgIGVudmlyb25tZW50OiBcImpzZG9tXCIsXG4gICAgaW5jbHVkZTogW1wic3JjLyoqLyoudGVzdC57anMsanN4fVwiXSxcbiAgICBzZXR1cEZpbGVzOiBbXCIuL3NyYy90ZXN0LXNldHVwLmpzXCJdLFxuICAgIHJlc3RvcmVNb2NrczogdHJ1ZSxcbiAgICB1bnN0dWJHbG9iYWxzOiB0cnVlLFxuICB9LFxufSk7XG4iXSwibWFwcGluZ3MiOiI7OztBQUlBLElBQUEsd0JBQWUsYUFBYTtDQUMxQixTQUFTLENBQUMsTUFBTSxDQUFDO0NBQ2pCLE1BQU07RUFDSixhQUFhO0VBQ2IsU0FBUyxDQUFDLHdCQUF3QjtFQUNsQyxZQUFZLENBQUMscUJBQXFCO0VBQ2xDLGNBQWM7RUFDZCxlQUFlO0NBQ2pCO0FBQ0YsQ0FBQyJ9
