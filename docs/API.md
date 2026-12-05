@@ -34,7 +34,7 @@ User       { id, email, displayName, createdAt }
 Document   { id, title, ownerId, currentVersionId, role, tags: [string], createdAt, updatedAt }
 Version    { id, documentId, number, filename, contentType, size, checksum, uploadedBy, createdAt }
 Share      { id, documentId, userId | null, linkToken | null, role, expiresAt | null, createdAt }
-Comment    { id, versionId, authorId, authorDisplayName | null, parentId | null, body, anchor | null, resolved, createdAt, updatedAt }
+Comment    { id, versionId, authorId, authorDisplayName | null, parentId | null, body, anchor | null, resolved, createdAt, updatedAt, editedAt | null }
 Anchor     { page: number, x: number, y: number }      (0 to 1, relative to the page; null for a general comment)
 Tag        { name, count }
 ```
@@ -100,8 +100,8 @@ A link share grants its role to anyone with the token until `expiresAt`. Redeemi
 |---|---|---|---|
 | GET | `/documents/:documentId/versions/:versionId/comments` | `?resolved=` | `200` page of `Comment`, oldest first, threads flattened with `parentId` |
 | POST | `/documents/:documentId/versions/:versionId/comments` | `{ body, anchor?, parentId? }` | `201 Comment` |
-| PATCH | `/documents/:documentId/comments/:commentId` | `{ body?, resolved? }` | `200 Comment`; `resolved` is stored on thread root; PATCH w/a `resolved` reply sets it on the root and returns the root `Comment`; `comment:updated` carries the root. Allowed for author of thread root; `body` can only be changed by the comment's author. |
-| DELETE | `/documents/:documentId/comments/:commentId` | | `204`; author or owner |
+| PATCH | `/documents/:documentId/comments/:commentId` | `{ body?, resolved? }` | `200 Comment`; `resolved` is stored on thread root; PATCH w/a `resolved` reply sets it on the root and returns the root `Comment`; `comment:updated` carries the root. Allowed for author of thread root; `body` can only be changed by the comment's author; a new text sets `editedAt` (a resolve never does). 404 for a missing comment. |
+| DELETE | `/documents/:documentId/comments/:commentId` | | `204`; author or owner; 404 for a missing comment |
 
 `@displayName` in a body is a mention; the API resolves it to users who have a share on the document and emits a notification event.
 

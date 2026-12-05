@@ -1,4 +1,5 @@
-// The comments of one version: load, post, reply, resolve, delete, and live changes from other tabs (D28).
+// The comments of one version: load, post, reply, edit, resolve, delete, Approve, and live changes from
+// other tabs (D28, D51).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client.js";
 import { createComment, deleteComment, updateComment } from "../api/comments.js";
@@ -8,6 +9,10 @@ import CommentForm from "./CommentForm.jsx";
 import { authorLabel, buildThreads } from "./thread.js";
 import useRealtime from "./useRealtime.js";
 import { formatClock, relativeTime } from "./time.js";
+
+// The roles POST .../comments accepts (api/src/routes/comments.ts, createCommentRoles); Approve is for them
+const COMMENTING_ROLES = ["owner", "editor", "commenter"];
+const APPROVE = [{ label: "Approve", text: "Approved" }];
 
 const LIVE_TEXT = {
   connecting: "Connecting for live updates...",
@@ -31,12 +36,28 @@ function failureMessage(error, what) {
 export default function CommentsPanel({
   token,
   user,
+  role,
   documentId,
   versionId,
   connect,
   onVersionCreated,
 }) {
   const [replyTo, setReplyTo] = useState(null);
+  const [editing, setEditing] = useState(null);
+  // Each own comment's Edit button, so focus can go back to it when its edit box closes
+  const editButtons = useRef(new Map());
+  const focusAfterEdit = useRef(null);
+
+  function closeEdit(id) {
+    focusAfterEdit.current = id;
+    setEditing(null);
+  }
+
+  useEffect(() => {
+    if (editing !== null || focusAfterEdit.current === null) return;
+    editButtons.current.get(focusAfterEdit.current)?.focus();
+    focusAfterEdit.current = null;
+  }, [editing]);
   const [actionError, setActionError] = useState(null);
   const { notify } = useToasts();
 
@@ -112,11 +133,23 @@ export default function CommentsPanel({
       apply("comment:updated", updated);
     }, "resolve this thread");
 
-  const remove = (comment) =>
-    run(async () => {
+  async function saveEdit(comment, body) {
+    try {
+      const updated = await updateComment(token, documentId, comment.id, { body });
+      apply("comment:updated", updated);
+      closeEdit(comment.id);
+    } catch (error) {
+      throw new Error(failureMessage(error, "edit this comment"));
+    }
+  }
+
+  const remove = (comment) => {
+    if (!window.confirm("Delete this comment?")) return;
+    return run(async () => {
       await deleteComment(token, documentId, comment.id);
       apply("comment:deleted", { id: comment.id });
     }, "delete this comment");
+  };
 
   function renderComment(comment, root) {
     return (
@@ -126,9 +159,26 @@ export default function CommentsPanel({
           <time dateTime={comment.createdAt}>
             {formatClock(comment.createdAt)} ({relativeTime(comment.createdAt, now)})
           </time>
+          {comment.editedAt && (
+            <>
+              {" "}
+              <span className="edited">(edited)</span>
+            </>
+          )}
           {comment === root && comment.resolved && <span className="badge">Resolved</span>}
         </p>
-        <CommentBody body={comment.body} />
+        {editing === comment.id ? (
+          <CommentForm
+            label="Edit comment"
+            submitLabel="Save"
+            initialText={comment.body}
+            onSubmit={(body) => saveEdit(comment, body)}
+            onCancel={() => closeEdit(comment.id)}
+            autoFocus
+          />
+        ) : (
+          <CommentBody body={comment.body} />
+        )}
         <p className="comment-actions">
           {comment === root && replyTo !== comment.id && (
             <button type="button" onClick={() => setReplyTo(comment.id)}>
@@ -138,6 +188,18 @@ export default function CommentsPanel({
           {comment === root && comment.authorId === user.id && (
             <button type="button" onClick={() => toggleResolved(comment)}>
               {comment.resolved ? "Reopen" : "Resolve"}
+            </button>
+          )}
+          {comment.authorId === user.id && editing !== comment.id && (
+            <button
+              type="button"
+              ref={(node) => {
+                if (node) editButtons.current.set(comment.id, node);
+                else editButtons.current.delete(comment.id);
+              }}
+              onClick={() => setEditing(comment.id)}
+            >
+              Edit
             </button>
           )}
           {comment.authorId === user.id && (
@@ -191,7 +253,12 @@ export default function CommentsPanel({
           </li>
         ))}
       </ul>
-      <CommentForm label="Comment" submitLabel="Add comment" onSubmit={(body) => post(body)} />
+      <CommentForm
+        label="Comment"
+        submitLabel="Add comment"
+        onSubmit={(body) => post(body)}
+        quickReplies={COMMENTING_ROLES.includes(role) ? APPROVE : []}
+      />
     </section>
   );
 }

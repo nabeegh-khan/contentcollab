@@ -201,6 +201,7 @@ describe("CommentsPanel", () => {
   });
 
   it("offers Delete on the user's own comments only, and removes the comment", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true); // D51: Delete asks first
     const state = { comments: [comment("c1"), comment("c2", { authorId: ME.id })] };
     const { fetchMock } = mount(state);
     await screen.findByText("body c2");
@@ -359,6 +360,7 @@ describe("CommentsPanel", () => {
   });
 
   it("sends a 403 on resolve or delete as a neutral message, not a role claim", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true); // D51: Delete asks first
     const state = { comments: [comment("c2", { authorId: ME.id })] };
     const fetchMock = vi.fn(async (url, init = {}) =>
       init.method === "DELETE"
