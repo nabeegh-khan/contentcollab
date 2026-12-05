@@ -16,6 +16,7 @@ import {
   TrafficCard,
 } from "./cards.jsx";
 import DrillCard from "./DrillCard.jsx";
+import { databaseDrill } from "./drillTarget.js";
 import GrafanaEmbed from "./GrafanaEmbed.jsx";
 import HealthSummary from "./HealthSummary.jsx";
 import SeriesCard from "./SeriesCard.jsx";
@@ -138,7 +139,11 @@ export default function OpsPage({ token }) {
           {/* What is said first on this page: is the system healthy (D35) */}
           <HealthSummary data={data} />
           {/* One bar under the heading holds every action of the demo; its question and result stay beside it */}
-          <DrillCard token={token} nextAllowedAt={data.drills?.nextAllowedAt ?? null}>
+          <DrillCard
+            token={token}
+            nextAllowedAt={data.drills?.nextAllowedAt ?? null}
+            database={databaseDrill(data.containers)}
+          >
             {isWebAddress(data.links?.grafana) && (
               <a
                 className="ops-action ops-link"
