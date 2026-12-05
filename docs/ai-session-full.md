@@ -987,3 +987,19 @@ Measured the headroom with read-only commands and checked each option against it
 - Kept the old StatefulSet running until the same test passes on DOKS, and planned the cut-over for after the talk.
 - Accepted fast shutdown, which rolls back open transactions, as the price of a 3 s failover instead of 3 minutes.
 - Left the Operations page change (Restart button and storage cards on the new pods) to a follow-up issue.
+
+## 5 December 2026: Enter to send, editing your own comment and an Approve button (D51)
+
+### Prompt
+
+In the comment box, Enter should post and Shift+Enter add a new line, without posting during an input method composition or for a blank box. Let authors edit and delete their own comments, ask before deleting, and add an Approve button for those who may comment. Check what the comment API already allows before changing it, and test that edits and deletes reach other open tabs.
+
+### AI Response
+
+Read the comment route: an edit of the text was already limited to its author, and edits and deletes were already sent to other tabs. Showed that `updatedAt` cannot mark an edit, because resolving a thread also sets it, and proposed one nullable `edited_at` column. Wrote the tests first, then the key handling, the edit box, the confirm step and the Approve button, reading the role from the document the page already loads.
+
+### What Your Team Did With It
+
+- Checked the composition rule against MDN's keydown page (isComposing, and keyCode 229).
+- Showed the tests failing before the code; for the tests of what must not happen, removed each guard in turn to see its test fail.
+- Accepted last writer wins for edits, and left whitespace-only bodies refused by the page but not by the API (both in D51).
