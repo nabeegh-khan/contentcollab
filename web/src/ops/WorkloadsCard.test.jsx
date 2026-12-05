@@ -27,7 +27,7 @@ const data = (over = {}) => ({
   ...over,
 });
 
-const region = () => within(screen.getByRole("region", { name: "Workloads" }));
+const region = () => within(screen.getByRole("region", { name: "Kubernetes workloads" }));
 
 describe("WorkloadsCard", () => {
   it("has the four columns and one row per part", () => {

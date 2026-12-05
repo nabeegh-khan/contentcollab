@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/client.js";
 import { getSessions } from "./api.js";
+import CardHeader from "./CardHeader.jsx";
 
 const REFRESH_MS = 5000;
 const REFUSED = new Set([401, 403]);
@@ -69,7 +70,11 @@ export default function SessionsCard({ token }) {
 
   return (
     <section className="ops-card ops-span-6" aria-labelledby="ops-active-sessions">
-      <h2 id="ops-active-sessions">Active sessions</h2>
+      <CardHeader
+        id="ops-active-sessions"
+        title="Active sessions"
+        description="Open WebSocket connections (live comments) on each API pod, summed across the replicas."
+      />
       {/* One region that is always in the page, so a message that appears later is announced */}
       <div role="status">
         {reason && <p>Not available: {reason}</p>}

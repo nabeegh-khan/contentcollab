@@ -270,12 +270,13 @@ describe("DocumentsPage edge cases", () => {
     const fetchMock = vi.fn(async (url) =>
       String(url).includes("/shares")
         ? answer(201, { id: "s1", role: "viewer" })
-        : answer(200, { items: [], nextCursor: null }),
+        : answer(200, { items: [doc(D1, V1, "Mine")], nextCursor: null }),
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<DocumentsPage token="t0k" />);
 
-    expect(screen.getByRole("heading", { name: "Share a document" })).toBeTruthy();
+    // F9: the card shows once the list says the user owns a document
+    expect(await screen.findByRole("heading", { name: "Share a document" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Id of the document to share"), {
       target: { value: "11111111-1111-4111-8111-111111111111" },
     });
@@ -304,22 +305,48 @@ describe("DocumentsPage sharing from the list", () => {
     expect(screen.queryByRole("button", { name: "Share Theirs" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Share Mine" }));
 
-    expect(screen.getByLabelText("Id of the document to share").value).toBe(D1);
+    // F6: a document chosen in the list is named, and the id field is not asked for
+    expect(screen.queryByLabelText("Id of the document to share")).toBeNull();
+    expect(screen.getByText("Mine", { selector: ".share-target strong" })).toBeTruthy();
   });
 });
 
 describe("DocumentsPage sharing, choosing again", () => {
-  it("refills the id when the same document's Share is clicked again after the field was edited", async () => {
-    server({ pages: [{ items: [doc(D1, V1, "Mine")], nextCursor: null }] });
+  it("names the newly chosen document when another row's Share is clicked", async () => {
+    server({
+      pages: [{ items: [doc(D1, V1, "Mine"), doc(D2, V2, "Also mine")], nextCursor: null }],
+    });
     render(<DocumentsPage token="t0k" />);
     await screen.findByRole("link", { name: "Open Mine" });
 
     fireEvent.click(screen.getByRole("button", { name: "Share Mine" }));
-    fireEvent.change(screen.getByLabelText("Id of the document to share"), {
-      target: { value: "edited" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Share Mine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share Also mine" }));
 
-    expect(screen.getByLabelText("Id of the document to share").value).toBe(D1);
+    expect(screen.getByText("Also mine", { selector: ".share-target strong" })).toBeTruthy();
+  });
+});
+
+describe("DocumentsPage live findings (F5, F9)", () => {
+  it("F9: shows no Share card to a user who owns no document", async () => {
+    server({
+      pages: [{ items: [doc(D2, V2, "Theirs", { role: "commenter" })], nextCursor: null }],
+    });
+    render(<DocumentsPage token="t0k" />);
+    await screen.findByRole("link", { name: "Open Theirs" });
+    expect(screen.queryByRole("heading", { name: "Share a document" })).toBeNull();
+  });
+
+  it("F9: shows no Share card on an empty list", async () => {
+    server({ pages: [{ items: [], nextCursor: null }] });
+    render(<DocumentsPage token="t0k" />);
+    await screen.findByText(/no documents yet/);
+    expect(screen.queryByRole("heading", { name: "Share a document" })).toBeNull();
+  });
+
+  it("F5: styles Open as a button-like link", async () => {
+    server({ pages: [{ items: [doc(D1, V1, "Mine")], nextCursor: null }] });
+    render(<DocumentsPage token="t0k" />);
+    const open = await screen.findByRole("link", { name: "Open Mine" });
+    expect(open.className).toContain("button-link");
   });
 });

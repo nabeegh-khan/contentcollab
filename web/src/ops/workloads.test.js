@@ -171,7 +171,7 @@ describe("workloadRows", () => {
     const rows = byPart(workloadRows(data(), NOW));
     expect(rows.web.meaning).toBe("Serves the pages people see; holds no data");
     expect(rows.worker.meaning).toBe(
-      "Does the slow jobs in the background, such as comparing versions",
+      "Does the slow jobs in the background from the Redis queue: share and mention emails",
     );
     expect(rows.redis.meaning).toBe(
       "Short-term memory for the queue and live updates; no disk, so it starts empty",

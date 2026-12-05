@@ -201,3 +201,11 @@ describe("ShareForm when another document is chosen", () => {
     expect(screen.getByLabelText("Role").closest(".field")).not.toBeNull();
   });
 });
+
+describe("ShareForm with a document chosen in the list (F6)", () => {
+  it("names the document and does not ask for its id", () => {
+    render(<ShareForm token="t0k" documentId="d-1" documentTitle="Report" />);
+    expect(screen.queryByLabelText("Id of the document to share")).toBeNull();
+    expect(screen.getByText("Report", { selector: ".share-target strong" })).toBeTruthy();
+  });
+});

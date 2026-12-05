@@ -20,9 +20,15 @@ function refusal(error) {
   return "Something went wrong. Try again.";
 }
 
-// `documentId` is the document chosen in the list ("Share" on a row); it fills the id field and the field stays editable.
+// `documentId` is the document chosen in the list ("Share" on a row). With its `documentTitle`, the form names the
+// document and does not ask for the id (F6); without a title the id field is shown, filled and editable.
 // `choiceCount` rises with every click, so choosing the same document again refills the field.
-export default function ShareForm({ token, documentId: chosen = "", choiceCount = 0 }) {
+export default function ShareForm({
+  token,
+  documentId: chosen = "",
+  documentTitle = "",
+  choiceCount = 0,
+}) {
   const [documentId, setDocumentId] = useState(chosen);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("viewer");
@@ -73,14 +79,20 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
     <section className="card">
       <h3>Share a document</h3>
       <form onSubmit={submit}>
-        <label className="field">
-          <span>Id of the document to share</span>
-          <input
-            type="text"
-            value={documentId}
-            onChange={(e) => edit(setDocumentId, e.target.value)}
-          />
-        </label>
+        {chosen && documentTitle ? (
+          <p className="share-target">
+            Sharing <strong>{documentTitle}</strong>
+          </p>
+        ) : (
+          <label className="field">
+            <span>Id of the document to share</span>
+            <input
+              type="text"
+              value={documentId}
+              onChange={(e) => edit(setDocumentId, e.target.value)}
+            />
+          </label>
+        )}
         <label className="field">
           <span>Email of the user</span>
           <input type="email" value={email} onChange={(e) => edit(setEmail, e.target.value)} />

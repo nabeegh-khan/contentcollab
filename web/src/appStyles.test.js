@@ -111,4 +111,56 @@ describe("app.css", () => {
     expect(declarationsOf(".field.with-hint")["margin-bottom"]).toBe("0.25rem");
     expect(declarationsOf(".role-hint")["margin"]).toBe("0 0 1rem");
   });
+
+  // D52: one layout, three button styles, aligned numbers, white Operations cards
+  it("gives every card but sign-in the full column width", () => {
+    const card = declarationsOf(".card");
+    expect(card["max-width"]).toBe("none");
+    expect(card["margin"]).toBe("0");
+  });
+
+  it("has a quiet secondary button, a solid primary and a red danger button", () => {
+    expect(declarationsOf("button")["border"]).toBe("1px solid var(--control-edge)");
+    expect(declarationsOf("button.primary")["background"]).toBe("var(--primary)");
+    const danger = declarationsOf("button.danger");
+    expect(danger["color"]).toBe("var(--danger)");
+    expect(danger["border-color"]).toBe("var(--danger)");
+  });
+
+  it("right-aligns number columns with tabular figures", () => {
+    const num = declarationsOf(".num");
+    expect(num["text-align"]).toBe("right");
+    expect(num["font-variant-numeric"]).toBe("tabular-nums");
+  });
+
+  it("puts every Operations card and the health summary on a white card surface", () => {
+    for (const selector of [".ops-card", ".ops-health"]) {
+      expect(declarationsOf(selector)["background"], selector).toBe("var(--card)");
+    }
+  });
+
+  it("styles the status badge for each state", () => {
+    for (const state of ["healthy", "degraded", "down", "unknown"]) {
+      expect(declarationsOf(`.ops-badge-${state}`)["color"], state).toBeTruthy();
+    }
+  });
+
+  // Live findings F5 and F7 (5 December)
+  it("F7: sizes a primary button to its text, full width only on sign-in, and puts Approve beside Add comment", () => {
+    expect(() => declarationsOf('form > button[type="submit"]')).toThrow(/no rule/);
+    expect(declarationsOf('.card.auth form > button[type="submit"]')["width"]).toBe("100%");
+    expect(declarationsOf('form > button[type="submit"] + button:not(.link)')["margin-left"]).toBe(
+      "0.5rem",
+    );
+  });
+
+  it("F5: styles the Open link like a secondary button", () => {
+    const link = declarationsOf(".button-link");
+    expect(link["border"]).toBe("1px solid var(--control-edge)");
+    expect(link["text-decoration"]).toBe("none");
+  });
+
+  it("keeps a link-style button free of the grey hover box", () => {
+    expect(declarationsOf("button.link:hover:not(:disabled)")["background"]).toBe("none");
+  });
 });

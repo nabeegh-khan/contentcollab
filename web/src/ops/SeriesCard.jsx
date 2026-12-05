@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/client.js";
 import { getSeries } from "./api.js";
+import CardHeader from "./CardHeader.jsx";
 
 const REFRESH_MS = 5000;
 const WIDTH = 480;
@@ -148,7 +149,11 @@ export default function SeriesCard({ token }) {
   const empty = !series || (series.cpu.length === 0 && series.memory.length === 0);
   return (
     <section className="ops-card ops-span-6" aria-labelledby="ops-pod-charts">
-      <h2 id="ops-pod-charts">Pod CPU and memory, last 15 minutes</h2>
+      <CardHeader
+        id="ops-pod-charts"
+        title="Pod CPU and memory (Prometheus), last 15 minutes"
+        description="One line per pod, from the metrics Prometheus scrapes in the cluster."
+      />
       {reason && <p role="status">Not available: {reason}</p>}
       {stale && <p role="status">Last update failed; showing the previous charts.</p>}
       {series && !empty && (

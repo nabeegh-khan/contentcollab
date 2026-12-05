@@ -7,12 +7,12 @@ const SLOW_SECONDS = 1;
 const TOP_BUCKET_SECONDS = 5;
 
 const VIEWS = {
-  Running: { label: "Running", shape: "●" },
-  Starting: { label: "Starting", shape: "◐" },
-  Stopping: { label: "Stopping", shape: "↻" },
-  Restarting: { label: "Restarting", shape: "↻" },
-  Failed: { label: "Failed", shape: "✖" },
-  Unknown: { label: "Unknown", shape: "?" },
+  Running: { label: "Running", shape: "●", tone: "healthy" },
+  Starting: { label: "Starting", shape: "◐", tone: "degraded" },
+  Stopping: { label: "Stopping", shape: "↻", tone: "degraded" },
+  Restarting: { label: "Restarting", shape: "↻", tone: "degraded" },
+  Failed: { label: "Failed", shape: "✖", tone: "down" },
+  Unknown: { label: "Unknown", shape: "?", tone: "unknown" },
 };
 
 /** A state as a word plus a shape, so colour is never the only signal. */
