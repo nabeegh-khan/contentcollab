@@ -201,7 +201,7 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
    ```
 
    `cluster-up.sh` creates the cluster (NYC3; without `NODE_SIZE` it makes the smaller `s-2vcpu-2gb` nodes), installs the Gateway API resources, NGINX Gateway Fabric and cert-manager, and applies `k8s/doks`. `smoke.sh` reads response bodies, not only status codes. After that, every merge to `main` deploys through `.github/workflows/deploy.yml`.
-8. **Credentials sent to TA** on 3 December 2026: a password-protected archive (`.env` and `k8s/base/secrets.yaml`, with a README) to Gabriel Ona by email, and the password in a separate email.
+8. **Credentials sent to TA** `[TODO: Nabeegh, send both emails on 5 December, then replace this note with the date]`: a password-protected archive (`.env` and `k8s/base/secrets.yaml`, with a README) to Gabriel Ona by email, and the password in a separate email.
 
 ## Deployment Information
 
