@@ -1067,3 +1067,28 @@ The audience reads `kubectl get` output more easily than the cards, and the card
 **Sources, checked 5 December 2026.** The code: `api/src/middleware/requireOpsAdmin.ts`, `api/src/routes/ops.ts`, `api/src/middleware/requireRole.ts` and every `requireRole(...)` in `api/src/routes`, `api/src/routes/comments.ts` (for docs/ROLES.md: PATCH body is author-only; DELETE is author or owner).
 
 **Tests first.** Vitest and Testing Library: the header link to `#/` and the Operations link shown on a 200 and hidden on a 403 (`web/src/Root.nav.test.jsx`); role names and the meaning line in the Share form (`web/src/shares/roles.test.jsx`); the live line and "No comments yet" share one class (`web/src/comments/CommentsPanel.test.jsx`). Jest: `GET /api/v1/ops/access` answers 200 to an operator and 403 to another user (`api/src/routes/ops.test.ts`).
+
+### D51. Comment box keys, editing and deleting your own comment, an "edited" mark and an Approve button (decided 5 December, the comment part split out of D50, extends D28)
+
+**Problem.** A comment is posted only with the button. Its author cannot correct the text from the page, although `PATCH .../comments/:id` with `{ body }` already accepts an edit from the author only. Delete removes a comment at the first click. A reviewer who only wants to sign off has to type a reply. Nothing on the page shows that a comment was changed, and the existing `updatedAt` cannot show it: resolving a thread also sets `updated_at` on its root, and production already has resolved threads.
+
+**Decision.**
+- *Keys.* In every comment box (new comment, reply, edit), Enter sends and Shift+Enter adds a new line. A keydown that is part of an input method composition (`isComposing`, or `keyCode` 229) never sends. A box that is empty or holds only spaces never sends. A line under the box says so: "Enter to send, Shift+Enter for a new line."
+- *Edit.* The author sees "Edit" on each of their own comments. It opens the same box with the current text and Save and Cancel; Save sends `PATCH` with `{ body }` and shows the answer. The API is unchanged in who may edit (author only, 403 for anyone else, 404 for a comment that does not exist or belongs to another document).
+- *Edited mark.* One nullable column, `comments.edited_at`, set to `NOW()` when a PATCH changes the body to different text, and never by a resolve. The API returns it as `editedAt` (null until the first edit) on create, list, PATCH and the `comment:updated` event. The page shows "(edited)" next to the time when it is set. Expand-only migration (D24): one nullable column, no default, old pods ignore it.
+- *Delete.* The button stays on the author's own comments only and now asks "Delete this comment?" first (the browser's confirm dialog); Cancel sends nothing. The API rule does not change (author, or the document owner).
+- *Approve.* An "Approve" button beside "Add comment" posts a new comment with the text "Approved" through the same create call. It is shown to the Owner, Editors and Commenters (the roles `POST .../comments` accepts) and hidden for Viewers and while the role is unknown. The role comes from the `GET /documents/:id` answer the document page already reads.
+- *Live.* Edits and deletes reach other open tabs through the existing Socket.IO events (`comment:updated`, `comment:deleted`) that `thread.applyEvent` already applies; no new event and no page refresh.
+
+**Beaten.**
+- *"Edited" from `updatedAt > createdAt`*: wrong for every resolved or reopened thread root.
+- *Stop resolve from touching `updated_at`*: changes an existing field's meaning, and the roots already resolved in production would still read as edited.
+- *A body history table*: more than the page needs; one timestamp answers "was it changed".
+- *A custom confirm dialog*: more code and focus handling for the same question; `window.confirm` is modal and keyboard accessible.
+- *Approve as a reply on each thread (an earlier D50 draft)*: the request was one button beside "Add comment".
+
+**Limits.** The mark says that a comment was edited, not what it said before. Approve is a plain comment, not a separate state. Editing a reply does not change its thread's resolved state.
+
+**Sources, checked 5 December 2026.** The code: `api/src/routes/comments.ts` (PATCH body author-only, DELETE author or owner, both emit to the version room), `web/src/comments/thread.js` (`applyEvent`), `docs/API.md` (Document has `role`). MDN, Element: keydown event, "keydown events with IME" (check `isComposing` or `keyCode === 229`), https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event.
+
+**Tests first.** Vitest and Testing Library (`web/src/comments/CommentKeys.test.jsx`): Enter sends, Shift+Enter and a composing Enter do not, a blank box does not, the hint is shown; Edit only on own comments, Save sends `PATCH { body }` and shows "(edited)", Cancel sends nothing; Delete asks first and sends nothing on Cancel; Approve posts "Approved" for a Commenter and is absent for a Viewer; a live `comment:updated` and `comment:deleted` change the list. Jest (`api/src/routes/comments.test.ts`): `editedAt` null on create, set after a body edit, still null after a resolve; 404 on PATCH of a missing comment.
