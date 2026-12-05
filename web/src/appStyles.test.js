@@ -67,4 +67,31 @@ describe("app.css", () => {
     expect(declarationsOf(".ops-workloads")["overflow-x"]).toBe("auto");
     expect(declarationsOf(".ops-workloads td")["vertical-align"]).toBe("top");
   });
+
+  // D50: one body size, one small size, one heading scale, consistent gaps
+  it("uses one small-text size for hints, small text and comment meta", () => {
+    for (const selector of [".hint", "small", ".comment-meta"]) {
+      expect(declarationsOf(selector)["font-size"], selector).toBe("0.9rem");
+    }
+  });
+
+  it("keeps comment bodies at the body size", () => {
+    expect(declarationsOf(".comment-body")["font-size"]).toBe("1rem");
+  });
+
+  it("steps the card headings down: h1 1.8rem, h2 1.5rem, h3 1.25rem", () => {
+    expect(declarationsOf(".card h1")["font-size"]).toBe("1.8rem");
+    expect(declarationsOf(".card h2")["font-size"]).toBe("1.5rem");
+    expect(declarationsOf(".card h3")["font-size"]).toBe("1.25rem");
+  });
+
+  it("leaves space below a primary button before the next line", () => {
+    expect(declarationsOf("button.primary")["margin-bottom"]).toBe("1rem");
+  });
+
+  it("spaces the header links and the signed-in line with one gap", () => {
+    expect(declarationsOf(".who")["gap"]).toBe("1.5rem");
+    expect(declarationsOf(".who nav")["gap"]).toBe("1.5rem");
+    expect(declarationsOf(".who nav")["display"]).toBe("flex");
+  });
 });

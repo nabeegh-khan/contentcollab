@@ -282,7 +282,7 @@ describe("DocumentsPage edge cases", () => {
     fireEvent.change(screen.getByLabelText("Email of the user"), { target: { value: "a@b.co" } });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    await screen.findByText("Shared with a@b.co as viewer.");
+    await screen.findByText("Shared with a@b.co as Viewer.");
     const post = fetchMock.mock.calls.find(([url]) => String(url).includes("/shares"));
     expect(post[1].headers.Authorization).toBe("Bearer t0k");
   });

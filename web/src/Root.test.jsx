@@ -217,24 +217,25 @@ describe("Root", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
     // the form's own line and the toast both say it (D40)
-    expect((await screen.findAllByText("Shared with bo@x.co as viewer.")).length).toBe(2);
+    expect((await screen.findAllByText("Shared with bo@x.co as Viewer.")).length).toBe(2);
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/shares"));
     expect(call[1].headers.Authorization).toBe("Bearer mem0ry");
   });
 
-  it("opens the operations page at #/ops, and offers a way to it once signed in", async () => {
+  it("opens the operations page at #/ops typed by hand, and shows no Operations link to a non-operator (D50)", async () => {
     saveToken("t0k");
     window.location.hash = "#/ops";
     const fetchMock = routeFetch({
       "/health": health,
       "/api/v1/auth/me": () => json(200, ANN),
       "/api/v1/ops": () => json(403, { error: "Forbidden", code: "FORBIDDEN" }),
+      "/api/v1/ops/access": () => json(403, { error: "Forbidden", code: "FORBIDDEN" }),
     });
 
     render(<Root />);
 
     expect(await screen.findByText("This page is for operators")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Operations" }).getAttribute("href")).toBe("#/ops");
+    expect(screen.queryByRole("link", { name: "Operations" })).toBeNull();
     expect(screen.getByRole("link", { name: "Documents" }).getAttribute("href")).toBe("#/");
     const call = fetchMock.mock.calls.find(([url]) => url === "/api/v1/ops");
     expect(call[1].headers.Authorization).toBe("Bearer t0k");
