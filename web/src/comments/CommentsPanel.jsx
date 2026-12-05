@@ -44,6 +44,20 @@ export default function CommentsPanel({
 }) {
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
+  // Each own comment's Edit button, so focus can go back to it when its edit box closes
+  const editButtons = useRef(new Map());
+  const focusAfterEdit = useRef(null);
+
+  function closeEdit(id) {
+    focusAfterEdit.current = id;
+    setEditing(null);
+  }
+
+  useEffect(() => {
+    if (editing !== null || focusAfterEdit.current === null) return;
+    editButtons.current.get(focusAfterEdit.current)?.focus();
+    focusAfterEdit.current = null;
+  }, [editing]);
   const [actionError, setActionError] = useState(null);
   const { notify } = useToasts();
 
@@ -123,7 +137,7 @@ export default function CommentsPanel({
     try {
       const updated = await updateComment(token, documentId, comment.id, { body });
       apply("comment:updated", updated);
-      setEditing(null);
+      closeEdit(comment.id);
     } catch (error) {
       throw new Error(failureMessage(error, "edit this comment"));
     }
@@ -159,7 +173,8 @@ export default function CommentsPanel({
             submitLabel="Save"
             initialText={comment.body}
             onSubmit={(body) => saveEdit(comment, body)}
-            onCancel={() => setEditing(null)}
+            onCancel={() => closeEdit(comment.id)}
+            autoFocus
           />
         ) : (
           <CommentBody body={comment.body} />
@@ -176,7 +191,14 @@ export default function CommentsPanel({
             </button>
           )}
           {comment.authorId === user.id && editing !== comment.id && (
-            <button type="button" onClick={() => setEditing(comment.id)}>
+            <button
+              type="button"
+              ref={(node) => {
+                if (node) editButtons.current.set(comment.id, node);
+                else editButtons.current.delete(comment.id);
+              }}
+              onClick={() => setEditing(comment.id)}
+            >
               Edit
             </button>
           )}

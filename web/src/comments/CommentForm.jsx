@@ -1,6 +1,6 @@
 // One text box and a send button, for a new comment, a reply or an edit; keeps its text when sending fails.
 // Enter sends and Shift+Enter adds a new line (D51). `quickReplies` adds one-click buttons ({ label, text }).
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const KEY_HINT = "Enter to send, Shift+Enter for a new line.";
 
@@ -17,11 +17,21 @@ export default function CommentForm({
   onCancel,
   initialText = "",
   quickReplies = [],
+  autoFocus = false,
 }) {
   const [text, setText] = useState(initialText);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const hintId = useId();
+  const box = useRef(null);
+
+  // An edit box takes the focus when it opens, with the caret after the text
+  useEffect(() => {
+    if (!autoFocus || !box.current) return;
+    const end = box.current.value.length;
+    box.current.focus();
+    box.current.setSelectionRange(end, end);
+  }, [autoFocus]);
 
   // Sends `value`; a blank value is never sent. Only the box's own text is cleared after a send.
   async function send(value, fromBox) {
@@ -45,7 +55,7 @@ export default function CommentForm({
   }
 
   function handleKeyDown(event) {
-    if (event.key !== "Enter" || event.shiftKey || partOfComposition(event)) return;
+    if (event.key !== "Enter" || event.shiftKey || event.repeat || partOfComposition(event)) return;
     event.preventDefault();
     send(text, true);
   }
@@ -55,6 +65,7 @@ export default function CommentForm({
       <label className="field">
         <span>{label}</span>
         <textarea
+          ref={box}
           name="body"
           rows={3}
           maxLength={5000}
