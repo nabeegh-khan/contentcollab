@@ -139,6 +139,21 @@ describe("workloadRows", () => {
     );
   });
 
+  it("says one instance, names an unhealthy old primary, and counts instances it cannot list", () => {
+    const one = data({
+      workloads: [{ component: "postgres", desired: 1, ready: 1, cluster: "pg" }],
+      storage: { claim: { name: "pg-1", phase: "Bound", capacity: "5Gi" } },
+      containers: [instance("pg-1", "primary", "n1")],
+    });
+    expect(byPart(workloadRows(one, NOW)).postgres.meaning).toBe(
+      "1 instance, on its own disk (5Gi): primary pg-1 on n1",
+    );
+    const failing = byPart(workloadRows(clusterData([instance("pg-1", "unhealthy", "n1")]), NOW));
+    expect(failing.postgres.meaning).toBe(
+      "2 instances, each on its own disk (5Gi): pg-1 on n1 (unhealthy); 1 not listed",
+    );
+  });
+
   it("gives the autoscaler range, trigger and the CPU now for the api", () => {
     const row = byPart(workloadRows(data(), NOW)).api;
     expect(row.meaning).toBe(

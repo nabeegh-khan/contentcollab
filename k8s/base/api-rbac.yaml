@@ -32,7 +32,7 @@ subjects:
 ---
 # The operations panel (D31, GET /api/v1/ops): read-only. Pods and their logs cannot be narrowed by name
 # (their names change on every rollout, and RBAC has no label selector), so the API's code decides which
-# pods it reads; the HPA, the one claim and the backup CronJob are named. No verb but get and list, no
+# pods it reads; the HPA, the claims, the backup CronJob and (D45 B) the CloudNativePG Cluster pg are named. No verb but get and list, no
 # Secrets, no exec. D35 adds the Deployments and StatefulSets (desired copies per part) and the Jobs (the
 # newest backup run): a list cannot be narrowed to a name without a field selector (Kubernetes RBAC docs,
 # checked 24 Nov 2026) and a Job's name carries a timestamp, so those two are namespace-wide lists.

@@ -35,15 +35,22 @@ const readyOf = (data, component) => {
 const databaseOf = (data) => (data.workloads ?? []).find((w) => w.component === "postgres");
 
 // D45 B: the CloudNativePG cluster, with each instance's role and node from the pod list
+const instanceText = (c) =>
+  c.role === "primary" || c.role === "replica"
+    ? `${c.role} ${c.pod} on ${c.node ?? "node not available"}`
+    : `${c.pod} on ${c.node ?? "node not available"} (${c.role})`;
+
 function clusterMeaning(data, workload, size) {
-  const head = `${workload.desired} instances, each on its own disk (${size})`;
+  const head =
+    workload.desired === 1
+      ? `1 instance, on its own disk (${size})`
+      : `${workload.desired} instances, each on its own disk (${size})`;
   if (!data.containers) return `${head}: pods not available`;
-  const instances = data.containers
-    .filter((c) => c.component === "postgres" && c.role)
-    .map((c) => `${c.role} ${c.pod} on ${c.node ?? "node not available"}`);
-  return instances.length > 0
-    ? `${head}: ${instances.join(", ")}`
-    : `${head}: no instance pod listed`;
+  const listed = data.containers.filter((c) => c.component === "postgres" && c.role);
+  if (listed.length === 0) return `${head}: no instance pod listed`;
+  const missing = workload.desired - listed.length;
+  const tail = missing > 0 ? `; ${missing} not listed` : "";
+  return `${head}: ${listed.map(instanceText).join(", ")}${tail}`;
 }
 
 function databaseMeaning(data) {
