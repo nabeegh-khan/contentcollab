@@ -15,4 +15,6 @@ export default {
   testMatch: ["<rootDir>/src/**/*.test.ts"],
   // Local defaults for DB_* and REDIS_*, the same values ci.yml sets
   setupFiles: ["<rootDir>/jest.env.js"],
+  // Closes the email queue after each test file, so Jest exits
+  setupFilesAfterEnv: ["<rootDir>/src/jest.teardown.ts"],
 };
