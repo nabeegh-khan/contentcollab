@@ -161,6 +161,23 @@ main {
   font-weight: 400;
 }
 
+/* The password input with its Show/Hide button on the same line (D49) */
+.password-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-row .password-toggle {
+  flex: none;
+  min-width: 4.5rem;
+  font-weight: 400;
+}
+
 a {
   color: var(--primary);
   text-decoration: underline;

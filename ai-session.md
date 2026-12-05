@@ -93,3 +93,19 @@ Four rules in one file loaded by `rule_files` (5xx ratio, p95 latency, container
 - Checked against the sources: the Prometheus rule unit-testing page and the kube-state-metrics v2.20.0 pod metrics, cited in the 5 December entry of `docs/BUILD_LOG.md`.
 - Tested: the rule tests failed on the empty file and passed with the rules. An independent review found a wrong claim (the worker's `send-email` already passes an idempotency key to Resend) and untested boundaries; a new boundary test showed `increase()` firing on exactly 3 restarts, so the restart rule was changed to the highest minus the lowest count.
 - Left open in the pull request (PR #222): the rules send no email (no Alertmanager), and the disk rule needs the kubelet scrape job of #219 to run.
+
+## Header, Operations link and role names (D50), 5 December 2026
+
+### Prompt
+
+Before the demo video: make the brand link home and space the header links; show the Operations link only to operators, using what the API already knows; capitalise the role names and say in one line what each allows, read from the code; make the type sizes and spacing consistent across the Documents, document and comments pages.
+
+### AI Response
+
+A small `GET /api/v1/ops/access` route behind the existing operator check, so the web client can hide the link without building the operations snapshot. A role-label module used by the Share form, the link card and the Documents list, a meaning line under the role select, and `docs/ROLES.md`. One body size, one small size and a stepped heading scale in `app.css`.
+
+### What Your Team Did With It
+
+- Checked against the code: each role statement was traced to a `requireRole(...)` list or to the comment routes (editing is author-only; deleting is author or owner).
+- Tested: tests were written first and failed before the code (Jest for the route; Vitest for the header, roles and styles). An independent review found no error and four should-fix items, which were fixed test-first.
+- Decided: the 24 Nov presentation sizes for h2, h3 and the comment body were replaced by the new scale, and their test was changed with them. Comment keys, editing and Approve were left to their own change (D51).
