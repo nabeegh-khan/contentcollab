@@ -20,7 +20,7 @@ const HTTP_UNAVAILABLE = 503;
 // jobs/, nothing else changes (D10: extend behind the contract).
 const summarize = summarizeWith(providerFromEnv(process.env));
 
-// RESEND_API_KEY, EMAIL_FROM and PUBLIC_HOST switch it on; without them jobs are skipped (#44)
+// BREVO_API_KEY, BREVO_SENDER_EMAIL and PUBLIC_HOST switch it on; without them jobs are skipped (#44)
 const sendEmail = sendEmailFromEnv(process.env, fetch);
 const handlers: Record<string, (job: Job) => Promise<unknown>> = {
   ping: (job) => ping(job as Job<PingData>),
