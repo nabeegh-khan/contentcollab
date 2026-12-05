@@ -278,6 +278,11 @@ export function AlertsCard({ data }) {
               figures differ a little. Disk is not measured by Prometheus here.
             </small>
           </p>
+          <p>
+            Prometheus rules firing:{" "}
+            {typeof alerts.firingRules === "number" ? alerts.firingRules : "not available"}. Names
+            on Prometheus's alerts page; these rules send no email (D46).
+          </p>
         </>
       )}
     </Card>

@@ -6,6 +6,7 @@ import { DISK_QUERY, diskUsedFrom } from "./disk.js";
 import {
   ALERT_QUERIES,
   ALERT_THRESHOLD_PERCENT,
+  FIRING_RULES_QUERY,
   ALERT_WINDOW_MINUTES,
   alertsFrom,
 } from "./alerts.js";
@@ -299,7 +300,16 @@ describe("alertsFrom", () => {
         { metric: "Memory", thresholdPercent: POLICY_THRESHOLD, valuePercent: MEMORY_PERCENT },
         { metric: "Disk", thresholdPercent: POLICY_THRESHOLD, valuePercent: null },
       ],
+      firingRules: null,
     });
+  });
+
+  // D46: the rules of k8s/observability/prometheus/alert-rules.yml; Prometheus keeps ALERTS for them
+  it("counts the Prometheus alert rules that are firing now, 0 when none is", async () => {
+    const FIRING = 2;
+    const firing = await alertsFrom(async (q) => (q === FIRING_RULES_QUERY ? FIRING : null));
+    expect(firing.firingRules).toBe(FIRING);
+    expect(FIRING_RULES_QUERY).toBe('count(ALERTS{alertstate="firing"}) or vector(0)');
   });
 
   it("takes the busiest node, over node usage divided by what Kubernetes can allocate", () => {
@@ -323,6 +333,7 @@ describe("alertsFrom", () => {
   it("leaves a value null when Prometheus has no answer for it", async () => {
     const out = await alertsFrom(async () => null);
     expect(out.rows.map((r) => r.valuePercent)).toEqual([null, null, null]);
+    expect(out.firingRules).toBeNull();
   });
 });
 
