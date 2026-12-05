@@ -43,7 +43,7 @@ The objectives follow D5:
 | API | Node.js 24, TypeScript, Express and Socket.IO; stateless, so any pod can serve any request | D10 |
 | Web client | React built by Vite, served as static files by an unprivileged nginx container (uid 101) | D8, D27 |
 | Worker | Node.js on a BullMQ queue in Redis, for work kept off the request path | D9, D21 |
-| Database | PostgreSQL 18 as a CloudNativePG cluster of two instances on the two nodes, each on a 5 GiB block volume with the Retain policy; the app uses the `pg-rw` Service, which follows the primary; a nightly `pg_dump` CronJob to Spaces. Live since 3 December; before it, one StatefulSet pod (kept as the way back) | D2, D15, D30, D43 |
+| Database | PostgreSQL 18 as a CloudNativePG cluster of two instances on the two nodes, each on a 5 GiB block volume with the Retain policy; the app uses the `pg-rw` Service, which follows the primary; a nightly `pg_dump` CronJob to Spaces. Live since 3 December | D2, D15, D30, D43 |
 | Files | DigitalOcean Spaces (S3-compatible), so every API replica sees the same files | D2 |
 | Real-time | Socket.IO with the Redis adapter (Redis 8), so an event on one API pod reaches viewers on the others | D4, D12 |
 | Traffic | Gateway API with NGINX Gateway Fabric 2.9.0, cert-manager and Let's Encrypt, HTTPS on `contentcollab.app` | D11, D13, D29 |
@@ -70,7 +70,7 @@ Rows cite decision records in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); ev
 
 ## Features
 
-Everything in this section is merged and deployed unless it says "in review".
+Everything here is merged and deployed unless marked otherwise.
 
 ### What a user can do
 
@@ -78,7 +78,7 @@ Everything in this section is merged and deployed unless it says "in review".
 - **Documents and versions.** The Documents page lists and uploads documents (PR #165). A drop zone takes several files at once, each with its own result, and short notices report state changes (PR #193, D40). Uploading to an existing document adds a version; the versions panel lists, downloads and reverts them (PRs #116, #154). A PDF or image version is shown in the page (PR #91).
 - **Compare two versions.** For text and Markdown, a line diff with added and removed counts, computed by the serverless function with the API as the fallback (PRs #172, #188; D33, D39).
 - **Sharing.** With a named user and a role, or by a link with an expiry (PR #114); a share form on each document the user owns (PR #146).
-- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version (PRs #135, #136, #144, #167; D28). Pins are stored but not drawn.
+- **Comments.** Threads, replies, resolve and @-mentions, live for everyone viewing the same version (PRs #135, #136, #144, #167; D28).
 
 ![A comment posted through one API pod is stored in PostgreSQL and reaches a second browser through Redis](docs/img/request-path.png)
 
@@ -113,9 +113,9 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
 ### Edge cases and operational concerns
 
-- **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)). It is covered by tests and was not drilled against a stopped production database.
+- **Dependency outages.** A stopped database or failing Spaces answers 503 with a plain sentence and `Retry-After`, not "Internal Server Error" (PR #196, merged 3 December; D42, [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)). Tested, not drilled in production.
 
-Not done: tags with metadata export (#194, in review) and e-mail on share and mention (#210, a draft). Not built: search, drawn comment pins, and database disk used on the Operations page (#202).
+API only, no page yet: title search and tag filter (#116); tags and a JSON or CSV metadata export (#194, merged 4 December). E-mail on share and mention (#210, merged 4 December) sends nothing yet: no API code queues one and the cluster has no e-mail keys. Not built: drawn comment pins, and database disk used on the Operations page (#202).
 
 ## User Guide
 
@@ -234,10 +234,10 @@ Milton did not use AI tools for code, and occasionally used Google's AI Mode to 
 
 ## Individual Contributions
 
-From merged pull requests and the issue board on 4 December (`gh pr list --state merged`: 83 by Nabeegh, 7 by Jyotiraditya, 7 by Milton, 4 by Eyrika). Closed pull requests are named as closed.
+From merged pull requests and the issue board on 4 December (`gh pr list --state merged`: 83 by Nabeegh, 7 by Jyotiraditya, 7 by Milton, 6 by Eyrika).
 
 - **Nabeegh Khan:** the cloud side and its integration. Orchestration: the DOKS cluster and bring-up scripts, the Kustomize overlays, the Gateway with HTTPS, PostgreSQL with its Retain volume, the nightly backup and restore check, the second database instance and its cut-over, and the autoscaler, disruption budget and spread rules with the tests that measured them. CI/CD: pull-request checks, images pinned to the commit, the migration Job, the expand/contract check and the undo of a failed rollout. Monitoring: Prometheus, Grafana, request logs, alert policies and the Operations page. The worker, the serverless function, and the web client's versions panel, comparison, share form and upload drop zone. The test harness, live evidence, architecture and build log, and coordination: the board, reviews of teammates' pull requests and the demo. Representative pull requests: #103, #145, #164, #168, #172, #188, #193, #205 and #209.
-- **Eyrika Liu** (`@Oct31yrika`): API: authentication and roles (#111), shares by user and link (#114), documents and versions (#116); proposal section 1 (#66). Reviewed #20, #31, #34 and #85. Open pull requests #194 and #210 (a draft); follow-ups #129 and #130.
+- **Eyrika Liu** (`@Oct31yrika`): API: authentication and roles (#111), shares by user and link (#114), documents and versions (#116); proposal section 1 (#66). Reviewed #20, #31, #34 and #85. Tags and metadata export (#194, merged 4 December); the worker's e-mail sender (#210, merged 4 December); follow-ups #129 and #130.
 - **Jyotiraditya Kale** (`@Jyotiraditya7`): database schema and first migration (#88), Spaces storage module (#89), threaded comments and mentions (#135), the Socket.IO server with the Redis adapter (#136), the reverted-from migration (#137), proposal section 4 draft (#33). The web client's live-comments hook (#167, merged 28 November, closing #46). Reviewed #34 and #66. Review decisions per version (#24) are open.
 - **Milton Wang** (`@MWang-max`): the React skeleton served by Nginx (#86, closing #47); the API contract review (#85, closing #10); section 3 of the proposal, the plan, internal deadlines and responsibilities of each member (#34, closing #7); the project introduction (#134, with an edit for clarity in #163); the first final-report draft (#204); the presentation deck and logistics. Drafted sign-in and the document list (#93, closed without merging; the work landed through #165), the document view (#91, merged 28 November, for #49) and a nightly backup (#143, closed without merging). Reviewed #18, #35, #59, #71, #76, #78, #133, #146 and #148, and the teammates' proposal drafts (#31, #33, #66).
 
