@@ -59,12 +59,12 @@ The design decisions, each with the option it beat and its source, are in [`docs
 
 ### Measured trade-offs and what would change each choice
 
-Every number was measured on this system or read from the price page.
+Every number was measured on this system or read from a cited source.
 
 | Choice | Alternative | Measured evidence | Limitation | What would change it |
 |---|---|---|---|---|
 | PostgreSQL on block volumes, two instances under CloudNativePG | Managed PostgreSQL; one StatefulSet pod | Each 5 GiB volume costs about US$0.02 a day; the smallest managed PostgreSQL is US$15.15 a month [4], checked 4 December 2026. With one pod, data survived a pod delete and a node drain, and a restart paused the site 12 to 20 s. With two instances, on a test copy of the manifests, the Service followed the new primary within 6.7 s of the primary's deletion, reads worked within 3.6 s and the first write within 5.1 s, with nothing lost ([failover test](docs/evidence/2026-12-03-db-failover-doks.txt)) | The second instance and the operator request 356Mi of memory. Replication is asynchronous, so the last commit before a failure can be lost; there is no point-in-time recovery | A need for point-in-time recovery, or no capacity to run an operator |
-| Autoscaling at 70% CPU, 2 to 5 pods | A 50% target, or fixed replicas | 2 to 3 to 5 pods under load, back to 2 about 3.4 minutes after it stopped; 0 failed requests at 50 req/s and 16 (0.06%) at 150 req/s ([load test](docs/loadtest/)) | The 50% target was not measured. A later run from a laptop failed 72% of requests at 150 req/s, most likely because of the laptop's network | Latency targets below the measured p95 |
+| Autoscaling at 70% CPU, 2 to 5 pods | A 50% target, or fixed replicas | 2 to 3 to 5 pods under load, back to 2 about 3.4 minutes after it stopped; 0 failed requests at 50 req/s and 16 (0.06%) at 150 req/s ([load test](docs/loadtest/)) | Only the 70% target was measured, and a later run from a laptop failed 72% of requests at 150 req/s | Latency targets below the measured p95 |
 
 ## Features
 
@@ -237,7 +237,7 @@ Counts from GitHub on 5 December: merged pull requests by author (`gh pr list --
 - **Nabeegh Khan** (`@nabeegh-khan`): the cloud side and its integration: the DOKS cluster, Kustomize overlays, Gateway with HTTPS, PostgreSQL with its volumes, backup and second instance, the autoscaler and disruption budget; the CI/CD pipeline; monitoring and the Operations page; the worker, the serverless function and four web client panels (versions, comparison, sharing, upload); the test harness, evidence and build log. 96 merged pull requests; reviewed 19.
 - **Eyrika Liu** (`@Oct31yrika`): the API's authentication and roles, shares by user and link, documents and versions with Spaces uploads, tags and metadata export, and share and mention e-mail; route tests for every response code; proposal section 1. 8 merged pull requests; reviewed 4.
 - **Jyotiraditya Kale** (`@Jyotiraditya7`): the database schema and first migration, the Spaces storage module, threaded comments and mentions, the Socket.IO server with the Redis adapter and the web client's live-comments hook; proposal section 4. 8 merged pull requests; reviewed 2.
-- **Milton Wang** (`@MWang-max`): the React skeleton served by nginx, the document view, proposal section 3 with the plan and responsibilities, the project introduction and the first final-report draft; the presentation deck and logistics. 7 merged pull requests; reviewed 12.
+- **Milton Wang** (`@MWang-max`): the React skeleton served by nginx, PDF and image preview in the document page, proposal section 3 with the plan and responsibilities, the project introduction and additions to the final-report draft. 7 merged pull requests; reviewed 12.
 
 ## Lessons Learned and Concluding Remarks
 
