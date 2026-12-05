@@ -1,0 +1,31 @@
+# 4 Dec 2026, read-only cluster read for the final report (context do-nyc3-contentcollab), taken 2026-12-05T01:30:31Z
+## kubectl get nodes
+NAME             STATUS   ROLES    AGE   VERSION
+default-368do2   Ready    <none>   14d   v1.37.0
+default-3aodxs   Ready    <none>   23d   v1.37.0
+## doctl kubernetes cluster node-pool list contentcollab (name size count auto_scale min max)
+default s-2vcpu-4gb 2 True 2 3
+## kubectl -n contentcollab get deploy,hpa,pdb
+NAME                                  READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api                   2/2     2            2           23d
+deployment.apps/contentcollab-nginx   1/1     1            1           23d
+deployment.apps/redis                 1/1     1            1           23d
+deployment.apps/web                   2/2     2            2           14d
+deployment.apps/worker                1/1     1            1           23d
+
+NAME                                      REFERENCE        TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: 13%/70%   2         5         2          23d
+
+NAME                                    MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api          1               N/A               1                     23d
+poddisruptionbudget.policy/pg-primary   1               N/A               0                     26h
+## kubectl -n contentcollab get cluster.postgresql.cnpg.io pg
+NAME   AGE   INSTANCES   READY   STATUS                     PRIMARY
+pg     26h   2           2       Cluster in healthy state   pg-1
+## PostgreSQL pods
+NAME   READY   STATUS    RESTARTS   AGE   IP             NODE             NOMINATED NODE   READINESS GATES
+pg-1   1/1     Running   0          26h   10.109.0.192   default-368do2   <none>           <none>
+pg-2   1/1     Running   0          26h   10.109.0.29    default-3aodxs   <none>           <none>
+## API pod: is the function address configured? (presence only, value not printed)
+FUNCTION_DIFF_URL set
+# Not shown: a call from an API pod to the function.

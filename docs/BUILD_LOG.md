@@ -627,3 +627,8 @@ Each of these pull requests was past its three-day review window with no review,
 - The nightly backup reads `DB_HOST` from the same ConfigMap, so it now dumps `pg-rw`.
 - PR #209 merged after the cut-over. The operator's PodDisruptionBudget `pg-primary` allows no voluntary disruption of the primary, so the Restart button on the database answers with "Kubernetes refused: the disruption budget allows no stop right now" instead of stopping it. We keep the budget: it protects the primary during node drains. Failover itself is shown by the pod-deletion test in `docs/evidence/2026-12-03-db-failover-doks.txt`.
 - The old StatefulSet `postgres-0` and its volume stay until grading is done, as the way back.
+
+## Sources checked for the final report (4 December 2026)
+- **Managed PostgreSQL price.** DigitalOcean's Managed Databases pricing page lists PostgreSQL Standard at 1 GiB, 1 vCPU for US$15.15 a month (read 4 December 2026, https://www.digitalocean.com/pricing/managed-databases). The report's trade-offs table uses it.
+- **ingress-nginx.** The Kubernetes blog post of 11 November 2025 says best-effort maintenance continues until March 2026, with no releases, bug fixes or security updates after it (read 4 December 2026, https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/). The report says "best-effort maintenance ended in March 2026".
+- **Cluster read.** `kubectl get nodes` on 4 December 2026 showed two `s-2vcpu-4gb` nodes in nyc3 on Kubernetes v1.37.0, and the database cluster `pg` with two ready instances and primary `pg-1`. The output was not saved as an evidence file.
