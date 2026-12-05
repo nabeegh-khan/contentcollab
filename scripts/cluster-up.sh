@@ -92,6 +92,10 @@ for repo in $(printf '%s\n' "$rendered" | grep -o "$app" | sort -u); do
     "https://ghcr.io/v2/$name/manifests/$IMAGE_TAG")
   [ "$code" = "200" ] || { echo "no image $repo:$IMAGE_TAG in the registry (HTTP $code); set IMAGE_TAG to a commit deploy.yml built"; exit 1; }
 done
+# On a new cluster the Cluster pg bootstraps by importing from the old StatefulSet's Service, and the
+# DOKS overlay runs that StatefulSet with no pod (D45 C): during the first bootstrap, run
+#   kubectl -n contentcollab scale statefulset postgres --replicas=1
+# until pg is Ready, then scale it back to 0
 printf '%s\n' "$rendered" | kubectl apply -f -
 kubectl -n contentcollab rollout status deployment/api --timeout=180s
 

@@ -119,6 +119,17 @@ describe("healthLines", () => {
     expect(l.text).toContain("unavailable");
   });
 
+  it("names the database cluster in the Replicas line (D45 B)", () => {
+    const cluster = workloads.map((w) =>
+      w.component === "postgres"
+        ? { component: "postgres", desired: 2, ready: 1, cluster: "pg" }
+        : w,
+    );
+    const l = line(snapshot({ workloads: cluster }), "replicas");
+    expect(l.text).toContain("postgres cluster pg 1/2");
+    expect(l.word).toBe("Check");
+  });
+
   it("lists ready of desired per part, and is Check when any part has fewer ready than wanted", () => {
     const ok = line(snapshot(), "replicas");
     expect(ok.word).toBe("OK");
