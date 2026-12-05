@@ -1,0 +1,19 @@
+# Kubelet volume statistics on the DOKS cluster, read before the scrape job of D47 (#202)
+# 2026-12-05 10:21 EST, context do-nyc3-contentcollab, read-only:
+#   kubectl get --raw /api/v1/nodes/<node>/proxy/metrics | grep kubelet_volume_stats_(used|capacity)_bytes (namespace contentcollab)
+== node default-368do2
+kubelet_volume_stats_capacity_bytes{namespace="contentcollab",persistentvolumeclaim="pg-1"} 5.196382208e+09
+kubelet_volume_stats_used_bytes{namespace="contentcollab",persistentvolumeclaim="pg-1"} 2.3547904e+08
+== node default-3aodxs
+kubelet_volume_stats_capacity_bytes{namespace="contentcollab",persistentvolumeclaim="pg-2"} 5.196382208e+09
+kubelet_volume_stats_used_bytes{namespace="contentcollab",persistentvolumeclaim="pg-2"} 2.01940992e+08
+== kubectl -n contentcollab get pvc
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS              VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-6a857bd4-b129-4206-9d31-fd3827574e20   5Gi        RWO            do-block-storage          <unset>                 23d
+pg-1              Bound    pvc-715bc0d7-28d8-4da8-be6e-19edaafdbb83   5Gi        RWO            do-block-storage-retain   <unset>                 40h
+pg-2              Bound    pvc-35049071-aec9-4d80-b4a5-37e9b493c6bf   5Gi        RWO            do-block-storage-retain   <unset>                 40h
+== kubectl -n contentcollab get pods -o wide (database)
+NAME                                                        READY   STATUS      RESTARTS   AGE     IP             NODE             NOMINATED NODE   READINESS GATES
+pg-1                                                        1/1     Running     0          40h     10.109.0.192   default-368do2   <none>           <none>
+pg-2                                                        1/1     Running     0          40h     10.109.0.29    default-3aodxs   <none>           <none>
+# data-postgres-0 has no series: its StatefulSet runs no pod (D45 C), and the kubelet reports only mounted volumes.
