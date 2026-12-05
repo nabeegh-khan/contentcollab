@@ -1051,3 +1051,20 @@ A small `GET /api/v1/ops/access` route behind the existing operator check, so th
 - Checked against the code: each role statement was traced to a `requireRole(...)` list or to the comment routes (editing is author-only; deleting is author or owner).
 - Tested: tests were written first and failed before the code (Jest for the route; Vitest for the header, roles and styles). An independent review found no error and four should-fix items, which were fixed test-first.
 - Decided: the 24 Nov presentation sizes for h2, h3 and the comment body were replaced by the new scale, and their test was changed with them. Comment keys, editing and Approve were left to their own change (D51).
+
+## Consistent layout and cloud cards on Operations (D52), 5 December 2026
+
+### Prompt
+
+The interface looks unfinished. No dark mode and no new features: this is a cloud project, so make the cloud components very clear. Give every page one consistent look, and give each Operations card its cloud component's name, a plain sentence and a status badge. Do not change the API. Then fix the findings of a live walkthrough.
+
+### AI Response
+
+A CSS-only layout (one card width, three button styles, aligned rows and numbers). A small client module derives each card's badge from the snapshot the page already loads. Card titles name the Kubernetes, PostgreSQL, DigitalOcean, Prometheus and Redis parts. The Alerts table builds its disk rows from the measured volume figure.
+
+### What Your Team Did With It
+
+- Checked against the code: each card description was traced to the code or a decision row. The review corrected the queue sentence to share and mention emails.
+- Tested: tests were written first and failed before the code. Screenshots of every page were taken before and after. An independent review and a delta check were run.
+- Decided: the badges are display only; alerting stays with D35 and D48. The `.txt` preview was left as designed (#49).
+

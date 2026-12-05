@@ -1113,3 +1113,13 @@ The audience reads `kubectl get` output more easily than the cards, and the card
 **Sources, checked 5 December 2026.** The code: `web/src/app.css`, `web/src/index.css`, `web/src/ops/*.jsx`, `web/src/ops/health.js`. WCAG 2.2, 1.4.11 Non-text Contrast (3:1 for user interface component edges) and 1.4.1 Use of Color.
 
 **Tests first.** Vitest: `web/src/ops/cardStatus.test.js` (each rule's Healthy, Degraded, Down and No data cases); every Operations card has its component title, a description and, where defined, a badge with a word (`web/src/ops/OpsPage.test.jsx`); `web/src/appStyles.test.js` for the card width, the button styles and right-aligned numbers.
+
+**D52 addendum, after a live walkthrough and review (5 December).**
+
+- **Alerts table, disk.** The "Disk" row said "not measured" while the health summary on the same page showed the database volume at 6%. The table now has two disk rows. "Database volume" reads the summary's own figure (`storage.diskUsedPercent`, the kubelet volume statistics of D47) against 80%, the line of the `DatabaseDiskHigh` rule (D48). "Droplet disk" is the DigitalOcean policy in `scripts/alerts.sh`, which only DigitalOcean measures. The client builds both rows from the existing snapshot, so the API is unchanged.
+- **One badge style.** Pod states, the health summary words and the alert statuses use the card badge. The badge never wraps, and colour is never the only signal.
+- **Documents.** Open is styled as a secondary button. Share on a row names the document, and the id field shows only when no row was chosen. The Share card shows only to a user who owns a document, because only an owner can share.
+- **Buttons.** Primary buttons are sized to their text; sign-in keeps its full-width button. Approve sits beside Add comment.
+- **Badges agree with the page.** Traffic reuses the health summary's rule, and nodes use the alerts threshold. A badge shows "No data" when its inputs are missing, not "Healthy" or "Down".
+- **Not changed.** A `.txt` version shows no preview: the viewer (#49) previews PDF and images only, by design.
+
