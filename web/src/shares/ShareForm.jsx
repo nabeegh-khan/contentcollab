@@ -85,7 +85,7 @@ export default function ShareForm({ token, documentId: chosen = "", choiceCount 
           <span>Email of the user</span>
           <input type="email" value={email} onChange={(e) => edit(setEmail, e.target.value)} />
         </label>
-        <label className="field">
+        <label className="field with-hint">
           <span>Role</span>
           <select
             value={role}

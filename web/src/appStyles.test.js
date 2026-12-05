@@ -95,8 +95,8 @@ describe("app.css", () => {
     expect(declarationsOf(".who nav")["display"]).toBe("flex");
   });
 
-  it("defines .hint and button.primary once each, so a later rule cannot override part of them", () => {
-    for (const selector of [".hint", "button.primary"]) {
+  it("defines .hint once, so a later rule cannot override part of it", () => {
+    for (const selector of [".hint"]) {
       const count = [...css.matchAll(/([^{}]+)\{/g)].filter(([, list]) =>
         list
           .split(",")

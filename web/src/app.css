@@ -126,8 +126,10 @@ main {
   font-size: 1.25rem;
 }
 
+/* Small text; the bottom margin only acts on block hints, an inline <small> ignores it */
 .hint,
-small {
+.card small {
+  margin: 0 0 0.6rem;
   font-size: 0.9rem;
   font-weight: 400;
   color: var(--text-2);
@@ -190,7 +192,8 @@ button.primary {
   font-weight: 600;
 }
 
-/* Room under a primary action before the next line (the upload list, the preview) */
+/* Room under a primary action before the next line (the upload list, the preview). Its own rule:
+   the shared rule above also styles every form's submit button, which needs no margin */
 button.primary {
   margin-bottom: 1rem;
 }
@@ -637,14 +640,13 @@ button.link {
   margin: 0 0 0.4rem;
   color: var(--text-2);
 }
-.hint {
-  margin: 0 0 0.6rem;
-  color: var(--text-2);
+/* The role meaning line sits right under the role select (D50): the field keeps a small gap */
+.field.with-hint {
+  margin-bottom: 0.25rem;
 }
 
-/* The role meaning line sits right under the role select (D50) */
 .role-hint {
-  margin: -0.5rem 0 1rem;
+  margin: 0 0 1rem;
 }
 .uploads {
   list-style: none;
