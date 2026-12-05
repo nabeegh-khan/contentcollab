@@ -1092,3 +1092,24 @@ The audience reads `kubectl get` output more easily than the cards, and the card
 **Sources, checked 5 December 2026.** The code: `api/src/routes/comments.ts` (PATCH body author-only, DELETE author or owner, both emit to the version room), `web/src/comments/thread.js` (`applyEvent`), `docs/API.md` (Document has `role`). MDN, Element: keydown event, "keydown events with IME" (check `isComposing` or `keyCode === 229`), https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event.
 
 **Tests first.** Vitest and Testing Library (`web/src/comments/CommentKeys.test.jsx`): Enter sends, Shift+Enter and a composing Enter do not, a blank box does not, the hint is shown; Edit only on own comments, Save sends `PATCH { body }` and shows "(edited)", Cancel sends nothing; Delete asks first and sends nothing on Cancel; Approve posts "Approved" for a Commenter and is absent for a Viewer; a live `comment:updated` and `comment:deleted` change the list. Jest (`api/src/routes/comments.test.ts`): `editedAt` null on create, set after a body edit, still null after a resolve; 404 on PATCH of a missing comment.
+
+### D52. One consistent page layout and Operations cards named for the cloud part they show (decided 5 December, extends D28, D31 and D50)
+
+**Problem.** Before the video: the cards have three widths (the Documents and document cards use the 1200px column, the Share cards stop at 40rem), the Documents list is one run-on line per document, secondary buttons carry a heavy black border, and on Operations the cards are transparent boxes on the grey page with titles ("Containers", "Storage", "Job queue") that do not say which cloud component they show or whether it is well.
+
+**Decision.** Presentation only: no new feature, no new dependency, no change to any API answer.
+- *Layout.* Every card except sign-in uses the full 1200px column, white on the light grey page, one border, radius and shadow; Operations cards and the health summary get the same card surface. One max width and one page padding (the `main` rule).
+- *Controls.* Three button styles: primary (solid accent), secondary (white, a 1px grey border, `#6b7280`, 4.8:1 on white, above the 3:1 needed for a control's edge), danger (red text and border, used by the restart confirm). Header page links without underline. The visible focus ring stays as it is.
+- *Lists and tables.* The Documents and version lists are rows: name first, details after it, actions at the right, a rule between rows. Table headers are small and grey; number columns are right-aligned with tabular figures.
+- *Operations cards.* Each card's title names the cloud component (Kubernetes workloads, Kubernetes pods, Kubernetes events, PostgreSQL primary and standby, Persistent volume and backups, Horizontal Pod Autoscaler, Cluster nodes, API traffic (Prometheus), API request log, Serverless function (DigitalOcean Functions), Prometheus and DigitalOcean alerts, Redis job queue (BullMQ)), has one plain sentence under it, and, where the snapshot can say, a status badge: Healthy (●), Degraded (▲), Down (■) or No data (○), word and shape, never colour alone. The badge is computed in the page from the snapshot the API already returns (`web/src/ops/cardStatus.js`): for example pods all running is Healthy, some not running Degraded, none running Down; a missing section is No data, since a failed read is not proof the part is down.
+
+**Beaten.**
+- *A component library or CSS framework*: a new dependency the day of the recording, and the existing tokens in `index.css` already give the palette.
+- *A dark mode*: not asked for by the course, doubles the visual checks.
+- *Status from the API*: changes the ops contract and its tests for a presentation need; the thresholds already live in `web/src/ops/health.js`, which the badge rules reuse.
+
+**Limits.** The badge is a reading of one snapshot, not an alert; the alerting path is D35 and D48. Events, the request log, the charts, sessions and the Grafana embed have no badge (they have no single state).
+
+**Sources, checked 5 December 2026.** The code: `web/src/app.css`, `web/src/index.css`, `web/src/ops/*.jsx`, `web/src/ops/health.js`. WCAG 2.2, 1.4.11 Non-text Contrast (3:1 for user interface component edges) and 1.4.1 Use of Color.
+
+**Tests first.** Vitest: `web/src/ops/cardStatus.test.js` (each rule's Healthy, Degraded, Down and No data cases); every Operations card has its component title, a description and, where defined, a badge with a word (`web/src/ops/OpsPage.test.jsx`); `web/src/appStyles.test.js` for the card width, the button styles and right-aligned numbers.
