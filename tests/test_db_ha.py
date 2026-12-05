@@ -114,6 +114,25 @@ class DatabaseCluster(unittest.TestCase):
                 labels = self.cluster(o)["spec"].get("inheritedMetadata", {}).get("labels", {})
                 self.assertNotEqual(labels.get("app"), "postgres")
 
+    def test_owner_may_read_statistics(self):
+        # The Operations card runs SET LOCAL ROLE pg_read_all_stats (D41); the owner is not a
+        # superuser in the cluster, so it must be a member (D45 A). Login stays on, and no password
+        # Secret, so the operator leaves the app's password as it is
+        for o in self.overlays:
+            with self.subTest(overlay=o):
+                spec = self.cluster(o)["spec"]
+                owner = spec["bootstrap"]["initdb"]["owner"]
+                roles = [r for r in spec.get("managed", {}).get("roles", []) if r["name"] == owner]
+                self.assertEqual(len(roles), 1, "the owner is declared once as a managed role")
+                role = roles[0]
+                self.assertEqual(role.get("ensure", "present"), "present")
+                self.assertIs(role.get("login"), True)
+                self.assertIn("pg_read_all_stats", role.get("inRoles", []))
+                self.assertNotIn("passwordSecret", role)
+                self.assertNotIn("disablePassword", role)
+                for attribute in ("superuser", "createdb", "createrole", "replication", "bypassrls"):
+                    self.assertFalse(role.get(attribute, False), attribute)
+
     def test_doks_volume_is_retained(self):
         storage = self.cluster("doks")["spec"]["storage"]
         self.assertEqual(storage["storageClass"], "do-block-storage-retain")

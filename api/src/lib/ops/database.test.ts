@@ -6,6 +6,7 @@ import {
   readingFrom,
   type DatabaseReading,
 } from "./database.js";
+import { REPLICATION_SQL } from "./replication.js";
 
 // The PostgreSQL card (D41): the pure transform and the source's transaction, with a fake pool.
 const MINUTE_MS = 60_000;
@@ -118,14 +119,15 @@ describe("DATABASE_SQL", () => {
 });
 
 // A pool whose one client records every statement; `fail` makes the statement that matches it throw
-function fakePool(fail?: RegExp, rows: unknown[] = [row()]) {
+function fakePool(fail?: RegExp, rows: unknown[] = [row()], standbyRows: unknown[] = []) {
   const statements: string[] = [];
   const released: unknown[] = [];
   const client = {
     query: async (text: string) => {
       statements.push(text);
       if (fail && fail.test(text)) throw new Error("boom");
-      return { rows: text === DATABASE_SQL ? rows : [] };
+      if (text === DATABASE_SQL) return { rows };
+      return { rows: text === REPLICATION_SQL ? standbyRows : [] };
     },
     release: (error?: unknown) => {
       released.push(error);
@@ -143,9 +145,50 @@ describe("databaseSource", () => {
       "SET LOCAL ROLE pg_read_all_stats",
       "SET LOCAL statement_timeout = '800ms'",
       DATABASE_SQL,
+      "SAVEPOINT replication",
+      REPLICATION_SQL,
+      "RELEASE SAVEPOINT replication",
       "COMMIT",
     ]);
     expect(released).toEqual([undefined]);
+  });
+
+  // The replication lines are extra: their failure must not take the counters down with them
+  it("keeps the card when the replication read fails, and says replication is not available", async () => {
+    const { pool, statements, released } = fakePool(/pg_stat_replication/);
+    const card = await databaseSource(pool, () => 0)();
+    expect(card.standbys).toBeNull();
+    expect(statements).toContain("ROLLBACK TO SAVEPOINT replication");
+    expect(statements.at(-1)).toBe("COMMIT");
+    expect(released).toEqual([undefined]);
+  });
+
+  it("keeps the card when a replication row is not the expected shape", async () => {
+    const { pool } = fakePool(undefined, [row()], [{ application_name: 7 }]);
+    const card = await databaseSource(pool, () => 0)();
+    expect(card.standbys).toBeNull();
+    expect(card.connections.total).toBeGreaterThanOrEqual(0);
+  });
+
+  it("still fails the card when the statistics read itself fails", async () => {
+    const { pool } = fakePool(/pg_stat_activity/);
+    await expect(databaseSource(pool, () => 0)()).rejects.toThrow("boom");
+  });
+
+  // D45 A: the standbys streaming from the primary, read in the same transaction
+  it("carries the standbys from pg_stat_replication", async () => {
+    const standby = {
+      application_name: "pg-2",
+      state: "streaming",
+      sync_state: "async",
+      lag_bytes: "0",
+      replay_lag_seconds: null,
+    };
+    const { pool } = fakePool(undefined, [row()], [standby]);
+    const card = await databaseSource(pool, () => 0)();
+    expect(card.standbys).toEqual([
+      { name: "pg-2", state: "streaming", syncState: "async", lagBytes: 0, replayLagSeconds: null },
+    ]);
   });
 
   it("rolls back and releases the client when the read fails", async () => {
