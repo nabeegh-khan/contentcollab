@@ -85,7 +85,12 @@ describe("the operator's job pods", () => {
   });
 
   it("do not count as instances, so the drill still finds postgres-0 while the cluster bootstraps", () => {
-    expect(databaseOf({ items: [job, legacy] })).toEqual({ instances: 0, primary: null });
+    expect(databaseOf({ items: [job, legacy] })).toEqual({
+      instances: 0,
+      primary: null,
+      replica: null,
+      settled: true,
+    });
   });
 });
 
@@ -96,17 +101,24 @@ describe("databaseOf", () => {
     ).toEqual({
       instances: TWO_INSTANCES,
       primary: "pg-2",
+      replica: "pg-1",
+      settled: true,
     });
   });
 
   it("reports no cluster when there are no instances (before the cut-over)", () => {
-    expect(databaseOf({ items: [legacy] })).toEqual({ instances: 0, primary: null });
+    expect(databaseOf({ items: [legacy] })).toEqual({
+      instances: 0,
+      primary: null,
+      replica: null,
+      settled: true,
+    });
   });
 
   it("reports no primary while the old one is unhealthy during a failover", () => {
     expect(
       databaseOf({ items: [instance("pg-1", "unhealthy"), instance("pg-2", "replica")] }),
-    ).toEqual({ instances: TWO_INSTANCES, primary: null });
+    ).toEqual({ instances: TWO_INSTANCES, primary: null, replica: "pg-2", settled: false });
   });
 
   it("does not take a primary that is stopping or not ready", () => {
