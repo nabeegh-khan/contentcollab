@@ -1,4 +1,4 @@
-# Unit tests for the alerting rules in alert-rules.yml (ARCHITECTURE D46),
+# Unit tests for the alerting rules in alert-rules.yml (ARCHITECTURE D48),
 # run by `promtool test rules` in CI. Each rule has a case where it fires and
 # one where it stays quiet. Series carry the labels prometheus.yml gives them
 # (job, namespace, pod) and the API's own (method, route, status_class).

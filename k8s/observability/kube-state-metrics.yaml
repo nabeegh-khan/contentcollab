@@ -1,7 +1,7 @@
 # kube-state-metrics, cut down to what the dashboard reads: the api HPA's
 # current, desired and maximum replicas, and node allocatable memory
 # (ARCHITECTURE D19, #109); and pods in contentcollab, for the restart
-# alert (D46). Container and probe settings follow the
+# alert (D48). Container and probe settings follow the
 # project's own example (examples/standard/deployment.yaml at v2.20.0).
 apiVersion: v1
 kind: ServiceAccount

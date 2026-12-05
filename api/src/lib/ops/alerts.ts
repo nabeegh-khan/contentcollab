@@ -13,7 +13,7 @@ export const ALERT_QUERIES = {
   memory: `${PERCENT} * max(sum by (node) (node_memory_working_set_bytes) / on(node) sum by (node) (kube_node_status_allocatable{resource="memory"}))`,
 } as const;
 
-// The alerting rules of k8s/observability/prometheus/alert-rules.yml (D46). Prometheus keeps an ALERTS series per
+// The alerting rules of k8s/observability/prometheus/alert-rules.yml (D48). Prometheus keeps an ALERTS series per
 // pending or firing alert; with none firing the count is an empty vector, so `or vector(0)` makes it 0, not "no data"
 export const FIRING_RULES_QUERY = 'count(ALERTS{alertstate="firing"}) or vector(0)';
 
@@ -27,7 +27,7 @@ export interface AlertsCard {
   thresholdPercent: number;
   windowMinutes: number;
   rows: AlertRow[];
-  /** Prometheus alerts firing now (D46); null when Prometheus gave no number. */
+  /** Prometheus alerts firing now (D48); null when Prometheus gave no number. */
   firingRules: number | null;
 }
 

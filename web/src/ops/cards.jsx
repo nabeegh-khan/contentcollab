@@ -281,7 +281,7 @@ export function AlertsCard({ data }) {
           <p>
             Prometheus rules firing:{" "}
             {typeof alerts.firingRules === "number" ? alerts.firingRules : "not available"}. Names
-            on Prometheus's alerts page; these rules send no email (D46).
+            on Prometheus's alerts page; these rules send no email (D48).
           </p>
         </>
       )}

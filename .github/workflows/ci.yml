@@ -183,7 +183,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/k8s/observability/prometheus:/cfg:ro" -w /cfg \
             --entrypoint promtool prom/prometheus:v3.16.0 test rules dashboard.test.yml
-      - name: promtool test rules (the alerting rules, D46)
+      - name: promtool test rules (the alerting rules, D48)
         run: |
           docker run --rm -v "$PWD/k8s/observability/prometheus:/cfg:ro" -w /cfg \
             --entrypoint promtool prom/prometheus:v3.16.0 test rules alert-rules.test.yml

@@ -304,7 +304,7 @@ describe("alertsFrom", () => {
     });
   });
 
-  // D46: the rules of k8s/observability/prometheus/alert-rules.yml; Prometheus keeps ALERTS for them
+  // D48: the rules of k8s/observability/prometheus/alert-rules.yml; Prometheus keeps ALERTS for them
   it("counts the Prometheus alert rules that are firing now, 0 when none is", async () => {
     const FIRING = 2;
     const firing = await alertsFrom(async (q) => (q === FIRING_RULES_QUERY ? FIRING : null));

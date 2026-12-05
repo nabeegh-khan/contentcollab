@@ -1,4 +1,4 @@
-# Alerting rules (ARCHITECTURE D46), loaded by prometheus.yml and tested by
+# Alerting rules (ARCHITECTURE D48), loaded by prometheus.yml and tested by
 # alert-rules.test.yml in CI. There is no Alertmanager: a firing rule shows on
 # Prometheus's /alerts page and in the Operations page's Alerts card, and
 # sends no email (the DigitalOcean policies of scripts/alerts.sh do that).

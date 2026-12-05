@@ -132,7 +132,7 @@ test("Prometheus may read nodes' metrics, but not proxy to them or read Secrets"
   }
 });
 
-// Pods are watched for the restart alert (D46); still the app namespace only, still read-only
+// Pods are watched for the restart alert (D48); still the app namespace only, still read-only
 test("kube-state-metrics watches only HPAs, pods (app namespace) and nodes", () => {
   const c = find("Deployment", "kube-state-metrics").spec.template.spec.containers[0];
   assert.ok(c.args.includes("--resources=horizontalpodautoscalers,nodes,pods"), "--resources");
@@ -199,7 +199,7 @@ test("the Prometheus config scrapes the api, the kubelet and kube-state-metrics"
   assert.match(text, /__meta_kubernetes_endpointslice_endpoint_conditions_ready\][\s\S]*?regex: "?true"?/);
 });
 
-// The alert rules (D46) are evaluated only if prometheus.yml names their file
+// The alert rules (D48) are evaluated only if prometheus.yml names their file
 // and the file sits next to it in the same ConfigMap, mounted at /etc/prometheus
 test("Prometheus loads the alert rules from its own ConfigMap", () => {
   const cm = byKind("ConfigMap").find((m) => Object.keys(m.data ?? {}).includes("prometheus.yml"));
