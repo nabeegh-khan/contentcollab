@@ -137,7 +137,7 @@ The admin's `#/ops` page shows what `kubectl` and Grafana would show, so the dem
 
    ![The Share a document form naming the document, with the email of the user and the role list open on Viewer, Commenter and Editor](docs/img/share-display.png)
 
-6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and the events list shows the drill. "Restart the database pod" answers that the disruption budget allows no stop right now, and nothing is stopped. The Grafana dashboard at the bottom needs a Grafana sign-in in the same browser.
+6. **Operations page** (admin only), `#/ops`. Read the four health lines first: OK, Check or Not measured, each with a matching shape ("Not measured" means the series is not collected, not zero). The bar under the heading holds "Restart the database pod", "Restart an API pod" and the Grafana link; a restart asks for confirmation. Restarting an API pod stops one pod while the other serves, and the events list shows the drill. "Restart the database pod" answers that the disruption budget allows no stop right now, and nothing is stopped. The Grafana dashboard at the bottom needs one Grafana sign-in in the same browser, with the operator account from the credentials sent to the TA (view-only in Grafana).
 
    ![Operations page: Health summary with four OK badges, Kubernetes workloads and pods on two nodes, all Healthy](docs/img/screens/operations.png)
 
@@ -209,7 +209,7 @@ The steps run top to bottom on a fresh clone. Commands are for a POSIX shell (Gi
 
 ## Deployment Information
 
-- **Live URL:** https://contentcollab.app/. Grafana: https://contentcollab.app/grafana/ (sign-in required).
+- **Live URL:** https://contentcollab.app/. Grafana: https://contentcollab.app/grafana/ (sign in with the operator account from the credentials sent to the TA; view-only).
 - **Where it runs:** DigitalOcean Kubernetes, region NYC3, one node pool of two `s-2vcpu-4gb` nodes that may autoscale to three; Kubernetes v1.37.0. Files are in a Spaces bucket in TOR1. The cluster stays up through grading.
 - **What runs there:** two to five API pods, two web pods, one worker, two PostgreSQL instances with the CloudNativePG operator, Redis, the Gateway pod, and Prometheus, kube-state-metrics and Grafana in their own namespace. The serverless function runs in DigitalOcean Functions, NYC1.
 
