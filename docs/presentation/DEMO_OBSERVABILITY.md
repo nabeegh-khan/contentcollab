@@ -1,6 +1,6 @@
 # Demo: following a request through the logs, the provider dashboard and the error-rate check
 
-The monitoring part of the demo (step 8 of `docs/presentation/PRESENTATION.md`, issue #55). It shows four things in about a minute and a half: one request found in the logs by its ID, the provider's dashboard and alert policies, the application's metrics, and the error-rate check turning red when a dependency is stopped. Design and reasons: `docs/ARCHITECTURE.md` D16 (logs and metric labels), D17 and D18 (why no agent runs in the cluster).
+The monitoring part of the demo (issue #55). It shows four things in about a minute and a half: one request found in the logs by its ID, the provider's dashboard and alert policies, the application's metrics, and the error-rate check turning red when a dependency is stopped. Design and reasons: `docs/ARCHITECTURE.md` D16 (logs and metric labels), D17 and D18 (why no agent runs in the cluster).
 
 **State on 11 November 2026.** The JSON request log, the metric labels and `scripts/error-rate.mjs` are in pull request #102 and are not on the cluster: the running image is the 4 November build, which writes plain-text logs, so steps 1 and 4 need #102 merged and rolled out first. The DigitalOcean Insights tab and `/metrics` work today; the alert policies are created by `scripts/alerts.sh`, which has not been run on the cluster (`doctl monitoring alert list` is empty). Nothing here needs an account other than DigitalOcean's. The checklist at the end lists what the first run on the rebuilt cluster must confirm.
 

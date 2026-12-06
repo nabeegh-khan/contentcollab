@@ -231,7 +231,7 @@ test("reads CRLF input as well", () => {
 
 test("every documented kubectl logs -l command piped into the check asks for every line (--tail=-1)", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const files = ["scripts/README.md", "scripts/error-rate.mjs", "docs/presentation/DEMO_OBSERVABILITY.md", "docs/presentation/PRESENTATION.md"];
+  const files = ["scripts/README.md", "scripts/error-rate.mjs", "docs/presentation/DEMO_OBSERVABILITY.md"];
   const commands = files.flatMap((f) =>
     readFileSync(`${root}${f}`, "utf8")
       .split("\n")
